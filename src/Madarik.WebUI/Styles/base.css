@@ -1,0 +1,54 @@
+@layer base {
+    /* Desktop: reserve the scrollbar's width so short and long pages keep the sidebar at the same place. */
+    @media (min-width: 901px) {
+        html {
+            scrollbar-gutter: stable;
+        }
+    }
+    html {
+        background-color: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        -webkit-tap-highlight-color: transparent;
+        text-wrap: pretty;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-sans);
+        font-weight: var(--w-head);
+        text-wrap: balance;
+        line-height: var(--lh-head);
+        letter-spacing: var(--tracking-head);
+    }
+
+    :root[dir="rtl"] h1,
+    :root[dir="rtl"] h2,
+    :root[dir="rtl"] h3 {
+        font-family: var(--font-sans);
+        letter-spacing: 0;
+    }
+
+    body {
+        font-size: var(--fs-body);
+        line-height: var(--lh-body);
+        font-weight: var(--w-body);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+    }
+
+    /* ink on paper (and sand on graphite in dark): the sand accent behind text was about 3:1 */
+    ::selection {
+        background-color: var(--ink);
+        color: var(--bg);
+    }
+}
+
+/* Progressive disclosure. Outside any @layer on purpose: unlayered rules beat every layered utility, so no !important is needed. */
+[x-cloak] {
+    display: none;
+}

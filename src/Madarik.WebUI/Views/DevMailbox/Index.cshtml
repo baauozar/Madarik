@@ -1,0 +1,45 @@
+@model IReadOnlyList<Madarik.WebUI.Controllers.DevMailItem>
+@{
+    ViewData["Title"] = "Dev mailbox";
+}
+<div class="wrap">
+    <header class="page-head">
+        <p class="eyebrow">Development only &middot; <bdi dir="ltr">App_Data/dev-emails</bdi></p>
+        <h1>Dev mailbox</h1>
+    </header>
+    <form method="post" asp-controller="DevMailbox" asp-action="SendTest" class="flex flex-wrap items-center gap-3 py-4">
+        <button type="submit" class="btn btn--primary" data-dev-test-email>Send a test email</button>
+        <span class="muted">To: <bdi dir="ltr" class="num">@ViewData["TestEmailTo"]</bdi></span>
+    </form>
+    @if (ViewData["TestEmailResult"] is "sent")
+    {
+        <p role="status" data-dev-test-result="sent">Test email sent. Check the inbox (and the spam folder).</p>
+    }
+    else if (ViewData["TestEmailResult"] is "failed")
+    {
+        <p role="alert" data-dev-test-result="failed">Test email failed. The reason is in the console log.</p>
+    }
+    @if (Model.Count == 0)
+    {
+        <p class="muted">No emails yet.</p>
+    }
+    else
+    {
+        <ol class="posts">
+            @foreach (var m in Model)
+            {
+                <li class="py-5 border-b border-line grid gap-2">
+                    <div class="flex flex-wrap justify-between gap-3">
+                        <strong>@m.Subject</strong>
+                        <bdi dir="ltr" class="num muted">@m.SentAtUtc.ToString("yyyy-MM-dd HH:mm:ss") UTC</bdi>
+                    </div>
+                    <div class="muted">To: <bdi dir="ltr" class="num" data-dev-to>@m.To</bdi></div>
+                    @foreach (var link in m.Links)
+                    {
+                        <a href="@link" class="num text-link break-all" dir="ltr" data-dev-link><bdi dir="ltr">@link</bdi></a>
+                    }
+                </li>
+            }
+        </ol>
+    }
+</div>

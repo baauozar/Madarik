@@ -1,0 +1,5 @@
+@* Container only. The SignalR connection lives in Scripts/realtime.js (loaded by _DashboardLayout). No inline script, no CDN (CSP).
+   The localized type labels ride on data-* so the script needs no strings of its own. *@
+<div id="realtimeToastContainer" class="toast-host toast-host--top" aria-live="polite"
+     data-label-success="@L["Shell_TypeSuccess"]" data-label-error="@L["Shell_TypeError"]"
+     data-label-info="@L["Shell_TypeInfo"]" data-label-warning="@L["Shell_TypeWarning"]" data-label-close="@L["Shell_CloseNotice"]"></div>

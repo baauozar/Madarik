@@ -1,0 +1,49 @@
+@model Madarik.Application.Features.Instructors.Announcements.CourseAnnouncementEditDto
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dx_EditAnnouncement"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@BidiText.Isolate(CultureFormatter.Pick(Model.CourseTitleEn, Model.CourseTitleAr))</p>
+        </div>
+    </header>
+
+    <section class="panel" aria-labelledby="ann-edit-h">
+        <div class="panel__head"><h2 id="ann-edit-h">@L["Dx_EditAnnouncement"]</h2></div>
+        <div class="panel__body">
+            <form asp-action="Update" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="announcementId" value="@Model.Id" />
+                <input type="hidden" name="rowVersion" value="@(Model.RowVersion is { Length: > 0 } ? Convert.ToBase64String(Model.RowVersion) : "")" />
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div asp-validation-summary="All" role="alert" class="alert" tabindex="-1" data-error-summary><icon name="circle-alert" /></div>
+                }
+                <form-field name="title"
+                            id="ann-title"
+                            label="@L["InstructorAnnouncementsIndex_AnnouncementTitle"]"
+                            value="@Model.Title"
+                            required
+                            maxlength="180" />
+                <form-field type="textarea"
+                            name="content"
+                            id="ann-content"
+                            label="@L["InstructorAnnouncementsIndex_AnnouncementDetails"]"
+                            value="@Model.Content"
+                            rows="6"
+                            data-editor="markdown"
+                            required
+                            maxlength="2000" />
+                <form-field type="checkbox" name="isPinned" label="@L["InstructorAnnouncementsIndex_PinAnnouncementToTop"]" checked="@Model.IsPinned" />
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary">@L["Dx_SaveAnnouncement"]</button>
+                    <a asp-action="Index" class="btn btn--quiet">@L["Dialog_Cancel"]</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>

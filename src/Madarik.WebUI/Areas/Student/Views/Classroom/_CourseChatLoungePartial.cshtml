@@ -1,0 +1,66 @@
+@* Live course lounge. Behaviour lives in Scripts/lounge.js (its own bundle, loaded only here); the localized labels it needs
+   are data-* attributes, so there is no inline script. Staff who must turn on two-factor are refused by the hub, so for them
+   the script is not loaded and the notice below (a statement plus a separate link to the security page) shows instead;
+   lounge.js shows the same notice if the refusal arrives later. *@
+@model Guid
+@inject Madarik.WebUI.Filters.StaffTwoFactorGate StaffGate
+@{
+    var needsTwoFactor = await StaffGate.MustTurnItOnAsync(User);
+    var twoFactorUrl = Url.Action("Index", "AccountSecurity", new { area = "", required = true });
+}
+
+<div role="tabpanel" id="panel-lounge" aria-labelledby="tab-lounge" tabindex="-1" data-lounge
+         data-course-id="@Model"
+         data-label-connecting="@L["StudentClassroomCourseChatLoungePartial_Connecting"]"
+         data-label-connected="@L["StudentClassroomCourseChatLoungePartial_LiveConnected"]"
+         data-label-offline="@L["StudentClassroomCourseChatLoungePartial_Offline"]"
+         data-label-slow-down="@L["Lounge_SlowDown"]"
+         data-label-message-length="@L["Lounge_MessageLength"]"
+         data-label-hidden="@L["Lounge_HiddenByModerator"]"
+         data-label-report="@L["Report_Message"]"
+         data-label-instructor="@L["StudentClassroomCourseChatLoungePartial_INSTRUCTOR"]">
+    <div class="tabpanel__tools">
+        <p class="muted">@L["StudentClassroomCourseChatLoungePartial_LiveCourseLounge"]</p>
+        <span class="status-line" role="status" data-lounge-status-line hidden="@needsTwoFactor">
+            <span class="dot dot--wait" data-lounge-dot></span>
+            <span data-lounge-status>@L["StudentClassroomCourseChatLoungePartial_Connecting"]</span>
+        </span>
+    </div>
+    <div class="panel__body stack stack--tight">
+        <p class="notice notice--wait" role="status" data-lounge-refused hidden="@(!needsTwoFactor)">
+            <icon name="lock" />
+            <span><span>@L["Conn_StaffTwoFactorRequired"]</span> <a href="@twoFactorUrl" class="text-link">@L["AccountSecurityIndex_TurnOnTwoFactor"]</a></span>
+        </p>
+        <p class="notice notice--wait" role="status" data-lounge-refused-enrolment hidden>
+            <icon name="lock" />
+            <span>@L["Lounge_NotEnrolled"]</span>
+        </p>
+        <div class="lounge__box" data-lounge-box>
+            <div class="lounge__hint" data-lounge-empty>
+                <partial name="Components/_EmptyState"
+                         model='new EmptyStateViewModel(L["StudentClassroomCourseChatLoungePartial_NoLiveMessagesYetStart"].Value, string.Empty, null, null, "chat") { Compact = true }' />
+            </div>
+        </div>
+        <p class="sr-only" aria-live="polite" data-lounge-announce></p>
+        <form class="lounge__form" data-lounge-form>
+            <label for="courseLoungeInput" class="sr-only">@L["StudentClassroomCourseChatLoungePartial_WriteALiveMessageTo"]</label>
+            <input type="text"
+                   id="courseLoungeInput"
+                   required
+                   maxlength="1000"
+                   autocomplete="off"
+                   dir="auto"
+                   disabled="@needsTwoFactor"
+                   placeholder="@L["StudentClassroomCourseChatLoungePartial_MessagePlaceholder"]"
+                   class="input" />
+            <button type="submit"
+                    class="btn btn--primary"
+                    disabled="@needsTwoFactor"><icon name="send" />@L["StudentClassroomCourseChatLoungePartial_Send"]</button>
+        </form>
+    </div>
+</div>
+
+@if (!needsTwoFactor)
+{
+    <script type="module" async src="~/js/lounge.js" asp-append-version="true"></script>
+}

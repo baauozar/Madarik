@@ -1,0 +1,75 @@
+@layer components {
+    /* ---------- Footer ---------- */
+    .site-foot {
+        border-top: 1px solid var(--line);
+        margin-top: var(--s-16);
+        padding-block: var(--s-10);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .site-foot__grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+        gap: var(--s-8) var(--s-10);
+    }
+    .site-foot__tag {
+        margin-top: var(--s-4);
+        max-width: 24rem;
+    }
+    .site-foot__cta {
+        margin-top: var(--s-5);
+    }
+    .site-foot__title {
+        color: var(--ink);
+        font-weight: 500;
+        margin-bottom: var(--s-2);
+    }
+    .site-foot ul {
+        display: grid;
+        gap: var(--s-1);
+    }
+    .site-foot a:not(.btn):not(.logo) {
+        text-decoration: none;
+        display: inline-block;
+        padding-block: var(--s-1);
+    }
+    /* The underline is drawn from the inline-start edge and retracts toward the inline-end edge (C2). */
+    .site-foot a:not(.btn):not(.logo) {
+        background: linear-gradient(currentColor, currentColor) 100% calc(100% - 3px) / 0 1px no-repeat;
+        transition: background-size var(--dur-2) var(--ease-out), color var(--dur-1);
+    }
+    :root[dir="rtl"] .site-foot a:not(.btn):not(.logo) {
+        background-position: 0 calc(100% - 3px);
+    }
+    .site-foot a:not(.btn):not(.logo):hover {
+        color: var(--ink);
+        background-size: 100% 1px;
+        background-position: 0 calc(100% - 3px);
+    }
+    :root[dir="rtl"] .site-foot a:not(.btn):not(.logo):hover {
+        background-position: 100% calc(100% - 3px);
+    }
+    .site-foot__legal {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--s-2) var(--s-6);
+        margin-top: var(--s-10);
+        padding-top: var(--s-5);
+        border-top: 1px solid var(--line);
+    }
+    .site-foot__demo {
+        flex-basis: 100%;
+        max-width: 70ch;
+        color: var(--ink-muted);
+        font-weight: 400;
+    }
+    @media (max-width: 760px) {
+        .site-foot__grid {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .site-foot__grid > :first-child {
+            grid-column: 1 / -1;
+        }
+    }
+}

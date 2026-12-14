@@ -1,0 +1,25 @@
+@* One explicit state per status: dot + localized word, colour never alone. Model = a CourseStatus, SubmissionStatus,
+   InstructorApplicationStatus or OrderStatus value. *@
+@model object
+@using Madarik.Domain.Enums
+@{
+    var (cls, key) = Model switch
+    {
+        CourseStatus.Published => ("badge badge--ok", "Status_Published"),
+        CourseStatus.PendingReview => ("badge badge--wait", "Status_PendingReview"),
+        CourseStatus.Archived => ("badge badge--muted", "Status_Archived"),
+        CourseStatus.Draft => ("badge badge--muted", "Status_Draft"),
+        SubmissionStatus.Approved => ("badge badge--ok", "Status_Approved"),
+        SubmissionStatus.ChangesRequested => ("badge badge--bad", "Status_ChangesRequested"),
+        SubmissionStatus.PendingReview => ("badge badge--wait", "Status_InReview"),
+        InstructorApplicationStatus.Approved => ("badge badge--ok", "Status_Approved"),
+        InstructorApplicationStatus.Rejected => ("badge badge--bad", "Status_Rejected"),
+        InstructorApplicationStatus.Pending => ("badge badge--wait", "Status_Pending"),
+        OrderStatus.Paid => ("badge badge--ok", "Status_Paid"),
+        OrderStatus.Failed => ("badge badge--bad", "Status_Failed"),
+        OrderStatus.Refunded => ("badge badge--muted", "Status_Refunded"),
+        OrderStatus.Pending => ("badge badge--wait", "Status_Pending"),
+        _ => ("badge badge--muted", "")
+    };
+}
+<span class="@cls">@(key.Length > 0 ? L[key].Value : Model.ToString())</span>

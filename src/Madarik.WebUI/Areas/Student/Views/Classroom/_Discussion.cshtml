@@ -1,0 +1,188 @@
+@* Lecture Q&A: ask, report, moderate and reply. *@
+@model Madarik.Application.Features.Classroom.DTOs.ClassroomViewDto
+@using Madarik.Application.Features.Classroom.DTOs
+@{
+    var activeLecture = Model.ActiveLecture!;
+    var engagement = (LectureEngagementBundleDto)ViewData["Engagement"]!;
+}
+
+<div role="tabpanel" id="panel-questions" aria-labelledby="tab-questions" tabindex="-1">
+
+    <form asp-action="AskQuestion" method="post" class="note-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="courseLectureId" value="@activeLecture.Id" />
+        <input type="hidden" name="courseSlug" value="@Model.CourseSlug" />
+        <div class="form__row form__row--inline reply-form">
+            <form-field field-class="field--fixed"
+                        type="text"
+                        name="videoTimestampSeconds"
+                        id="questionTimestampInput"
+                        label="@L["Dx_SecondsShort"]"
+                        value="@(Madarik.Domain.Common.ClockText.FromSeconds(engagement.ResumeAtSecond))"
+                        input-class="input--mono"
+                        maxlength="9"
+                        data-time-invalid="@L["Val_TimeFormat"]"
+                        inputmode="numeric"
+                        pattern="([0-9]{1,3}:)?[0-9]{1,5}"
+                        dir="ltr" />
+            <form-field name="questionText"
+                        id="questionTextInput"
+                        label="@L["Dx_QuestionLabel"]"
+                        required
+                        minlength="5"
+                        maxlength="2000"
+                        placeholder="@L["StudentClassroomIndex_AskAQuestionAboutThis"]" />
+            <div class="field-action">
+                <button type="submit" class="btn btn--primary">@L["StudentClassroomIndex_PostQuestion"]</button>
+            </div>
+        </div>
+    </form>
+
+    @if (engagement.Questions.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(L["StudentClassroomIndex_NoQuestionsAskedOnThis"].Value, L["Classroom_QuestionsEmptyHint"].Value, null, null, "messages") { Compact = true }' />
+    }
+    else
+    {
+        <ul class="notes">
+            @foreach (var q in engagement.Questions)
+            {
+                <li class="note @(q.IsHidden ? "note--hidden" : "")">
+                    <div class="note__meta">
+                        <strong dir="auto" bidi>@q.AuthorName</strong>
+                        <button type="button"
+                                data-seek-seconds="@q.VideoTimestampSeconds"
+                                aria-label="@L["StudentClassroomIndex_ClickToSeekVideoTo"] @q.FormattedTimestamp"
+                                class="stamp"><bdi dir="ltr">@q.FormattedTimestamp</bdi></button>
+                        @if (q.IsResolved)
+                        {
+                            <span class="badge badge--ok">@L["StudentClassroomIndex_RESOLVED"]</span>
+                        }
+                        @if (q.IsHidden)
+                        {
+                            <span class="badge badge--bad">@L["Dx_Hidden"]</span>
+                        }
+                        <div class="note__actions">
+                            <form asp-action="ReportQuestion" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="lectureQuestionId" value="@q.Id" />
+                                <input type="hidden" name="courseLectureId" value="@activeLecture.Id" />
+                                <input type="hidden" name="courseSlug" value="@Model.CourseSlug" />
+                                <button type="submit" class="btn btn--quiet btn--sm">
+                                    <icon name="flag" class="ic--sm" />@L["StudentClassroomIndex_Report"]
+                                </button>
+                            </form>
+                            @if (engagement.CanModerateQuestions)
+                            {
+                                <form asp-action="ModerateQuestion" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="lectureQuestionId" value="@q.Id" />
+                                    <input type="hidden" name="courseLectureId" value="@activeLecture.Id" />
+                                    <input type="hidden" name="courseSlug" value="@Model.CourseSlug" />
+                                    <input type="hidden" name="hide" value="@(!q.IsHidden ? "true" : "false")" />
+                                    <button type="submit"
+                                            data-confirm-submit="@(q.IsHidden ? null : "")"
+                                            class="btn btn--danger btn--sm">
+                                        @(q.IsHidden ? (L["InstructorQuestionsIndex_Restore"].Value) : (L["InstructorQuestionsIndex_Hide"].Value))
+                                    </button>
+                                </form>
+                            }
+                            @if (q.IsMine)
+                            {
+                                @* The row already has "Report", so the delete sits behind "More actions" (one visible action). *@
+                                <button type="button" class="icon-btn" popovertarget="qdel-@q.Id" aria-label="@L["Row_MoreActions"]">
+                                    <icon name="ellipsis" />
+                                </button>
+                                <div id="qdel-@q.Id" popover class="menu">
+                                    <form asp-action="DeleteMyQuestion" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="lectureQuestionId" value="@q.Id" />
+                                        <input type="hidden" name="courseLectureId" value="@activeLecture.Id" />
+                                        <input type="hidden" name="courseSlug" value="@Model.CourseSlug" />
+                                        <button type="submit"
+                                                data-confirm-submit
+                                                data-confirm-title="@L["StudentDelete_QuestionTitle"]"
+                                                data-confirm-body="@L["StudentDelete_QuestionBody"]"
+                                                data-confirm-label="@L["StudentDelete_Confirm"]"
+                                                class="btn btn--danger menu__item"><icon name="trash-2" class="ic--sm" />@L["StudentDelete_Question"]</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <p dir="auto" bidi>@q.QuestionText</p>
+
+                    @if (q.Answers.Count > 0)
+                    {
+                        <div class="replies">
+                            @foreach (var ans in q.Answers)
+                            {
+                                <div>
+                                    <div class="note__meta">
+                                        <strong dir="auto" bidi>@ans.AuthorName</strong>
+                                        @if (ans.IsInstructorReply)
+                                        {
+                                            <span class="badge badge--muted">@L["StudentClassroomIndex_INSTRUCTOR"]</span>
+                                        }
+                                        @if (ans.IsMine)
+                                        {
+                                            <div class="note__actions">
+                                                <form asp-action="DeleteMyReply" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="lectureAnswerId" value="@ans.Id" />
+                                                    <input type="hidden" name="courseLectureId" value="@activeLecture.Id" />
+                                                    <input type="hidden" name="courseSlug" value="@Model.CourseSlug" />
+                                                    <button type="submit"
+                                                            data-confirm-submit
+                                                            data-confirm-title="@L["StudentDelete_ReplyTitle"]"
+                                                            data-confirm-body="@L["StudentDelete_ReplyBody"]"
+                                                            data-confirm-label="@L["StudentDelete_Confirm"]"
+                                                            class="btn btn--danger btn--sm"><icon name="trash-2" class="ic--sm" />@L["StudentDelete_Reply"]</button>
+                                                </form>
+                                            </div>
+                                        }
+                                    </div>
+                                    <p class="muted" dir="auto" bidi>@ans.AnswerText</p>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <form asp-action="ReplyQuestion" method="post" class="form__row form__row--inline reply-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="lectureQuestionId" value="@q.Id" />
+                        <input type="hidden" name="courseLectureId" value="@activeLecture.Id" />
+                        <input type="hidden" name="courseSlug" value="@Model.CourseSlug" />
+                        <form-field name="answerText"
+                                    id="rq-@q.Id"
+                                    label="@L["StudentClassroomIndex_WriteAReply"]"
+                                    label-hidden
+                                    input-class="input--sm"
+                                    required
+                                    minlength="2"
+                                    maxlength="2000"
+                                    placeholder="@L["StudentClassroomIndex_WriteAReply"]" />
+                        <div class="field-action">
+                            <button type="submit" class="btn btn--ghost btn--sm">
+                                <icon name="reply" class="ic--sm" />@L["StudentClassroomIndex_Reply"]
+                            </button>
+                        </div>
+                    </form>
+                </li>
+            }
+        </ul>
+
+        @if (engagement.HasMoreQuestions)
+        {
+            <div class="panel__foot">
+                <a asp-action="Index"
+                   asp-route-courseSlug="@Model.CourseSlug"
+                   asp-route-lectureId="@activeLecture.Id"
+                   asp-route-qPage="@(engagement.QuestionsPage + 1)"
+                   class="btn btn--ghost btn--sm">@L["StudentClassroomIndex_LoadMoreQuestions"]</a>
+            </div>
+        }
+    }
+</div>

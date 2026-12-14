@@ -1,0 +1,37 @@
+/* Lucide sprite icons (see Views/Shared/Components/_Icon.cshtml) */
+
+@layer components {
+    .ic {
+        width: 1.125rem;
+        height: 1.125rem;
+        flex: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .ic--sm {
+        width: 1rem;
+        height: 1rem;
+    }
+    .ic--fill {
+        fill: currentColor;
+        stroke: none;
+    }
+    :root[dir="rtl"] .ic--dir {
+        transform: scaleX(-1);
+    }
+
+    /* Public pages only (dashboards: hover changes colour, nothing translates): a trailing directional arrow moves 3px in the
+       reading direction. The individual `translate` property composes with the RTL scaleX(-1) above. */
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        body:not(.app-body) .ic--dir {
+            transition: translate var(--dur-2) var(--ease-out);
+        }
+        body:not(.app-body) .btn:hover > .ic--dir:last-child,
+        body:not(.app-body) .link-arrow:hover > .ic--dir {
+            translate: calc(3px * var(--dir)) 0;
+        }
+    }
+}

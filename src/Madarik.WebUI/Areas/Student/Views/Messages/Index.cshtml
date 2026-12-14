@@ -1,0 +1,76 @@
+@model Madarik.Application.Features.Dashboards.DTOs.PagedResultDto<Madarik.Application.Features.Messages.MyMessageItemDto>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["StudentMessages_Title"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["StudentMessages_Intro"]</p>
+        </div>
+        <div class="app-head__actions">
+            <a href="/contact" class="btn btn--primary"><icon name="pencil" class="ic--sm" />@L["StudentMessages_New"]</a>
+        </div>
+    </header>
+
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(
+                     L["StudentMessages_EmptyTitle"].Value,
+                     L["StudentMessages_EmptyHint"].Value,
+                     L["StudentMessages_EmptyAction"].Value,
+                     "/contact",
+                     "messages")' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["StudentMessages_ColTopic"]</th>
+                            <th scope="col">@L["StudentMessages_ColDate"]</th>
+                            <th scope="col">@L["StudentMessages_ColStatus"]</th>
+                            <th scope="col"><span class="sr-only">@L["StudentMessages_Open"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            var course = string.IsNullOrEmpty(item.CourseTitleEn) && string.IsNullOrEmpty(item.CourseTitleAr)
+                                ? null : CultureFormatter.Pick(item.CourseTitleEn ?? string.Empty, item.CourseTitleAr ?? string.Empty);
+                            <tr>
+                                <td class="cell-main">
+                                    <strong dir="auto" bidi>@item.Subject</strong>
+                                    <p class="sub">
+                                        @L[ContactMessageLabels.TopicKey(item.Topic)]
+                                        @if (course is not null)
+                                        {
+                                            <span aria-hidden="true">&middot;</span> <bdi>@course</bdi>
+                                        }
+                                    </p>
+                                </td>
+                                <td class="num num--words">@CultureFormatter.FormatDate(item.SentAtUtc)</td>
+                                <td>
+                                    <span class="badge @(item.Status == Madarik.Domain.Enums.ContactMessageStatus.Replied ? "badge--ok" : "badge--muted")">@L[ContactMessageLabels.StatusKey(item.Status)]</span>
+                                </td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <a href="/student/messages/@item.Id" class="btn btn--ghost btn--sm" aria-label="@L["StudentMessages_Open"]: @item.Subject">
+                                            <icon name="eye" class="ic--sm" />@L["StudentMessages_Open"]
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    <partial name="Components/_Pagination" model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/student/messages")' />
+</div>

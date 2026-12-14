@@ -1,0 +1,131 @@
+@model Madarik.WebUI.Models.Contact.ContactFormViewModel
+@using Madarik.WebUI.Models.Contact
+@using Madarik.WebUI.Models.Components
+@using Madarik.WebUI.Services
+@{
+    ViewData["Title"] = L["ContactIndex_AcademicInquiriesContact"].Value;
+    ViewData["Description"] = L["ContactIndex_AdmissionsTeamTrainingOrJoining"].Value;
+    // The sentence is split at {0} so the address can be a link in its own left-to-right run; if a translation drops {0},
+    // the whole sentence shows as plain text and no link is drawn.
+    var contactEmail = SiteOptions.Value.ContactEmail;
+    var emailSentence = L["ContactIndex_EmailLine", "\u0001"].Value;
+    var marker = emailSentence.IndexOf('\u0001', StringComparison.Ordinal);
+    var emailBefore = marker >= 0 ? emailSentence[..marker] : emailSentence;
+    var emailAfter = marker >= 0 ? emailSentence[(marker + 1)..] : string.Empty;
+    var signedIn = Model.IsSignedIn;
+    var messageMax = signedIn ? ContactFormViewModel.SignedInMessageMax : ContactFormViewModel.MessageMax;
+    var topics = new[] { Madarik.Domain.Enums.ContactMessageTopic.Refund, Madarik.Domain.Enums.ContactMessageTopic.CourseQuestion, Madarik.Domain.Enums.ContactMessageTopic.Other }
+        .Select(topic => new SelectFieldOption(topic.ToString(), L[ContactMessageLabels.TopicKey(topic)].Value, topic == Model.Topic)).ToList();
+    // "No order" first and chosen unless the sender picked one; each paid order reads "course, paid on date" (FSI/PDI keep a Latin title in place).
+    var orders = new List<SelectFieldOption> { new(string.Empty, L["Contact_Student_OrderNone"].Value, Model.OrderId is null) };
+    orders.AddRange(Model.Orders.Select(o => new SelectFieldOption(
+        o.OrderId.ToString(),
+        L["Contact_Student_OrderOption", "\u2068" + CultureFormatter.Pick(o.CourseTitleEn, o.CourseTitleAr) + "\u2069", CultureFormatter.FormatDate(o.PaidAtUtc)].Value,
+        o.OrderId == Model.OrderId)));
+}
+
+<div class="wrap">
+    <header class="page-head">
+        <p class="eyebrow">@L["Nav_Contact"]</p>
+        <h1>@L["ContactIndex_WriteToUs"]</h1>
+        <p class="page-head__lead">@L["ContactIndex_AdmissionsTeamTrainingOrJoining"]</p>
+    </header>
+
+    @* Demo office hours and a demo address; the address stays left-to-right inside the Arabic sentence. *@
+    <div class="contact-form">
+        <p class="muted">@L["ContactIndex_OfficeHours"]</p>
+        @if (!string.IsNullOrWhiteSpace(contactEmail))
+        {
+            <p class="muted">@emailBefore@if (marker >= 0) {<bdi dir="ltr"><a href="mailto:@contactEmail" class="text-link">@contactEmail</a></bdi>}@emailAfter</p>
+        }
+        <div class="grid gap-5">
+            @* Success and error messages arrive as a toast (_Toast reads TempData) *@
+            <form action="/contact" method="post" class="form">
+                @Html.AntiForgeryToken()
+                <input type="text" name="WebsiteHoneypot" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+                @if (signedIn)
+                {
+                    <p class="field__hint"><a href="/student/messages" class="text-link">@L["Contact_Student_MyMessages"]</a></p>
+                    <div class="form__row">
+                        <form-field type="select"
+                                    name="Topic"
+                                    id="contact-topic"
+                                    label="@L["Contact_Student_TopicLabel"]"
+                                    options="@topics"
+                                    required />
+                        <form-field name="Subject"
+                                    label="@L["ContactIndex_Subject"]"
+                                    value="@(Model.Subject)"
+                                    required
+                                    maxlength="@(ContactFormViewModel.SubjectMax)" />
+                    </div>
+                    @if (Model.Orders.Count > 0)
+                    {
+                        <form-field type="select"
+                                    name="OrderId"
+                                    id="contact-order"
+                                    label="@L["Contact_Student_OrderLabel"]"
+                                    hint="@L["Contact_Student_OrderHint"]"
+                                    options="@orders" />
+                    }
+                    else
+                    {
+                        <p class="muted">@L["Contact_Student_NoOrders"]</p>
+                    }
+                    @* Shown while the topic is Refund (Scripts/forms.js, data-show-when), and from the server after a refused post. *@
+                    <p class="notice notice--wait" role="note" data-show-when="contact-topic=Refund" hidden="@(Model.Topic != Madarik.Domain.Enums.ContactMessageTopic.Refund)">
+                        <icon name="info" class="ic--sm" /><span>@L["Contact_Student_RefundPolicy", Madarik.Domain.Common.RefundPolicy.WindowDays, Madarik.Domain.Common.RefundPolicy.CompletionLimitPercent]</span>
+                    </p>
+                }
+                else
+                {
+                    <div class="form__row">
+                        <form-field name="FullName"
+                                    label="@L["ContactIndex_FullName"]"
+                                    value="@(Model.FullName)"
+                                    autocomplete="name"
+                                    required
+                                    maxlength="@(ContactFormViewModel.FullNameMax)" />
+                        <form-field name="Phone"
+                                    label="@L["ContactIndex_PhoneNumber"]"
+                                    value="@(Model.Phone)"
+                                    type="tel"
+                                    inputmode="tel"
+                                    autocomplete="tel"
+                                    maxlength="@(ContactFormViewModel.PhoneMax)" />
+                    </div>
+                    <div class="form__row">
+                        <form-field name="Email"
+                                    label="@L["Auth_EmailLabel"]"
+                                    value="@(Model.Email)"
+                                    type="email"
+                                    inputmode="email"
+                                    autocomplete="email"
+                                    required
+                                    maxlength="@(ContactFormViewModel.EmailMax)" />
+                        <form-field name="Subject"
+                                    label="@L["ContactIndex_Subject"]"
+                                    value="@(Model.Subject)"
+                                    required
+                                    maxlength="@(ContactFormViewModel.SubjectMax)" />
+                    </div>
+                }
+                <form-field type="textarea"
+                            name="Message"
+                            label="@L["ContactIndex_YourMessage"]"
+                            hint="@(signedIn ? L["Contact_Student_BodyHint", ContactFormViewModel.MessageMin, ContactFormViewModel.SignedInMessageMax].Value : L["ContactIndex_MessageMinHint", CountedText.Of(L, "Count_Characters").For(ContactFormViewModel.MessageMin)].Value)"
+                            minlength="@ContactFormViewModel.MessageMin"
+                            value="@(Model.Message)"
+                            rows="5"
+                            required
+                            maxlength="@messageMax" />
+
+                <human-check action="@HumanCheckActions.Contact" />
+                <partial name="Components/_HumanCheckNotice" />
+
+                <button type="submit" class="btn btn--primary btn--block">@L["ContactIndex_SendInquiry"]</button>
+            </form>
+        </div>
+    </div>
+</div>

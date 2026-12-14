@@ -1,0 +1,539 @@
+@layer components {
+    /* ---------- App shell (dashboards): motion level 1 ---------- */
+    .app-body {
+        font-size: var(--fs-app);
+    }
+    /* Collapsing switches the column at once (level 1): animating grid-template-columns re-laid out the page every frame. */
+    .app {
+        display: grid;
+        grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+        min-height: 100dvh;
+    }
+    :root[data-sidebar="collapsed"] .app {
+        grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr);
+    }
+    .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        gap: var(--s-1);
+        padding: var(--s-3);
+        background: var(--surface);
+        border-inline-end: 1px solid var(--line);
+        overflow: hidden;
+    }
+    .sidebar__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-2);
+        min-height: 2.75rem;
+        padding-inline-start: var(--s-2);
+        margin-bottom: var(--s-2);
+    }
+    .sidebar__nav {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        min-height: 0;
+        scrollbar-width: thin;
+        scrollbar-color: var(--surface-2) transparent;
+        /* A list taller than the window scrolls above the fixed account block. Its bottom edge fades only while more rows wait
+           below (the fade length is tied to the scroll position; a list that fits is never faded, so "Account security" is never dimmed). */
+        padding-block-end: var(--s-2);
+        flex: 1 1 auto;
+        overscroll-behavior: contain;
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--nav-fade)), transparent);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - var(--nav-fade)), transparent);
+        animation: nav-fade linear both;
+        animation-timeline: scroll(self);
+    }
+    .sidebar__group {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+        padding: var(--s-2) var(--s-3) var(--s-1);
+        white-space: nowrap;
+    }
+    .sidebar__group:first-child {
+        padding-top: 0;
+    }
+    .side-item__count {
+        margin-inline-start: auto;
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .side-item[aria-current="page"] .side-item__count {
+        color: var(--ink);
+    }
+    .side-item {
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        min-height: 2.25rem;
+        padding-inline: var(--s-3);
+        border-radius: var(--r-sm);
+        text-decoration: none;
+        color: var(--ink);
+        white-space: nowrap;
+        background: transparent;
+        border: 0;
+        width: 100%;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+        transition: background-color var(--dur-1);
+    }
+    .side-item:hover {
+        background: var(--surface-2);
+    }
+    .side-item[aria-current="page"] {
+        position: relative;
+        background: var(--surface-2);
+        font-weight: 500;
+    }
+    /* The notebook margin line does navigation work: a 2px sand rule down the current item's inline-start edge. */
+    .side-item[aria-current="page"]::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: 2px;
+        background: var(--accent);
+    }
+    .side-item .ic {
+        color: var(--ink-muted);
+    }
+    .side-item:hover .ic,
+    .side-item[aria-current="page"] .ic {
+        color: var(--ink);
+    }
+    .sidebar__foot {
+        margin-top: auto;
+        border-top: 1px solid var(--line);
+        padding-top: var(--s-3);
+        display: grid;
+        gap: var(--s-1);
+    }
+    .who {
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        padding: var(--s-2);
+        min-width: 0;
+    }
+    /* Initial-letter avatar (AvatarTagHelper): replaces the old generic default picture; sand tint over the surface works in both themes. */
+    .avatar-initial {
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        line-height: 1;
+        font-weight: var(--w-head);
+        font-size: var(--fs-lg);
+        color: var(--ink);
+        background: color-mix(in srgb, var(--sand-500) 24%, var(--surface-2));
+        border: 1px solid var(--line);
+        user-select: none;
+        letter-spacing: 0;
+    }
+    .quote__avatar.avatar-initial,
+    .byline__avatar.avatar-initial {
+        font-size: var(--fs-sm);
+    }
+    .person__photo.avatar-initial {
+        font-size: var(--fs-h2);
+    }
+    .person-card__photo.avatar-initial,
+    .profile__photo.avatar-initial {
+        font-size: clamp(3rem, 2rem + 4vw, 5rem);
+    }
+    /* Person photo in admin rows (instructors, testimonials); null draws the initial letter. */
+    .row-avatar {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        object-fit: cover;
+        flex: none;
+        background: var(--surface-2);
+    }
+    .row-avatar.avatar-initial {
+        font-size: var(--fs-xs);
+    }
+    .cell-person {
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        min-width: 0;
+    }
+    .avatar {
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--surface-2);
+        font-size: var(--fs-xs);
+        font-weight: 600;
+        letter-spacing: 0;
+    }
+    .who__text {
+        min-width: 0;
+        display: grid;
+    }
+    /* Names in either script: each picks its own direction (plaintext), so an Arabic name keeps its first word and its side.
+       A long name wraps at its spaces onto a second line instead of being cut inside a word (a cut Arabic word loses its
+       joined letter forms); only a third line is dropped, after a whole word. */
+    .who__name {
+        font-weight: 500;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        line-height: 1.4;
+        unicode-bidi: plaintext;
+        text-align: start;
+    }
+    .who__role {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    :root[dir="rtl"] .collapse-btn .ic {
+        transform: scaleX(-1);
+    }
+    .menu-btn,
+    .drawer-close {
+        display: none;
+    }
+
+    @media (min-width: 901px) {
+        :root[data-sidebar="collapsed"] .side-label,
+        :root[data-sidebar="collapsed"] .side-item__count,
+        :root[data-sidebar="collapsed"] .sidebar__group,
+        :root[data-sidebar="collapsed"] .who__text,
+        :root[data-sidebar="collapsed"] .sidebar__top .logo {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+        :root[data-sidebar="collapsed"] .sidebar__top {
+            justify-content: center;
+            padding: 0;
+        }
+        :root[data-sidebar="collapsed"] .side-item {
+            justify-content: center;
+            padding: 0;
+        }
+        :root[data-sidebar="collapsed"] .sidebar__group {
+            padding: 0;
+        }
+        :root[data-sidebar="collapsed"] .sidebar__group + .side-item {
+            margin-top: var(--s-4);
+        }
+        :root[data-sidebar="collapsed"] .who {
+            justify-content: center;
+            padding-inline: 0;
+        }
+    }
+
+    .main {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        min-height: 3.75rem;
+        padding-inline: var(--gutter);
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+    }
+    .topbar__title {
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+    }
+    .topbar__title span {
+        color: var(--ink-muted);
+        font-weight: 400;
+    }
+    /* The tools keep their one-line width and the page title takes the ellipsis: a shrinking tool row wrapped
+       «الخادم يعمل» and «انتقال سريع» onto two lines at 1024px. */
+    .topbar__tools {
+        margin-inline-start: auto;
+        display: flex;
+        align-items: center;
+        gap: var(--s-2);
+        flex: none;
+        white-space: nowrap;
+    }
+    /* Below 1200px the Ctrl+K hint goes (the button's title still names it), leaving room for the title. */
+    @media (max-width: 75rem) {
+        .cmd-btn .kbd {
+            display: none;
+        }
+    }
+
+    .cmd-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        min-height: 2.75rem;
+        padding-inline: var(--s-3);
+        /* The four topbar tools share one style: no border box, a quiet hover fill. */
+        border: 1px solid transparent;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--ink-muted);
+        cursor: pointer;
+        font-size: var(--fs-sm);
+        transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+    }
+    .cmd-btn:hover {
+        background: var(--surface-2);
+        color: var(--ink);
+    }
+    .kbd {
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        padding: 1px 6px;
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        color: var(--ink-muted);
+        direction: ltr;
+    }
+    /* Keyboard hints and the shortcut switch mean nothing on a touch screen. */
+    @media (pointer: coarse) {
+        .kbd--hint,
+        #toggleShortcutsBtn {
+            display: none;
+        }
+    }
+    /* The shortcut switch beside the theatre button wears the same ghost box (44px, 1px field line); on/off is the icon's ink. */
+    .app-head__actions #toggleShortcutsBtn {
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 1px solid var(--line-field);
+        background: transparent;
+    }
+    .app-head__actions #toggleShortcutsBtn:hover {
+        background: var(--surface-2);
+        color: var(--ink);
+    }
+    @media (max-width: 900px) {
+        #toggleTheaterModeBtn,
+        #toggleShortcutsBtn {
+            display: none;
+        }
+        .app-head__actions:has(> .progress--inline) {
+            width: 100%;
+        }
+        .app-head__actions > .progress--inline {
+            flex: 1 1 100%;
+            width: auto;
+        }
+    }
+    /* An empty dir="auto" field resolves to left-to-right, so an Arabic placeholder was right-aligned off the start and
+       cut at the wrong end; on a right-to-left page the empty field reads right to left. */
+    [dir="rtl"] .input[dir="auto"]:placeholder-shown {
+        direction: rtl;
+    }
+    .telemetry {
+        display: none;
+        align-items: center;
+        gap: var(--s-2);
+        min-height: 2.5rem;
+        padding-inline: var(--s-3);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+        text-decoration: none;
+        direction: ltr;
+    }
+    /* The Arabic label ("الخادم يعمل") is words: body face, read right to left. */
+    :root[lang="ar"] .telemetry {
+        font-family: var(--font-sans);
+        direction: rtl;
+    }
+    .telemetry:hover {
+        color: var(--ink);
+        border-color: var(--line-field);
+    }
+    .telemetry__dot {
+        inline-size: var(--s-2);
+        block-size: var(--s-2);
+        border-radius: 50%;
+        background: var(--line-field);
+        flex: none;
+    }
+    .telemetry__dot[data-state="ok"] {
+        background: var(--success);
+    }
+    .telemetry__dot[data-state="warn"] {
+        background: var(--pending);
+    }
+    .telemetry__dot[data-state="down"] {
+        background: var(--danger);
+    }
+    @media (min-width: 48rem) {
+        .telemetry {
+            display: inline-flex;
+        }
+    }
+    .content {
+        padding: var(--s-8) var(--gutter) var(--s-16);
+        width: 100%;
+        max-width: 80rem;
+        margin-inline: auto;
+        flex: 1;
+    }
+
+    @media (max-width: 900px) {
+        .app {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .sidebar {
+            position: fixed;
+            inset-block: 0;
+            inset-inline-start: 0;
+            z-index: 60;
+            width: min(18rem, 86vw);
+            transform: translateX(-100%);
+            visibility: hidden;
+            transition: transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2);
+            box-shadow: var(--shadow-card);
+        }
+        :root[dir="rtl"] .sidebar {
+            transform: translateX(100%);
+        }
+        .sidebar[data-open="true"] {
+            transform: none;
+            visibility: visible;
+            transition: transform var(--dur-2) var(--ease-out);
+        }
+        .collapse-btn {
+            display: none;
+        }
+        .menu-btn,
+        .drawer-close {
+            display: inline-grid;
+        }
+    }
+    @media (max-width: 560px) {
+        /* The four phone tools match: the search button loses its box. */
+        .cmd-btn {
+            border-color: transparent;
+            background: transparent;
+            padding-inline: var(--s-2);
+            color: var(--ink);
+        }
+        .cmd-btn .kbd,
+        .cmd-btn__text,
+        .topbar__crumb {
+            display: none;
+        }
+        /* The overview's bar only names the workspace and the page's own h1 sits right below: on a phone it is dropped
+           instead of cut mid-word. Other pages keep the title, wrapped by whole words on up to two lines. */
+        .topbar__title--workspace {
+            display: none;
+        }
+        .topbar__title:not(.topbar__title--workspace) {
+            white-space: normal;
+            overflow-wrap: normal;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+        }
+    }
+    /* A 320px bar: menu button, four 44px tools and the gaps left the title 28px, so even a one-word title was cut to
+       «Co…». Tighter gaps and side padding gave it 76px, still too little for «announcements» (103px) or
+       «Testimonials» (80px). The quick-jump search button also goes here (every destination is in the menu drawer, and
+       Ctrl+K is a keyboard shortcut): the title gets about 118px, the three remaining tools keep their 44px touch size. */
+    @media (max-width: 22.5rem) {
+        .topbar {
+            gap: var(--s-1);
+            padding-inline: var(--s-3);
+        }
+        .topbar__tools {
+            gap: 0;
+        }
+        .topbar__tools .cmd-btn {
+            display: none;
+        }
+    }
+    /* Everything off under reduced motion, including the small hover rotations and the button press
+       that sit outside a no-preference block. Colour changes still apply, only instantly. */
+    /* !important is deliberate here: this is the one global kill switch for motion, and it must also beat
+       inline transitions and animations set from scripts. */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            transition-duration: 0s !important;
+            transition-delay: 0s !important;
+            animation: none !important;
+            scroll-behavior: auto !important;
+        }
+    }
+    .side-sep {
+        border-top: 1px solid var(--line);
+        margin-block: var(--s-2) var(--s-1);
+    }
+    /* long labels wrap instead of being clipped; the row grows to fit */
+    .side-item {
+        min-height: 2.25rem;
+        height: auto;
+        padding-block: var(--s-1);
+        white-space: normal;
+        line-height: 1.35;
+    }
+    @media (pointer: coarse) {
+        .side-item {
+            min-height: 2.75rem;
+        }
+    }
+    .side-label {
+        min-width: 0;
+    }
+    /* RTL closed-state transforms are more specific than the open state, so restate "open" for RTL */
+    :root[dir="rtl"] .drawer[data-open="true"],
+    :root[dir="rtl"] .sidebar[data-open="true"] {
+        transform: none;
+    }
+}
+
+/* Registered so the browser can animate the fade length with the scroll position (no timeline, no scroll: length 0, no fade). */
+@property --nav-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+@keyframes nav-fade {
+    from {
+        --nav-fade: 1.5rem;
+    }
+    to {
+        --nav-fade: 0px;
+    }
+}

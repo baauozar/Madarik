@@ -1,0 +1,3 @@
+@* The status of a contact message for the admin: New asks for an answer, Replied is settled, Closed takes nothing more. *@
+@model Madarik.Domain.Enums.ContactMessageStatus
+<span class="badge @(Model switch { Madarik.Domain.Enums.ContactMessageStatus.New => "badge--wait", Madarik.Domain.Enums.ContactMessageStatus.Replied => "badge--ok", _ => "badge--muted" })">@L[ContactMessageLabels.StatusKey(Model)]</span>

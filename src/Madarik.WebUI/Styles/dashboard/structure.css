@@ -1,0 +1,364 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Dashboards (Student, Instructor, Admin), step 4. Motion level 1: hover colours, bars filling once, nothing else.
+   Tokens only, logical properties only, nothing under 14px.
+   ═══════════════════════════════════════════════════════════════════ */
+
+@layer components {
+    .badge--muted {
+        color: var(--ink-muted);
+    }
+    .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ink-muted);
+        flex: none;
+    }
+    .dot--ok {
+        background: var(--success);
+    }
+    .dot--wait {
+        background: var(--pending);
+    }
+    .dot--bad {
+        background: var(--danger);
+    }
+    /* A person in the sessions table: the name in ink, the status as a dot before it. */
+    .session-name {
+        margin-inline-start: var(--s-2);
+        font-weight: 500;
+        color: var(--ink);
+    }
+
+    /* ---------- Page structure ---------- */
+    .page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s-6);
+        align-content: start;
+        min-width: 0;
+    }
+    .page--narrow {
+        max-width: 56rem;
+    }
+    .stack {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s-6);
+        min-width: 0;
+        align-content: start;
+    }
+    .stack--tight {
+        gap: var(--s-3);
+    }
+    .app-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--s-4) var(--s-6);
+    }
+    .app-head > div:first-child {
+        min-width: 0;
+    }
+    /* A head with a summary line under the subtitle: the actions sit on the title row, not midway down. */
+    .app-head:has(.summary) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 0 var(--s-6);
+    }
+    /* The title block's children join the head's grid, so the summary line can run under the actions too. */
+    .app-head > div:first-child:has(.summary) {
+        display: contents;
+    }
+    .app-head:has(.summary) > div:first-child > * {
+        grid-column: 1;
+        min-width: 0;
+    }
+    .app-head:has(.summary) > div:first-child > .summary {
+        grid-column: 1 / -1;
+    }
+    .app-head:has(.summary) > .app-head__actions {
+        grid-column: 2;
+        grid-row: 1;
+        justify-content: flex-end;
+    }
+    @media (max-width: 720px) {
+        .app-head:has(.summary) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .app-head:has(.summary) > .app-head__actions {
+            grid-column: 1;
+            grid-row: auto;
+            justify-content: flex-start;
+            margin-top: var(--s-4);
+        }
+    }
+    .app-head h1 {
+        font-size: clamp(1.375rem, 1.1rem + 1vw, 2rem);
+        overflow-wrap: anywhere;
+    }
+    .app-head p {
+        color: var(--ink-muted);
+        margin-top: var(--s-2);
+        max-width: 62ch;
+    }
+    .app-head__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2);
+    }
+    /* One inline line on a notebook rule: the value is the big, mono figure; the label stays small and muted. */
+    .summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2) var(--s-5);
+        margin-top: var(--s-4);
+        padding-block: var(--s-3);
+        border-block: 1px solid var(--line);
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+    }
+    .summary b {
+        color: var(--ink);
+        font-size: var(--fs-lg);
+        font-weight: 600;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+    }
+    .summary li {
+        display: inline-flex;
+        align-items: baseline;
+        gap: var(--s-2);
+    }
+    .summary li + li::before {
+        content: "";
+        align-self: center;
+        width: 1px;
+        height: 1rem;
+        background: var(--line);
+        margin-inline-end: var(--s-3);
+    }
+    /* Label, then value («الطلاب 1», never «1 طالباً»). Phones: two columns, label over value, no separators. */
+    @media (max-width: 560px) {
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--s-3) var(--s-4);
+        }
+        .summary li {
+            display: grid;
+            gap: 2px;
+            justify-items: start;
+        }
+        .summary li > * {
+            justify-self: start;
+            text-align: start;
+        }
+        .summary li + li::before {
+            display: none;
+        }
+    }
+    .cols {
+        display: grid;
+        grid-template-columns: minmax(0, var(--c1, 1.55fr)) minmax(0, var(--c2, 1fr));
+        gap: var(--s-6);
+        align-items: start;
+    }
+    .cols--form-first {
+        --c1: 1fr;
+        --c2: 1.7fr;
+    }
+    .cols--wide {
+        --c1: 2fr;
+        --c2: 1fr;
+    }
+    .cols--even {
+        --c1: 1fr;
+        --c2: 1fr;
+    }
+    @media (max-width: 1100px) {
+        .cols {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    /* Dashboard tab rows scroll sideways on a phone: fade the end edge (the side the next tab hides on, in either
+       direction) so the cut-off chip reads as "more this way". */
+    @media (max-width: 560px) {
+        .app-body .tabs {
+            --fade: linear-gradient(calc(90deg * var(--dir, 1)), #000 calc(100% - 2.5rem), transparent);
+            mask-image: var(--fade);
+            -webkit-mask-image: var(--fade);
+            padding-inline-end: var(--s-6);
+        }
+    }
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-4);
+    }
+    .form-grid--3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .form-grid .span-all {
+        grid-column: 1 / -1;
+    }
+    @media (max-width: 640px) {
+        .form-grid,
+        .form-grid--3 {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .panel > form,
+    .panel__body > form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s-4);
+    }
+    .panel__meta {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .panel__pad {
+        padding: var(--s-3) var(--s-5) 0;
+    }
+    details.panel > summary {
+        list-style: none;
+        cursor: pointer;
+    }
+    details.panel > summary::-webkit-details-marker {
+        display: none;
+    }
+    details.panel > summary:hover {
+        background: var(--surface-2);
+    }
+    details.panel[open] > summary {
+        border-bottom: 1px solid var(--line);
+    }
+    .rows__main > * {
+        display: block;
+    }
+    .spec--panel {
+        border-top: 0;
+        padding-inline: var(--s-5);
+    }
+    .input--narrow {
+        width: 9rem;
+    }
+    .field--fixed {
+        flex: 0 0 8rem;
+    }
+    .link-wrap {
+        overflow-wrap: anywhere;
+    }
+    .panel__foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2);
+        justify-content: flex-end;
+        padding: var(--s-4) var(--s-5);
+        border-top: 1px solid var(--line);
+    }
+    .panel--empty {
+        padding: var(--s-8) var(--s-5);
+        text-align: center;
+        color: var(--ink-muted);
+    }
+    /* An empty note with an icon: icon and text on one line, both aligned to the start in either language. */
+    .panel--empty-row {
+        display: flex;
+        align-items: center;
+        gap: var(--s-2);
+        padding-block: var(--s-5);
+        text-align: start;
+    }
+    .panel--empty-row .ic {
+        flex: none;
+    }
+    .panel__note {
+        padding: var(--s-4) var(--s-5) var(--s-5);
+        margin: 0;
+    }
+    .panel--flag {
+        border-color: var(--line-field);
+    }
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        text-decoration: none;
+        padding-block: var(--s-2);
+    }
+    .back-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+    :root:not([dir="rtl"]) .ic--back {
+        transform: scaleX(-1);
+    }
+    .filters > .field {
+        max-width: 24rem;
+    }
+    .filters__count {
+        margin-inline-start: auto;
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        align-self: center;
+    }
+    .row-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2);
+    }
+    .row-actions--end {
+        justify-content: flex-end;
+    }
+    .row-actions > form:not(.row-actions) {
+        display: contents;
+    }
+    .input--sm {
+        min-height: 2.25rem;
+    }
+    .input--mono {
+        font-family: var(--font-mono);
+    }
+    select.input {
+        appearance: auto;
+    }
+    .link-quiet {
+        color: var(--ink);
+        text-underline-offset: 4px;
+    }
+    .link-quiet:hover {
+        text-decoration-thickness: 2px;
+    }
+    /* A link in a table row is a 44px-high target, and never narrower than 24px (a two-letter name). */
+    .table .link-quiet {
+        display: inline-block;
+        min-inline-size: 1.5rem;
+        padding-block: 0.6875rem;
+        min-block-size: 2.75rem;
+    }
+
+    /* ---------- Compact empty state: inside a panel, same component as the page-level one ---------- */
+    .empty--compact {
+        padding-block: var(--s-6);
+        gap: var(--s-2);
+        max-width: 28rem;
+    }
+    .empty--compact .empty__art {
+        width: 4rem;
+    }
+    .empty--compact .empty__title {
+        font-size: var(--fs-body);
+    }
+    .empty--compact .muted {
+        font-size: var(--fs-sm);
+    }
+}

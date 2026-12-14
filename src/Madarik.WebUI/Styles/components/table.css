@@ -1,0 +1,56 @@
+@layer components {
+    /* ---------- Table ---------- */
+    /* position: relative keeps the .sr-only header labels (position: absolute) inside the wrap, so a table that scrolls
+       sideways never widens the whole page through them. */
+    .table-wrap {
+        position: relative;
+        overflow-x: auto;
+        /* A table that scrolls sideways shows a soft edge on each side that still has columns beyond it (the "local" covers
+           hide it at the scroll ends). Both sides are drawn, so it needs no RTL variant. Nothing shows when it all fits. */
+        --_edge: color-mix(in srgb, var(--ink) 16%, transparent);
+        background:
+            linear-gradient(to right, var(--surface) 30%, transparent) left center / 2rem 100% no-repeat local,
+            linear-gradient(to left, var(--surface) 30%, transparent) right center / 2rem 100% no-repeat local,
+            radial-gradient(farthest-side at 0 50%, var(--_edge), transparent) left center / 0.75rem 100% no-repeat scroll,
+            radial-gradient(farthest-side at 100% 50%, var(--_edge), transparent) right center / 0.75rem 100% no-repeat scroll;
+    }
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--fs-sm);
+    }
+    .table th {
+        text-align: start;
+        font-weight: 500;
+        color: var(--ink-muted);
+        font-size: var(--fs-xs);
+        padding: var(--s-3) var(--s-5);
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+    }
+    .table td {
+        padding: var(--s-3) var(--s-5);
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+    }
+    .table tr:last-child td {
+        border-bottom: 0;
+    }
+    /* Sticky header (tables that fit at 1280px): the head stays under the topbar while the page scrolls. A scrolling wrap
+       would capture position: sticky, so from 1280px the wrap only clips; below it the wrap scrolls and the head scrolls too. */
+    .table--sticky-head td {
+        vertical-align: middle;
+    }
+    @media (min-width: 1280px) {
+        .table-wrap:has(> .table--sticky-head) {
+            overflow-x: clip;
+        }
+        .table--sticky-head thead th {
+            position: sticky;
+            inset-block-start: 3.75rem;
+            z-index: 1;
+            background: var(--surface) linear-gradient(var(--line), var(--line)) bottom / 100% 1px no-repeat;
+            border-bottom: 0;
+        }
+    }
+}

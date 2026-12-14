@@ -1,0 +1,21 @@
+@* Contents of the logo link (the caller supplies <a class="logo">): the "مدار" orbit mark, the word «مدارك» without diacritics,
+   and a small "Madarik" in the English interface only. ViewData["noLatin"] = true hides it (collapsed shells).
+   No aria-label on the link: its accessible name is this visible text plus a hidden "home", so it contains what is seen. *@
+@using System.Globalization
+@{
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    var showLatin = !isRtl && !(ViewData["noLatin"] is true);
+}
+<svg class="logo__mark"
+     viewBox="0 0 28 28"
+     aria-hidden="true">
+         <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="1.6"/>
+         <circle cx="14" cy="14" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/>
+         <circle cx="21.8" cy="6.2" r="2.6" fill="currentColor"/>
+         </svg>
+<span class="logo__word" lang="ar">مدارك</span>
+@if (showLatin)
+{
+    <span class="logo__latin">@L["Header_Madarik"]</span>
+}
+<span class="sr-only">@L["Header_HomeSuffix"]</span>

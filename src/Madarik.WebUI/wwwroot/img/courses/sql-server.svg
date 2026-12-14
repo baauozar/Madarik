@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" width="640" height="320" fill="none" stroke="#948979" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Course cover"><!-- Notebook line art: a database cylinder beside a small table. -->
+  <g stroke-width="1" opacity=".18"><path d="M0 40h320M0 80h320M0 120h320"/></g>
+  <ellipse cx="124" cy="40" rx="40" ry="12" stroke-width="1.6"/>
+  <path d="M84 40v80c0 7 18 12 40 12s40-5 40-12V40" stroke-width="1.6"/>
+  <path d="M84 66c0 7 18 12 40 12s40-5 40-12M84 93c0 7 18 12 40 12s40-5 40-12" stroke-width="1.2" opacity=".6"/>
+  <rect x="192" y="52" width="72" height="56" rx="6" stroke-width="1.2" opacity=".7"/>
+  <path d="M192 70h72M192 89h72M216 52v56" stroke-width="1" opacity=".45"/>
+  <circle cx="124" cy="40" r="2.5" fill="#948979" stroke="none"/>
+</svg>

@@ -1,0 +1,260 @@
+@layer components {
+    /* ---------- Forms (account + public) ---------- */
+    .form {
+        display: grid;
+        gap: var(--s-5);
+    }
+    .form__title {
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        color: var(--ink-muted);
+    }
+    .field__req {
+        color: var(--danger);
+        margin-inline-start: 2px;
+    }
+    /* On a phone the submit button sits at the bottom, where a sticky error toast would cover it: account pages show toasts on top. */
+    @media (max-width: 900px) {
+        body:has(.auth) .toast-host {
+            bottom: auto;
+            top: var(--s-4);
+        }
+    }
+    .input-wrap {
+        position: relative;
+    }
+    .input-wrap .input {
+        padding-inline-end: 3rem;
+    }
+    /* Password inputs are always dir="ltr", so padding-inline-end would land on the physical right while the eye button
+       sits at the wrapper's inline end (the left in Arabic): reserve the room on the button's side. */
+    :root[dir="rtl"] .input-wrap .input {
+        padding-inline-end: var(--s-4);
+        padding-inline-start: 3rem;
+    }
+    .input-wrap .icon-btn {
+        position: absolute;
+        inset-inline-end: 2px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+    .input-wrap .icon-btn .ic-off {
+        display: none;
+    }
+    .input-wrap .icon-btn[aria-pressed="true"] .ic-on {
+        display: none;
+    }
+    .input-wrap .icon-btn[aria-pressed="true"] .ic-off {
+        display: block;
+    }
+    .input[dir="ltr"] {
+        text-align: start;
+    }
+    /* Only values that are not prose (email, password, address, code) sit at the end side of an Arabic form; an English
+       name, title or bio is text and starts at the left, where English begins. */
+    :root[dir="rtl"] .input[dir="ltr"]:is([type="email"], [type="password"], [type="url"], [type="tel"], .input--mono) {
+        text-align: right;
+    }
+    .input--otp {
+        font-family: var(--font-mono);
+        font-size: 1.75rem;
+        text-align: center;
+        min-height: 3.75rem;
+        direction: ltr;
+    }
+    :root[lang="en"] .input--otp {
+        letter-spacing: 0.3em;
+    }
+    .field__error[hidden] {
+        display: none;
+    }
+    .alert[hidden] {
+        display: none;
+    }
+    .alert ul {
+        display: grid;
+        gap: var(--s-1);
+    }
+    .alert:empty {
+        display: none;
+    }
+    .choices {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-3);
+        border: 0;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+    }
+    @media (max-width: 560px) {
+        .choices {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .choice {
+        position: relative;
+        display: block;
+        cursor: pointer;
+    }
+    .choice > input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+    }
+    .choice__box {
+        display: grid;
+        gap: 2px;
+        height: 100%;
+        padding: var(--s-4);
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        background: var(--bg);
+        transition: background-color var(--dur-1), border-color var(--dur-1);
+    }
+    .choice__box strong {
+        font-weight: 500;
+    }
+    .choice__box span {
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .choice:hover .choice__box {
+        background: var(--surface-2);
+    }
+    .choice:hover .choice__box span {
+        color: var(--ink);
+    }
+    .choice > input:checked + .choice__box {
+        border-color: var(--focus);
+        outline: 1px solid var(--focus);
+        background: var(--surface);
+    }
+    .choice > input:focus-visible + .choice__box {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+    }
+    .dossier {
+        display: grid;
+        gap: var(--s-4);
+        padding-inline-start: var(--s-5);
+        border-inline-start: 2px solid var(--accent);
+    }
+    .more {
+        border-top: 1px solid var(--line);
+        padding-top: var(--s-4);
+        font-size: var(--fs-sm);
+    }
+    .more > summary {
+        cursor: pointer;
+        font-weight: 500;
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--s-3);
+        min-height: 2.5rem;
+    }
+    .more > summary::-webkit-details-marker {
+        display: none;
+    }
+    .more > summary .ic {
+        transition: transform var(--dur-1) var(--ease-out);
+    }
+    .more[open] > summary .ic {
+        transform: rotate(180deg);
+    }
+    .more form {
+        margin-top: var(--s-4);
+    }
+    .auth-switch {
+        border-top: 1px solid var(--line);
+        padding-top: var(--s-4);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--s-2);
+    }
+    .keybox {
+        display: block;
+        padding: var(--s-3) var(--s-4);
+        background: var(--surface-2);
+        border-radius: var(--r-sm);
+        font-family: var(--font-mono);
+        direction: ltr;
+        text-align: start;
+        overflow-wrap: anywhere;
+        user-select: all;
+    }
+    .codes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-2);
+        direction: ltr;
+        font-family: var(--font-mono);
+        user-select: all;
+    }
+    .codes li {
+        padding: var(--s-2) var(--s-3);
+        background: var(--surface-2);
+        border-radius: var(--r-sm);
+    }
+    .steps {
+        display: grid;
+        gap: var(--s-8);
+        counter-reset: step;
+    }
+    .step {
+        display: grid;
+        grid-template-columns: 2.5rem minmax(0, 1fr);
+        gap: var(--s-4);
+    }
+    .step::before {
+        counter-increment: step;
+        content: counter(step, decimal-leading-zero);
+        font-family: var(--font-mono);
+        color: var(--ink-muted);
+        padding-top: 2px;
+    }
+    .step > div,
+    .step > form {
+        display: grid;
+        gap: var(--s-4);
+    }
+    .steps--single .step {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .steps--single .step::before {
+        content: none;
+    }
+    .qr {
+        width: 12.5rem;
+        height: 12.5rem;
+        padding: var(--s-2);
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+    }
+    .empty {
+        display: grid;
+        justify-items: center;
+        gap: var(--s-3);
+        text-align: center;
+        padding: var(--s-12) var(--s-6);
+        max-width: 32rem;
+        margin-inline: auto;
+        /* A quoted search term has no spaces to wrap at; without this it widens the page on a phone. */
+        overflow-wrap: anywhere;
+    }
+    .empty__art {
+        width: 7.5rem;
+        color: var(--ink-muted);
+    }
+    .empty__title {
+        font-weight: 500;
+        font-size: var(--fs-lg);
+    }
+}

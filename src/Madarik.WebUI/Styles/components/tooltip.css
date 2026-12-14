@@ -1,0 +1,41 @@
+@layer components {
+    /* ---------- Tooltip (one shared element, created by shell.js) ----------
+       position: fixed so the sidebar's overflow never clips it. aria-hidden: the link's name comes from its .side-label. */
+    .tip {
+        position: fixed;
+        z-index: 70;
+        top: 0;
+        /* Physical on purpose: shell.js sets viewport left/top in pixels; a logical offset would stretch the box in RTL. */
+        left: 0;
+        pointer-events: none;
+        max-width: 16rem;
+        padding: var(--s-1) var(--s-3);
+        border-radius: var(--r-sm);
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        box-shadow: var(--shadow-card);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        line-height: 1.5;
+        white-space: nowrap;
+        opacity: 0;
+        visibility: hidden;
+    }
+    .tip[data-show="true"] {
+        opacity: 1;
+        visibility: visible;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .tip {
+            transition: opacity var(--dur-1) var(--ease-out), visibility 0s linear var(--dur-1);
+        }
+        .tip[data-show="true"] {
+            transition: opacity var(--dur-1) var(--ease-out);
+        }
+    }
+    @media (max-width: 900px) {
+        .tip {
+            display: none;
+        }
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "name": "مدارك — أكاديمية الهندسة البرمجية",
+    "short_name": "مدارك",
+    "description": "منصة تعليمية تفاعلية لدورات هندسة البرمجيات.",
+    "lang": "ar",
+    "dir": "rtl",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#222831",
+    "theme_color": "#222831",
+    "orientation": "any",
+    "icons": [
+        {
+            "src": "/favicon.ico",
+            "sizes": "48x48 32x32 16x16",
+            "type": "image/x-icon"
+        },
+        {
+            "src": "/img/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/img/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

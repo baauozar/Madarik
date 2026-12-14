@@ -1,0 +1,133 @@
+@layer components {
+    /* ---------- Faculty ---------- */
+    .people {
+        display: grid;
+        /* Rows balance: as many 11.5rem+ columns as fit (five at 1440), never one card alone on a row. */
+        grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+        gap: var(--s-5);
+    }
+    @media (max-width: 960px) {
+        .people {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    .person-card {
+        position: relative;
+        display: grid;
+        gap: var(--s-3);
+        align-content: start;
+        padding: var(--s-4);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        transition: border-color var(--dur-1);
+    }
+    .person-card:hover {
+        border-color: var(--line-field);
+    }
+    .person-card:hover .person-card__photo {
+        border-color: var(--line-field);
+    }
+    .person-card h3 a {
+        background: linear-gradient(currentColor, currentColor) 100% 100% / 0 1px no-repeat;
+        transition: background-size var(--dur-2) var(--ease-out);
+    }
+    :root[dir="rtl"] .person-card h3 a {
+        background-position: 0 100%;
+    }
+    .person-card:hover h3 a {
+        background-size: 100% 1px;
+        background-position: 0 100%;
+    }
+    :root[dir="rtl"] .person-card:hover h3 a {
+        background-position: 100% 100%;
+    }
+    .person-card:has(a:focus-visible) {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+    }
+    .person-card a {
+        text-decoration: none;
+    }
+    .person-card a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+    .person-card a:focus-visible {
+        outline: none;
+    }
+    /* A name card: an 80px round avatar (photo or two letters), then name, role and the course count. */
+    .person-card__photo {
+        width: 5rem;
+        height: 5rem;
+        object-fit: cover;
+        border-radius: 50%;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        transition: border-color var(--dur-1);
+    }
+    :root .person-card__photo.avatar-initial {
+        font-size: var(--fs-h3);
+        letter-spacing: 0;
+    }
+    .person-card h3 {
+        font-size: var(--fs-lg);
+    }
+    .person-card p {
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .profile {
+        display: grid;
+        grid-template-columns: 9rem minmax(0, 1fr);
+        gap: var(--s-10);
+        align-items: start;
+        padding-block: var(--s-10);
+    }
+    .profile__photo {
+        position: sticky;
+        top: 5rem;
+        width: 9rem;
+        height: 9rem;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+    }
+    .profile__body {
+        display: grid;
+        gap: var(--s-6);
+    }
+    .profile__body h1 {
+        font-size: var(--fs-h1);
+    }
+    @media (max-width: 860px) {
+        .profile {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--s-8);
+        }
+        .profile__photo {
+            position: static;
+            width: 7rem;
+            height: 7rem;
+        }
+    }
+
+    :root .profile__photo.avatar-initial {
+        font-size: var(--fs-h1);
+    }
+
+    /* ---------- About ---------- */
+    .manifesto {
+        font-size: var(--fs-h2);
+        font-weight: var(--w-head);
+        line-height: var(--lh-head);
+        max-width: 34ch;
+        text-wrap: balance;
+    }
+    :root[lang="ar"] .manifesto {
+        max-width: 38ch;
+        line-height: 1.6;
+    }
+}

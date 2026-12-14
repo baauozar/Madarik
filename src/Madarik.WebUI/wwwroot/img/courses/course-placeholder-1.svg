@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" width="640" height="320" fill="none" stroke="#948979" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Course cover"><!-- Notebook line art on a transparent ground: reads on both the paper and the graphite surfaces. -->
+  <g stroke-width="1" opacity=".18"><path d="M0 40h320M0 80h320M0 120h320"/></g>
+  <rect x="96" y="28" width="128" height="104" rx="6" stroke-width="1.6"/>
+  <path d="M120 28v104" stroke-width="1.2" opacity=".6"/>
+  <path d="M138 56h68M138 76h52M138 96h60" stroke-width="1.4" opacity=".6"/>
+  <circle cx="108" cy="56" r="2.5" fill="#948979" stroke="none"/>
+</svg>

@@ -1,0 +1,166 @@
+@model Madarik.WebUI.Areas.Admin.Models.AdminCoursesPageViewModel
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Courses"];
+    var search = ViewData["Search"] as string;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+        <div class="app-head__actions">
+            <button type="button" data-dialog-open="modalAdminNewCourse" class="btn btn--primary">
+                <icon name="plus" />@L["AdminDashboardIndex_PublishCourse"]
+            </button>
+        </div>
+    </header>
+
+    <nav class="tabs" aria-label="@L["Dx_FilterByStatus"]">
+        <a asp-action="Index" aria-current="@(Model.FilterStatus == null ? "page" : null)">@L["CoursesIndex_All"]</a>
+        @foreach (var st in Enum.GetValues<CourseStatus>())
+        {
+            <a asp-action="Index" asp-route-status="@st" aria-current="@(Model.FilterStatus == st ? "page" : null)">@L["Status_" + st]</a>
+        }
+    </nav>
+
+    <form method="get" action="/admin/courses" class="form__row form__row--inline filters" role="search">
+        @if (Model.FilterStatus is not null) { <input type="hidden" name="status" value="@Model.FilterStatus" /> }
+        <form-field type="search"
+                    name="q"
+                    id="course-q"
+                    maxlength="100"
+                    label="@L["CoursesIndex_Search"]"
+                    value="@search"
+                    placeholder="@L["Dx_CourseSearchPlaceholder"]" />
+        <div class="field-action">
+            <button type="submit" class="btn btn--ghost">@L["CoursesIndex_Search"]</button>
+        </div>
+    </form>
+
+    @if (Model.Courses.Count == 0)
+    {
+        <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Dx_NoCoursesFound"].Value, L["Dx_NoCoursesMatchFilter"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table table--dense table--sticky-head table--courses">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["VerifyCertificateVerify_Course"]</th>
+                            <th scope="col">@L["Course_Instructor"]</th>
+                            <th scope="col">@L["AccountSecurityIndex_Status"]</th>
+                            <th scope="col" class="is-num">@L["Dx_Tuition"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var course in Model.Courses)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    @BidiText.Isolate(CultureFormatter.Pick(course.TitleEn, course.TitleAr))
+                                    <p class="sub"><bdi dir="ltr">/@course.Slug</bdi></p>
+                                </td>
+                                <td class="cell-name" data-label="@L["Course_Instructor"]">@BidiText.Isolate(CultureFormatter.Pick(course.InstructorNameEn, course.InstructorNameAr))</td>
+                                <td class="cell-self"><partial name="Components/_StatusBadge" model="course.Status" /></td>
+                                <td class="is-num" data-label="@L["Dx_Tuition"]">@if (course.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(course.Price) }</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <button type="button" class="icon-btn" popovertarget="row-@course.Id" aria-label="@L["Row_MoreActions"] - @(CultureFormatter.Pick(course.TitleEn, course.TitleAr))">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                        <div id="row-@course.Id" popover class="menu">
+                                            <a class="menu__item" href="/admin/courses/@course.Id/edit"><icon name="pencil" class="ic--sm" />@L["AdminCourseEdit_Title"]</a>
+                                            <a class="menu__item" href="@SeoLinks.CoursePath(course.Slug, course.SlugAr)" target="_blank" rel="noopener">
+                                                <icon name="external-link" class="ic--sm" />@L["Dx_View"]
+                                            </a>
+                                            @if (course.Status != CourseStatus.Published && !course.CanPublish)
+                                            {
+                                                <button type="button" disabled class="menu__item" aria-describedby="publish-reason-@course.Id"><icon name="circle-check" class="ic--sm" />@L["AdminDashboardIndex_Publish"]</button>
+                                                <p class="sub menu__note" id="publish-reason-@course.Id">@L["Rev_PublishNeedsLessons"]</p>
+                                            }
+                                            else if (course.Status != CourseStatus.Published)
+                                            {
+                                                <form asp-action="Publish" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="courseId" value="@course.Id" />
+                                                    <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(course.RowVersion!)" />
+                                                    <button type="submit" class="menu__item"><icon name="circle-check" class="ic--sm" />@L["AdminDashboardIndex_Publish"]</button>
+                                                </form>
+                                            }
+                                            @if (course.Status == CourseStatus.PendingReview)
+                                            {
+                                                <a class="menu__item" href="/admin/courses/@course.Id/review"><icon name="eye" class="ic--sm" />@L["Dx_ReviewCourse"]</a>
+                                                <button type="button" class="menu__item" data-dialog-open="reject-@course.Id"><icon name="circle-x" class="ic--sm" />@L["Dx_Reject"]</button>
+                                            }
+                                            <form asp-action="SetPopular" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="courseId" value="@course.Id" />
+                                                <input type="hidden" name="isPopular" value="@(course.IsPopular ? "false" : "true")" />
+                                                <button type="submit" class="menu__item"><icon name="star" class="ic--sm" />@(course.IsPopular ? L["Dx_Unfeature"] : L["Dx_Feature"])</button>
+                                            </form>
+                                            @if (course.Status != CourseStatus.Archived)
+                                            {
+                                                <form asp-action="Archive" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="courseId" value="@course.Id" />
+                                                    <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(course.RowVersion!)" />
+                                                    <button type="submit" data-confirm-submit class="menu__item"><icon name="package" class="ic--sm" />@L["Dx_Archive"]</button>
+                                                </form>
+                                            }
+                                            <hr class="menu__rule" />
+                                            <form asp-action="Delete" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="courseId" value="@course.Id" />
+                                                <button type="submit" data-confirm-submit class="btn btn--danger btn--sm menu__item">
+                                                    <icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @foreach (var pending in Model.Courses.Where(c => c.Status == CourseStatus.PendingReview))
+            {
+                <dialog id="reject-@pending.Id" class="ui-dialog ui-dialog--form" aria-labelledby="reject-@(pending.Id)-t">
+                    <div class="dialog__head">
+                        <h2 id="reject-@(pending.Id)-t" class="dialog__title">@L["Dx_Reject"]: @CultureFormatter.Pick(pending.TitleEn, pending.TitleAr)</h2>
+                        <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Dialog_Close"]"><icon name="x" /></button>
+                    </div>
+                    <div class="dialog__body">
+                        <form asp-action="RejectToDraft" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="courseId" value="@pending.Id" />
+                            <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(pending.RowVersion!)" />
+                            <form-field type="textarea"
+                                        name="reviewNotes"
+                                        id="rej-@pending.Id"
+                                        label="@L["Dx_RejectionReason"]"
+                                        rows="3"
+                                        dir="auto"
+                                        required
+                                        minlength="@Madarik.Application.Features.Courses.Commands.ChangeStatus.ChangeCourseStatusCommandValidator.MinRejectionReasonLength"
+                                        maxlength="2000" />
+                            <div class="dialog__foot">
+                                <button type="button" data-dialog-close class="btn btn--ghost btn--sm">@L["Dialog_Cancel"]</button>
+                                <button type="submit" class="btn btn--danger btn--sm">@L["Dx_ConfirmReject"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+        </section>
+        <partial name="Components/_Pagination"
+                 model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/courses", new Dictionary<string,
+                     string?> { ["status"] = Model.FilterStatus?.ToString(), ["q"] = search })' />
+    }
+</div>
+
+<partial name="Components/_AdminNewCourseDialog" model='new AdminNewCourseDialogViewModel("modalAdminNewCourse", Model.AllCategories, Model.AllInstructors)' />

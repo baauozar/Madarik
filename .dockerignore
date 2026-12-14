@@ -1,0 +1,31 @@
+**/bin/
+**/obj/
+**/node_modules/
+# wwwroot/css/view-transitions.css is hand-written and tracked; only the generated CSS is excluded
+**/wwwroot/css/*
+!**/wwwroot/css/view-transitions.css
+# wwwroot/js/boot.js is hand-written and tracked; only the esbuild output is excluded
+**/wwwroot/js/*
+!**/wwwroot/js/boot.js
+**/wwwroot/fonts/
+**/App_Data/
+**/*.user
+**/appsettings.Development.json
+**/appsettings.Testing.json
+**/secrets.json
+.git/
+.github/
+.vs/
+.vscode/
+tests/
+*.md
+# No user files, secrets or tool folders in the build context
+**/wwwroot/uploads/
+**/.env
+**/.env.*
+**/*.pfx
+**/*.pem
+**/*.key
+**/Properties/launchSettings.json
+.playwright-mcp/
+*.patch

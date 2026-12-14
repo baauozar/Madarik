@@ -1,0 +1,44 @@
+@* About: a short manifesto, then the principles as a numbered, ruled list. *@
+@{
+    ViewData["Title"] = L["HomeAbout_AboutMadarikAcademy"].Value;
+    ViewData["Description"] = L["Meta_About"].Value;
+    ViewData["Smooth"] = true;
+    var principles = new[]
+    {
+        (L["HomeAbout_FirstPrinciplesTeaching"].Value, L["HomeAbout_GroundedInOfficialSpecificationsPeer"].Value),
+        (L["HomeAbout_TrulyBilingual"].Value, L["HomeAbout_UnderstandTheConceptInYour"].Value),
+        (L["HomeAbout_VerifiableAchievement"].Value, L["HomeAbout_NoCertificateBeforeTheProject"].Value)
+    };
+}
+<div class="wrap">
+    <header class="page-head">
+        <p class="eyebrow">@L["Nav_About"]</p>
+        <h1>@L["HomeAbout_WhyMadarik"]</h1>
+    </header>
+
+    <section class="section" aria-label="@L["HomeAbout_WhyMadarik"]">
+        <p class="manifesto">@L["HomeAbout_MadarikExistsBecauseSoftwareEducation"]</p>
+    </section>
+
+    <section class="section" aria-labelledby="demo-h">
+        <div class="prose">
+            <h2 id="demo-h">@L["HomeAbout_DemoTitle"]</h2>
+            <p>@L["HomeAbout_DemoBody"]</p>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="hold-h">
+        <div class="section-head reveal"><div><h2 id="hold-h">@L["HomeAbout_WhatWeHoldTo"]</h2></div></div>
+        <ol class="principles">
+            @for (var i = 0; i < principles.Length; i++)
+            {
+                <li class="principle reveal">
+                    <span class="principle__n">@((i + 1).ToString("00"))</span>
+                    <h3>@principles[i].Item1</h3>
+                    <p>@principles[i].Item2</p>
+                </li>
+            }
+        </ol>
+        <p class="mt-10"><a href="/courses" class="btn btn--primary">@L["HomeAbout_StartWithACourse"]<icon name="arrow-right" class="ic--dir" /></a></p>
+    </section>
+</div>

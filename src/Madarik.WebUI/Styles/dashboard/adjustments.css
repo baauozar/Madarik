@@ -1,0 +1,26 @@
+@layer components {
+    .row-actions--nowrap {
+        flex-wrap: nowrap;
+        gap: var(--s-1);
+    }
+    .panel .lounge__form {
+        display: flex;
+    }
+    .panel__head {
+        flex-wrap: wrap;
+    }
+    .panel__head > h2 {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .status-line {
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+    .progress__meta b,
+    .summary b,
+    .attention__n {
+        direction: ltr;
+        unicode-bidi: isolate;
+    }
+}

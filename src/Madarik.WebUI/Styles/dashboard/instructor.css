@@ -1,0 +1,147 @@
+@layer components {
+    /* ---------- Instructor ---------- */
+    .tree__sec > summary {
+        list-style: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-3);
+        padding: var(--s-3) var(--s-4);
+    }
+    .tree__sec > summary::-webkit-details-marker {
+        display: none;
+    }
+    .tree__sec[open] > summary .ic--chev {
+        transform: rotate(180deg);
+    }
+    .tree__sec {
+        border-top: 1px solid var(--line);
+    }
+    .tree__sec:first-child {
+        border-top: 0;
+    }
+    .tree__sec > summary {
+        font-weight: 500;
+        background: var(--bg);
+    }
+    .tree__sec > summary:hover {
+        background: var(--surface-2);
+    }
+    /* The section's Edit and menu sit in the header row, just before the chevron (the markup keeps them in the body so
+       the edit form can open below; while it is open they drop back into the body). On a phone Edit is an icon button
+       (its label stays for screen readers and as the tooltip). */
+    .tree__sec {
+        position: relative;
+    }
+    .tree__sec > summary {
+        min-block-size: 3.5rem;
+        padding-inline-end: 11rem;
+    }
+    .tree__sec > summary > .muted {
+        position: absolute;
+        inset-inline-end: var(--s-4);
+        inset-block-start: 1.0625rem;
+    }
+    .tree__sec[open] > .tree__body > .row-actions:first-child:not(:has(.disclose[open])) {
+        position: absolute;
+        inset-block-start: 0.625rem;
+        inset-inline-end: 3.25rem;
+        flex-wrap: nowrap;
+    }
+    @media (max-width: 640px) {
+        .tree__sec > summary {
+            padding-inline-end: 8.5rem;
+        }
+        .tree__sec[open] > .tree__body > .row-actions:first-child:not(:has(.disclose[open])) .tree__editlabel {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+    }
+    @media (min-width: 641px) {
+        .tree__sec > summary {
+            padding-inline-end: 13rem;
+        }
+    }
+    .tree__body {
+        padding: var(--s-3) var(--s-4) var(--s-4);
+        display: grid;
+        gap: var(--s-3);
+    }
+    /* One line per lesson: title and duration at the start, Edit and the menu at the end (attachments and the open edit
+       form wrap onto their own full-width lines). */
+    .tree__lec {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2) var(--s-4);
+        padding-block: var(--s-2);
+        border-top: 1px dashed var(--line);
+    }
+    .tree__lec > .tree__row {
+        flex: 1 1 14rem;
+        min-width: 0;
+    }
+    .tree__lec > .row-actions {
+        flex: none;
+        flex-wrap: nowrap;
+        margin-inline-start: auto;
+    }
+    .tree__lec > .tree__att,
+    .tree__lec:has(.disclose[open]) > .row-actions {
+        flex: 0 0 100%;
+    }
+    .tree__lec:first-child {
+        border-top: 0;
+    }
+    .tree__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-2) var(--s-4);
+    }
+    .tree__att {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-2);
+        padding: var(--s-1) var(--s-3);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        font-size: var(--fs-sm);
+    }
+    .tags {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: var(--s-2) var(--s-3);
+    }
+    .dropoff {
+        display: grid;
+        gap: var(--s-4);
+    }
+    .dropoff > li {
+        display: grid;
+        gap: 6px;
+    }
+    .dropoff__head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--s-1) var(--s-4);
+        font-size: var(--fs-sm);
+    }
+    .dropoff__head span:first-child {
+        color: var(--ink-muted);
+    }
+    .dropoff__head strong {
+        color: var(--ink);
+        font-weight: 500;
+    }
+}

@@ -1,0 +1,41 @@
+@{
+}
+<footer class="site-foot">
+    <div class="wrap">
+        <div class="site-foot__grid">
+            <div>
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="logo">
+                    <partial name="Components/_Logo" />
+                </a>
+                <p class="site-foot__tag">@L["Footer_AnIndependentEngineeringSchoolTeaching"]</p>
+                <a asp-area="" asp-controller="Instructors" asp-action="Index" class="btn btn--ghost btn--sm site-foot__cta">
+                    @L["Footer_MeetTheInstructors"]
+                    <icon name="arrow-right" class="ic--dir" />
+                </a>
+            </div>
+            <nav aria-label="@L["Footer_Academy"]">
+                <p class="site-foot__title">@L["Footer_Academy"]</p>
+                <ul>
+                    <li><a asp-area="" asp-controller="Courses" asp-action="Index">@L["Footer_Courses"]</a></li>
+                    <li><a asp-area="" asp-controller="Instructors" asp-action="Index">@L["Nav_Instructor"]</a></li>
+                    <li><a asp-area="" asp-controller="Blog" asp-action="Index">@L["Footer_Journal"]</a></li>
+                    <li><a href="/verify">@L["Footer_VerifyACertificate"]</a></li>
+                </ul>
+            </nav>
+            <nav aria-label="@L["Footer_Institution"]">
+                <p class="site-foot__title">@L["Footer_Institution"]</p>
+                <ul>
+                    <li><a asp-area="" asp-controller="Home" asp-action="About">@L["Nav_About"]</a></li>
+                    <li><a asp-area="" asp-controller="Contact" asp-action="Index">@L["Nav_Contact"]</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Privacy">@L["Footer_Privacy"]</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Terms">@L["Footer_Terms"]</a></li>
+                </ul>
+            </nav>
+        </div>
+        <div class="site-foot__legal">
+            <p class="site-foot__demo">@L["Footer_DemoNotice"]</p>
+            <span>&copy; @Clock.GetUtcNow().Year @L["Site_Name"]</span>
+            <span>@L["Footer_MadeWithCareForEngineers"]</span>
+        </div>
+    </div>
+</footer>

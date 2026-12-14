@@ -1,0 +1,80 @@
+@* Language link + theme button, shared by the public header, the auth layout and the dashboard top bar.
+   Model = keep the whole query string (except culture) in returnUrl. Public pages pass false: they are output-cached, so the link may only
+   carry the query keys the cache varies by (PublicOutputCache.QueryKeys), or the first visitor's query is served to everyone.
+   The accessible name contains the visible language name (WCAG 2.5.3); lang marks only that word.
+   ViewData["PageTurn"] = true (the public header only): both switches carry the brand word the page turn writes and the language switch its data-action; elsewhere they stay plain. *@
+@model bool
+@using System.Globalization
+@using Microsoft.AspNetCore.WebUtilities
+@using Madarik.WebUI.Helpers
+@using Madarik.WebUI.Services
+@{
+    var nextCulture = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft ? "en" : "ar";
+    var request = Context.Request;
+    // A refused form is re-rendered by its POST, at an address with no GET (/blog/post-comment, /admin/instructors/create):
+    // going back there gave 404 or 405. Such a page names its own address (ViewData["PageUrl"]); otherwise the page the
+    // form was sent from (same-origin Referer, which the Referrer-Policy sends in full).
+    var path = request.Path.HasValue ? request.Path.Value! : "/";
+    var query = request.Query.ToDictionary(q => q.Key, q => q.Value.ToString());
+    if (HttpMethods.IsPost(request.Method))
+    {
+        var pageUrl = ViewData["PageUrl"] as string;
+        if (pageUrl is null && Uri.TryCreate(request.Headers.Referer.ToString(), UriKind.Absolute, out var referer)
+            && string.Equals(referer.Authority, request.Host.Value, StringComparison.OrdinalIgnoreCase))
+            pageUrl = referer.PathAndQuery;
+        if (pageUrl is not null && pageUrl.StartsWith('/') && !pageUrl.StartsWith("//", StringComparison.Ordinal))
+        {
+            var cut = pageUrl.IndexOf('?');
+            path = cut < 0 ? pageUrl : pageUrl[..cut];
+            query = cut < 0 ? new() : QueryHelpers.ParseQuery(pageUrl[cut..]).ToDictionary(q => q.Key, q => q.Value.ToString());
+        }
+    }
+    // A page with its own address per language (a course: /courses/{Slug} and /courses/{SlugAr}) switches to the other
+    // language's address, not the same path in the other language, so the switch lands there without a second 301.
+    else if (ViewData["SeoPaths"] is SeoPaths seoPaths)
+        path = PathString.FromUriComponent(nextCulture == "ar" ? seoPaths.Arabic : seoPaths.English).Value ?? path;
+    // The address names the language (bare = Arabic, ?culture=en = English): the old one never travels, or a ?culture=en
+    // page could not switch to Arabic. The switch adds ?culture=en itself when English is chosen.
+    foreach (var key in query.Keys.Where(k => string.Equals(k, QueryCulture.Key, StringComparison.OrdinalIgnoreCase)).ToList())
+        query.Remove(key);
+    string returnUrl;
+    if (Model)
+    {
+        returnUrl = QueryHelpers.AddQueryString(path, query.Select(q => new KeyValuePair<string, string?>(q.Key, q.Value)));
+    }
+    else
+    {
+        var kept = PublicOutputCache.QueryKeys
+            .Where(k => query.TryGetValue(k, out var v) && !string.IsNullOrEmpty(v))
+            .Select(k => new KeyValuePair<string, string?>(k, query[k]));
+        returnUrl = QueryHelpers.AddQueryString(path, kept);
+    }
+    var cultureHref = $"/culture/setculture?culture={nextCulture}&returnUrl={Uri.EscapeDataString(returnUrl)}";
+    var turn = ViewData["PageTurn"] is true;
+    string? langAction = turn ? "lang" : null;
+    string? langWord = turn ? L["Turn_OtherBrandWord"].Value : null;
+    string? langTo = turn ? nextCulture : null;
+    string? themeWord = turn ? L["Turn_BrandWord"].Value : null;
+}
+@if (User.Identity?.IsAuthenticated == true)
+{
+    @* Signed in: a POST with the antiforgery token, because it also saves the email language (a GET link from another site could change it). *@
+    <form action="/culture/setculture" method="post" class="contents">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="culture" value="@nextCulture" />
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <button type="submit" class="icon-btn icon-btn--label" data-action="@langAction" data-turn-word="@langWord" data-turn-to="@langTo">
+            <icon name="languages" /><span class="sr-only">@L["Nav_SwitchLangAria"]: </span><span class="icon-btn__text" lang="@nextCulture">@L["Ui_OtherLanguageName"]</span>
+        </button>
+    </form>
+}
+else
+{
+    <a href="@cultureHref" class="icon-btn icon-btn--label" data-action="@langAction" data-turn-word="@langWord" data-turn-to="@langTo">
+        <icon name="languages" /><span class="sr-only">@L["Nav_SwitchLangAria"]: </span><span class="icon-btn__text" lang="@nextCulture">@L["Ui_OtherLanguageName"]</span>
+    </a>
+}
+<button type="button" class="icon-btn" data-action="theme" data-turn-word="@themeWord" aria-label="@L["Nav_ToggleThemeAria"]">
+    <icon name="moon" class="theme-ic-dark" />
+    <icon name="sun" class="theme-ic-light" />
+</button>

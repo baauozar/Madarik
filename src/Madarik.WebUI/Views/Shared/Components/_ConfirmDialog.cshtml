@@ -1,0 +1,12 @@
+@* The one confirmation for every destructive form (data-confirm-submit, Scripts/main.js). A trigger may bring its own words with
+   data-confirm-title, data-confirm-body and data-confirm-label; without them the dialog says the generic text below. *@
+<dialog id="globalConfirmDialog" class="ui-dialog ui-dialog--sm" aria-labelledby="confirmTitle">
+    <div class="dialog__body">
+        <h2 id="confirmTitle" class="dialog__title" data-confirm-title-text>@L["Dialog_ConfirmTitle"]</h2>
+        <p class="muted" data-confirm-body-text>@L["Dialog_ConfirmMessage"]</p>
+        <div class="dialog__foot">
+            <button type="button" data-dialog-close class="btn btn--ghost btn--sm">@L["Dialog_Cancel"]</button>
+            <button type="button" data-confirm-proceed class="btn btn--danger btn--sm" data-confirm-label-text>@L["Dialog_Confirm"]</button>
+        </div>
+    </div>
+</dialog>

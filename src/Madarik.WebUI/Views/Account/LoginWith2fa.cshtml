@@ -1,0 +1,47 @@
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = L["AccountLoginWith2fa_TwoFactorCheck"].Value;
+    ViewData["AuthKicker"] = L["AccountLoginWith2fa_Step2Of2"].Value;
+    ViewData["AuthHeadline"] = L["AccountLoginWith2fa_OneMoreCode"].Value;
+    ViewData["AuthLede"] = L["AccountLoginWith2fa_OpenYourAuthenticatorAppGoogle"].Value;
+    var returnUrl = ViewData["ReturnUrl"] as string;
+    var rememberMe = ViewData["RememberMe"] is bool b && b;
+}
+
+<h2 class="form__title">@L["AccountLoginWith2fa_AuthenticatorCode"]</h2>
+
+@if (!ViewData.ModelState.IsValid && ViewData["ToastCarriesReason"] is not true)
+{
+    <div asp-validation-summary="ModelOnly" role="alert" class="alert" tabindex="-1" data-error-summary><icon name="circle-alert" /></div>
+}
+
+<form asp-action="LoginWith2fa" method="post" class="form" x-data="submitOnce" @@submit="submitted">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <input type="hidden" name="rememberMe" value="@rememberMe.ToString().ToLowerInvariant()" />
+
+    <form-field name="twoFactorCode" id="twoFactorCode" label="@L["AccountLoginWith2fa_6DigitCode"]" input-class="input--otp"
+                required maxlength="8" autofocus inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code"
+                placeholder="000 000" dir="ltr" data-msg-pattern="@L["Validation_Digits"]" />
+
+    @if (ViewData["OfferRememberDevice"] is true)
+    {
+        <form-field name="rememberMachine" type="checkbox" label="@L["AccountLoginWith2fa_TrustThisBrowserFor30"]" />
+    }
+
+    <button type="submit" class="btn btn--primary btn--block" :disabled="busy" :aria-busy="busy">@L["AccountLoginWith2fa_VerifySignIn"]</button>
+</form>
+
+<details class="more">
+    <summary>@L["AccountLoginWith2fa_LostYourDeviceUseA"]<icon name="chevron-down" class="ic--sm" /></summary>
+    <form asp-action="LoginWithRecoveryCode" method="post" class="form__row form__row--fluid">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <input type="hidden" name="rememberMe" value="@rememberMe.ToString().ToLowerInvariant()" />
+        <form-field name="recoveryCode" id="recoveryCode" label="@L["AccountLoginWith2fa_RecoveryCode"]" input-class="font-mono uppercase"
+                    required maxlength="32" placeholder="XXXXX-XXXXX" autocomplete="off" dir="ltr" />
+        <div class="field-action">
+            <button type="submit" class="btn btn--ghost">@L["AccountLoginWith2fa_UseRecoveryCode"]</button>
+        </div>
+    </form>
+</details>

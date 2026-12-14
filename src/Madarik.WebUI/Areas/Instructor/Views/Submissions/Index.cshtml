@@ -1,0 +1,80 @@
+@using Madarik.Application.Features.Classroom.DTOs
+@using Madarik.Domain.Enums
+@model IReadOnlyList<ProjectSubmissionDto>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["InstructorSubmissionsIndex_StudentCodeLabSubmissions"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["InstructorSubmissionsIndex_ReviewSubmittedStudentGitHubRepositories"]</p>
+        </div>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(L["InstructorSubmissionsIndex_NoProjectSubmissionsYet"].Value, L["InstructorSubmissionsIndex_StudentRepositorySubmissionsFromThe"].Value)' />
+    }
+    else
+    {
+        <div class="stack">
+            @foreach (var sub in Model)
+            {
+                <article class="panel">
+                    <div class="panel__head">
+                        <div class="row-actions">
+                            <strong><bdi>@sub.StudentName</bdi></strong>
+                            <span class="muted" aria-hidden="true">·</span>
+                            <span>@BidiText.Isolate(CultureFormatter.Pick(sub.CourseTitleEn, sub.CourseTitleAr))</span>
+                        </div>
+                        <div class="row-actions">
+                            <span class="num muted">@CultureFormatter.FormatDate(sub.SubmittedAtUtc)</span>
+                            <partial name="Components/_StatusBadge" model="sub.Status" />
+                        </div>
+                    </div>
+                    <div class="panel__body stack stack--tight">
+                        <p>
+                            <span class="muted">@L["Dx_GitHubRepository"]:</span>
+                            <a href="@sub.GitHubRepositoryUrl"
+                               target="_blank"
+                               rel="noopener noreferrer nofollow"
+                               class="link-quiet num"
+                               dir="ltr">@sub.GitHubRepositoryUrl<icon name="external-link" class="ic--sm" /></a>
+                        </p>
+                        @if (!string.IsNullOrWhiteSpace(sub.StudentNotes))
+                        {
+                            <p class="note rows__body" dir="auto" bidi>@sub.StudentNotes</p>
+                        }
+
+                        <form asp-action="Review" method="post" class="form__row form__row--inline reply-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="submissionId" value="@sub.Id" />
+                            <form-field name="feedback"
+                                        id="fb-@sub.Id"
+                                        maxlength="2000"
+                                        label="@L["Dx_ReviewFeedback"]"
+                                        value="@sub.InstructorFeedback"
+                                        dir="auto"
+                                        required
+                                        minlength="5"
+                                        placeholder="@L["InstructorSubmissionsIndex_WriteCodeReviewFeedbackMin"]" />
+                            <form-field type="select"
+                                        name="newStatus"
+                                        id="st-@sub.Id"
+                                        label="@L["AccountSecurityIndex_Status"]"><option value="@SubmissionStatus.Approved" selected="@(sub.Status == SubmissionStatus.Approved)">@L["Dx_Approve"]</option>
+                                    <option value="@SubmissionStatus.ChangesRequested"
+                                            selected="@(sub.Status == SubmissionStatus.ChangesRequested)">@L["Dx_RequestChanges"]</option></form-field>
+                            <div class="field-action">
+                                <button type="submit" class="btn btn--primary">@L["InstructorSubmissionsIndex_SaveReview"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>

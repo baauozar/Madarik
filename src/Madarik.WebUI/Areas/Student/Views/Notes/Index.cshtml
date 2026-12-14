@@ -1,0 +1,91 @@
+@model IReadOnlyList<Madarik.WebUI.Areas.Student.Controllers.StudentNoteListItemViewModel>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["StudentNotesIndex_MyTimestampedStudyNotesMd"].Value;
+    var searchQuery = ViewData["SearchQuery"] as string;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["StudentNotesIndex_AllYourTimestampedLectureNotes"]</p>
+        </div>
+        @if (Model.Count > 0)
+        {
+            <div class="app-head__actions">
+                <a href="/student/notes/export-markdown" class="btn btn--ghost"><icon name="download" />@L["StudentNotesIndex_ExportAllAsMarkdownMd"]</a>
+            </div>
+        }
+    </header>
+
+    <form method="get" action="/student/notes" class="form__row form__row--inline filters" role="search">
+        <form-field type="search"
+                    name="q"
+                    id="note-q"
+                    maxlength="100"
+                    label="@L["CoursesIndex_Search"]"
+                    value="@searchQuery"
+                    placeholder="@L["StudentNotesIndex_SearchInsideYourStudyNotes"]" />
+        <div class="field-action">
+            <button type="submit" class="btn btn--ghost">@L["CoursesIndex_Search"]</button>
+        </div>
+    </form>
+
+    @if (Model.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(
+                     L["StudentNotesIndex_NoStudyNotesSavedYet"].Value,
+                     L["StudentNotesIndex_WhileWatchingAnyLectureIn"].Value,
+                     L["StudentNotesIndex_GoToMyCourses"].Value,
+                     "/student/dashboard")' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <ul class="notes">
+                @foreach (var note in Model)
+                {
+                    <li class="note">
+                        <div class="note__meta">
+                            <a href="/student/classroom/@note.CourseSlug/@note.CourseLectureId"
+                               class="stamp"
+                               aria-label="@L["StudentNotesIndex_OpenLecture"] @note.FormattedTimestamp"><bdi dir="ltr">@note.FormattedTimestamp</bdi></a>
+                            <span bidi>@CultureFormatter.Pick(note.CourseTitleEn, note.CourseTitleAr) / @CultureFormatter.Pick(note.LectureTitleEn, note.LectureTitleAr)</span>
+                            <div class="note__actions">
+                                <a href="/student/classroom/@note.CourseSlug/@note.CourseLectureId"
+                                   class="btn btn--quiet btn--sm"><icon name="play" class="ic--fill ic--sm" />@L["StudentNotesIndex_OpenLecture"]</a>
+                                <details class="disclose">
+                                    <summary class="btn btn--ghost btn--sm"><icon name="pencil" class="ic--sm" />@L["Dx_Edit"]</summary>
+                                    <form asp-action="Update" method="post" class="disclose__body">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="noteId" value="@note.NoteId" />
+                                        <form-field type="textarea"
+                                                    name="noteContent"
+                                                    id="note-edit-@note.NoteId"
+                                                    label="@L["StudentNotesIndex_NoteText"]"
+                                                    value="@note.NoteContent"
+                                                    rows="4"
+                                                    dir="auto"
+                                                    required
+                                                    maxlength="@Madarik.Domain.Entities.StudentLectureNote.MaxContentLength" />
+                                        <button type="submit" class="btn btn--primary btn--sm">@L["Dx_Save"]</button>
+                                    </form>
+                                </details>
+                                <form asp-action="Delete" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="noteId" value="@note.NoteId" />
+                                    <button type="submit"
+                                            data-confirm-submit
+                                            class="btn btn--danger btn--sm"><icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]</button>
+                                </form>
+                            </div>
+                        </div>
+                        <p dir="auto" bidi>@note.NoteContent</p>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</div>

@@ -1,0 +1,6 @@
+@model Madarik.WebUI.Models.ReportsQueueModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Reports_Title"];
+}
+@await Html.PartialAsync("_ReportsQueue", Model)

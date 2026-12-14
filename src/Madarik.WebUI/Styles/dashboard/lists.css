@@ -1,0 +1,293 @@
+@layer components {
+    /* ---------- Lists inside panels ---------- */
+    .rows > li {
+        padding: var(--s-4) var(--s-5);
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-3) var(--s-5);
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+    .rows > li:first-child {
+        border-top: 0;
+    }
+    .rows__main {
+        min-width: 0;
+        flex: 1 1 16rem;
+    }
+    .rows__title {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+    .rows__sub {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+        overflow-wrap: anywhere;
+    }
+    .rows__body {
+        margin-top: var(--s-1);
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+        overflow-wrap: anywhere;
+    }
+    .notes {
+        display: grid;
+    }
+    .note-form {
+        padding: var(--s-4) var(--s-5);
+        border-top: 1px solid var(--line);
+        display: grid;
+        gap: var(--s-3);
+    }
+    .note-form:first-child {
+        border-top: 0;
+    }
+    .note-form__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-3);
+        flex-wrap: wrap;
+    }
+    .note code,
+    .rich code {
+        font-family: var(--font-mono);
+        font-size: max(0.9em, var(--fs-xs));
+        background: var(--bg);
+        padding: 0 4px;
+        border-radius: var(--r-sm);
+    }
+    button.stamp {
+        cursor: pointer;
+    }
+    button.stamp:hover,
+    a.stamp:hover {
+        border-color: var(--line-field);
+    }
+    .note__actions {
+        margin-inline-start: auto;
+        display: inline-flex;
+        gap: var(--s-2);
+        align-items: center;
+    }
+    /* A hidden question is marked by a dashed rule, not by fading: opacity dropped its meta text below 4.5:1. */
+    .note--hidden {
+        border-inline-start: 2px dashed var(--line-field);
+        padding-inline-start: var(--s-3);
+    }
+    .replies {
+        margin-top: var(--s-3);
+        margin-inline-start: var(--s-1);
+        padding-inline-start: var(--s-4);
+        border-inline-start: 1px solid var(--line-field);
+        display: grid;
+        gap: var(--s-3);
+    }
+    .replies .note__meta strong,
+    .note__meta strong {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .reply-form {
+        margin-top: var(--s-3);
+    }
+
+    /* Rendered Markdown / HTML (announcements, editor preview) */
+    .rich > * + * {
+        margin-top: 0.75em;
+    }
+    .rich h3 {
+        font-weight: var(--w-head);
+        font-size: 1.25em;
+    }
+    .rich h4 {
+        font-weight: 600;
+        font-size: 1.05em;
+    }
+    .rich ul {
+        list-style: disc;
+        padding-inline-start: 1.25em;
+    }
+    .rich ol {
+        list-style: decimal;
+        padding-inline-start: 1.4em;
+    }
+    .rich li + li {
+        margin-top: 0.25em;
+    }
+    .rich blockquote {
+        border-inline-start: 2px solid var(--accent);
+        padding-inline-start: 0.9em;
+        color: var(--ink-muted);
+    }
+    .rich pre {
+        padding: 0.8em 1em;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+        overflow-x: auto;
+        direction: ltr;
+        text-align: left;
+    }
+    .rich pre code {
+        padding: 0;
+        background: none;
+    }
+    .rich a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    /* ---------- Saved courses ---------- */
+    .saved-row {
+        display: grid;
+        grid-template-columns: 5rem minmax(0, 1fr) auto;
+        gap: var(--s-4);
+        align-items: center;
+        padding: var(--s-4) var(--s-5);
+        border-block-start: 1px solid var(--line);
+    }
+    .saved-row:first-child {
+        border-block-start: 0;
+    }
+    .saved-row__thumb {
+        inline-size: 5rem;
+        aspect-ratio: 16 / 10;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+        overflow: hidden;
+    }
+    .saved-row__thumb img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+    }
+    .saved-row h3 {
+        font-size: var(--fs-app);
+        font-weight: 500;
+    }
+    .saved-row h3 a {
+        text-decoration: none;
+    }
+    .saved-row h3 a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .saved-row__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-1) var(--s-4);
+        margin-block-start: 2px;
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .saved-row__meta .num {
+        color: var(--ink);
+    }
+    .saved-row .ic-btn-row {
+        display: flex;
+        align-items: center;
+        gap: var(--s-2);
+    }
+    @media (max-width: 640px) {
+        .saved-row {
+            grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+            gap: var(--s-3);
+            padding-inline: var(--s-4) var(--s-2);
+            align-items: start;
+        }
+        .saved-row__thumb {
+            inline-size: 3.5rem;
+        }
+        .saved-row .btn--ghost {
+            display: none;
+        }
+    }
+
+    /* ---------- Notices page and the bell ---------- */
+    .notice-row {
+        display: flex;
+        gap: var(--s-3);
+        align-items: baseline;
+        padding: var(--s-3) var(--s-5);
+        border-block-start: 1px solid var(--line);
+    }
+    .notice-row:first-child {
+        border-block-start: 0;
+    }
+    .notice-row[data-unread="true"] {
+        background: var(--surface-2);
+    }
+    .notice-row__dot {
+        flex: none;
+        inline-size: 0.5rem;
+        block-size: 0.5rem;
+        border-radius: 50%;
+        background: var(--ink);
+        align-self: center;
+    }
+    .notice-row[data-unread="false"] .notice-row__dot {
+        visibility: hidden;
+    }
+    .notice-row__link {
+        flex: 1;
+        min-inline-size: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        color: inherit;
+        text-align: start;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    .notice-row__link:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .notice-row time {
+        flex: none;
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .bell {
+        position: relative;
+    }
+    .bell__count {
+        position: absolute;
+        /* Half a spacing step: the scale stops at 4px, and this only nudges the badge onto the icon's corner. */
+        inset-block-start: -2px;
+        inset-inline-end: calc(-1 * var(--s-1));
+        min-inline-size: 1.25rem;
+        padding-inline: 5px;
+        /* The design allows two radii only; a counter is not one of its circle exceptions. */
+        border-radius: var(--r-sm);
+        background: var(--ink);
+        color: var(--bg);
+        /* The 14px text floor applies to the badge too. */
+        font: 500 var(--fs-xs) / 1.25rem var(--font-mono);
+        text-align: center;
+    }
+    .menu--notices {
+        inline-size: min(22rem, calc(100vw - 2rem));
+        max-block-size: min(28rem, 70vh);
+        overflow-y: auto;
+        padding: 0;
+    }
+    .menu--notices .notice-row {
+        padding: var(--s-3) var(--s-4);
+    }
+    .menu--notices .menu__foot {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--s-3);
+        padding: var(--s-3) var(--s-4);
+        border-block-start: 1px solid var(--line);
+        position: sticky;
+        inset-block-end: 0;
+        background: var(--surface);
+    }
+    .menu__empty {
+        padding: var(--s-4);
+    }
+}

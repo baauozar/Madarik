@@ -1,0 +1,18 @@
+[
+  { "n": 0, "form": "many" },
+  { "n": 1, "form": "one" },
+  { "n": 2, "form": "two" },
+  { "n": 3, "form": "few" },
+  { "n": 10, "form": "few" },
+  { "n": 11, "form": "many" },
+  { "n": 99, "form": "many" },
+  { "n": 100, "form": "many" },
+  { "n": 101, "form": "many" },
+  { "n": 102, "form": "many" },
+  { "n": 103, "form": "few" },
+  { "n": 110, "form": "few" },
+  { "n": 111, "form": "many" },
+  { "n": 200, "form": "many" },
+  { "n": 203, "form": "few" },
+  { "n": 1000, "form": "many" }
+]

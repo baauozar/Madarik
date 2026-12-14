@@ -1,0 +1,51 @@
+@model IReadOnlyList<Madarik.Application.Features.Dashboards.DTOs.StudentEnrollmentItemDto>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Enrollments"];
+}
+
+<div class="page">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(L["Dx_NoEnrolledStudents"].Value, L["Dx_NoEnrolledStudentsHint"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminEnrollmentsIndex_Student"]</th>
+                            <th scope="col">@L["VerifyCertificateVerify_Course"]</th>
+                            <th scope="col">@L["StudentClassroomIndex_Progress"]</th>
+                            <th scope="col" class="is-num">@L["AdminEnrollmentsIndex_EnrolledDate"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="cell-main"><bdi>@BidiText.Isolate(CultureFormatter.Pick(item.StudentNameEn, item.StudentNameAr))</bdi></td>
+                                <td>@BidiText.Isolate(CultureFormatter.Pick(item.CourseTitleEn, item.CourseTitleAr))</td>
+                                <td>
+                                    <div class="progress--inline">
+                                        <partial name="Components/_Progress"
+                                                 model="item.ProgressPercentage"
+                                                 view-data='new ViewDataDictionary(ViewData) { ["meta"] = L["StudentClassroomIndex_Progress"].Value }' />
+                                    </div>
+                                </td>
+                                <td class="is-num num--words">@CultureFormatter.FormatDate(item.EnrolledAtUtc)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</div>

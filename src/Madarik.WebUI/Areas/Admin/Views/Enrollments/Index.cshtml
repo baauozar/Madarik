@@ -1,0 +1,105 @@
+@model Madarik.WebUI.Areas.Admin.Controllers.AdminEnrollmentsPageViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminEnrollmentsIndex_AcademicEnrollmentsIssuedCredentials"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@(L["View_AdminEnrollmentsIndex_TotalEnrollmentsCertifiedGraduates", Model.TotalCount, Model.CompletedCount].Value)</p>
+        </div>
+        <div class="app-head__actions">
+            <a href="/admin/enrollments/export-csv" class="btn btn--ghost">
+                <icon name="download" />@L["AdminEnrollmentsIndex_ExportEnrollmentsCSV"]
+            </a>
+        </div>
+    </header>
+
+    <div class="filters">
+        <form method="get" action="/admin/enrollments" class="form__row form__row--inline filters" role="search">
+            <input type="hidden" name="status" value="@Model.StatusFilter" />
+            <form-field type="search"
+                        name="q"
+                        id="enr-q"
+                    maxlength="100"
+                        label="@L["CoursesIndex_Search"]"
+                        value="@Model.SearchQuery"
+                        placeholder="@L["AdminEnrollmentsIndex_SearchByStudentCourseTitle"]" />
+            <div class="field-action">
+                <button type="submit" class="btn btn--ghost">@L["AdminEnrollmentsIndex_Filter"]</button>
+            </div>
+        </form>
+        <nav class="tabs" aria-label="@L["Dx_FilterByStatus"]">
+            <a asp-action="Index"
+               asp-route-status="all"
+               asp-route-q="@Model.SearchQuery"
+               aria-current="@(Model.StatusFilter == "all" ? "page" : null)">@L["CoursesIndex_All"]</a>
+            <a asp-action="Index"
+               asp-route-status="inprogress"
+               asp-route-q="@Model.SearchQuery"
+               aria-current="@(Model.StatusFilter == "inprogress" ? "page" : null)">@L["StudentDashboardIndex_InProgress"]</a>
+            <a asp-action="Index"
+               asp-route-status="completed"
+               asp-route-q="@Model.SearchQuery"
+               aria-current="@(Model.StatusFilter == "completed" ? "page" : null)">@L["AdminEnrollmentsIndex_Completed"]</a>
+        </nav>
+    </div>
+
+    @if (Model.Enrollments.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(L["AdminEnrollmentsIndex_NoMatchingEnrollmentRecordsFound"].Value, L["Dx_TryDifferentFilters"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminEnrollmentsIndex_Student"]</th>
+                            <th scope="col">@L["AdminEnrollmentsIndex_Course"]</th>
+                            <th scope="col">@L["StudentClassroomIndex_Progress"]</th>
+                            <th scope="col">@L["AdminEnrollmentsIndex_Certificate"]</th>
+                            <th scope="col" class="is-num">@L["AdminEnrollmentsIndex_EnrolledDate"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Enrollments)
+                        {
+                            <tr>
+                                <td class="cell-main"><bdi>@BidiText.Isolate(CultureFormatter.Pick(item.StudentName, item.StudentNameAr))</bdi></td>
+                                <td>@BidiText.Isolate(CultureFormatter.Pick(item.CourseTitleEn, item.CourseTitleAr))</td>
+                                <td>
+                                    <div class="progress--inline">
+                                        <partial name="Components/_Progress"
+                                                 model="item.ProgressPercentage"
+                                                 view-data='new ViewDataDictionary(ViewData) { ["meta"] = L["StudentClassroomIndex_Progress"].Value }' />
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (item.IsCompleted && !string.IsNullOrWhiteSpace(item.CertificateVerificationCode))
+                                    {
+                                        <a href="/verify/@item.CertificateVerificationCode" target="_blank" rel="noopener" class="link-quiet num">
+                                            @item.CertificateVerificationCode<icon name="external-link" class="ic--sm" />
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">—</span>
+                                    }
+                                </td>
+                                <td class="is-num num--words">@CultureFormatter.FormatDate(item.EnrolledAtUtc)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    <partial name="Components/_Pagination"
+             model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/enrollments", new Dictionary<string,
+                 string?> { ["q"] = Model.SearchQuery, ["status"] = Model.StatusFilter })' />
+</div>

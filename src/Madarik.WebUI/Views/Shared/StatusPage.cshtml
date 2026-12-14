@@ -1,0 +1,33 @@
+@* One status page for email confirmation, thank-you, expired link and similar: a notebook sheet with a tone icon, title, message, hint and actions. *@
+@model Madarik.WebUI.Models.StatusPageViewModel
+@using Madarik.WebUI.Models
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["NoIndex"] = true;
+    var (icon, tone) = Model.Tone switch
+    {
+        StatusTone.Success => ("circle-check", "status__badge--ok"),
+        StatusTone.Info => ("mail", ""),
+        StatusTone.Warning => ("triangle-alert", "status__badge--wait"),
+        _ => ("circle-x", "status__badge--bad")
+    };
+}
+
+<section class="wrap status">
+    <div class="status__sheet">
+        <p class="status__badge @tone"><icon name="@(icon)" /></p>
+        <h1 bidi>@Model.Title</h1>
+        <p class="status__lead">@Model.Message</p>
+        @if (!string.IsNullOrWhiteSpace(Model.Hint))
+        {
+            <p class="status__hint">@Model.Hint</p>
+        }
+        <div class="status__actions">
+            <a href="@Model.PrimaryUrl" class="btn btn--primary">@Model.PrimaryText</a>
+            @if (!string.IsNullOrWhiteSpace(Model.SecondaryText) && !string.IsNullOrWhiteSpace(Model.SecondaryUrl))
+            {
+                <a href="@Model.SecondaryUrl" class="btn btn--ghost">@Model.SecondaryText</a>
+            }
+        </div>
+    </div>
+</section>

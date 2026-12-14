@@ -1,0 +1,14 @@
+@* Status is a dot plus a word, never colour alone. *@
+@model Madarik.WebUI.Models.Components.BadgeViewModel
+@using Madarik.WebUI.Models.Components
+@{
+    var badgeClasses = Model.Variant switch
+    {
+        BadgeVariant.Success => "badge badge--ok",
+        BadgeVariant.Warning => "badge badge--wait",
+        BadgeVariant.Danger => "badge badge--bad",
+        BadgeVariant.Accent => "badge",
+        _ => "badge badge--muted"
+    };
+}
+<span class="@badgeClasses">@Model.Text</span>

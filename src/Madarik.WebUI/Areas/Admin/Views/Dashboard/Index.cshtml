@@ -1,0 +1,246 @@
+@* One summary line (label, then value), then a "needs attention" list whose rows differ in meaning (no row of identical stat
+   tiles). The overview only publishes; deleting a course happens on the courses page, not on every overview row. *@
+@model Madarik.Application.Features.Dashboards.DTOs.AdminDashboardDto
+@using Madarik.Domain.Enums
+@using Madarik.WebUI.Models.Components
+@{
+    var reviewQueue = (IReadOnlyList<Madarik.Application.Features.Dashboards.DTOs.CourseWithCurriculumDto>)ViewData["ReviewQueue"]!;
+    var reportQueue = (IReadOnlyList<Madarik.Application.Features.Reports.ReportRowDto>)ViewData["ReportQueue"]!;
+    var reportTotal = (int)ViewData["ReportTotal"]!;
+    var applicationsTotal = (int)ViewData["ApplicationsTotal"]!;
+    var newApplications = (IReadOnlyList<Madarik.Application.Features.Admin.InstructorApplicationItemDto>)ViewData["NewApplications"]!;
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminDashboardIndex_CentralAdministrationWorkspace"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["AdminDashboardIndex_CompleteOperationalControlOverCourses"]</p>
+            <ul class="summary">
+                <li><span>@L["AdminDashboardIndex_TotalCourses"]</span> <b>@Model.TotalCourses</b></li>
+                <li><span>@L["AdminDashboardIndex_InstructorMembers"]</span> <b>@Model.TotalInstructors</b></li>
+                <li><span>@L["Dx_Students"]</span> <b>@Model.TotalStudents</b></li>
+                <li><span>@L["Dx_EstimatedRevenue"]</span> <b>@CultureFormatter.PriceHtml(Model.EstimatedRevenue)</b></li>
+            </ul>
+        </div>
+        <div class="app-head__actions">
+            <button type="button" data-dialog-open="modalQuickCourse" class="btn btn--primary">
+                <icon name="plus" />@L["AdminDashboardIndex_PublishCourse"]
+            </button>
+        </div>
+    </header>
+
+    @* Courses awaiting review and teaching applications have their own panels below (with the same counts), so this list
+       holds only what has no panel of its own. *@
+    @{ var waiting = Model.PendingProfileChangesCount + Model.UnreadMessagesCount + Model.PendingOutboxCount; }
+    @* First row: the trend (two thirds) beside what needs attention (one third). The attention panel comes first in the page
+       order, so on a phone it is read before the chart; from 1100px CSS puts it at the end of the row. *@
+    <div class="cols cols--overview">
+        <section class="panel attn-panel" aria-labelledby="attention-h">
+            <div class="panel__head"><h2 id="attention-h">@L["Dx_NeedsAttention"]</h2></div>
+            @if (waiting == 0)
+            {
+                <partial name="_EmptyRow" model='"Dx_NothingWaiting"' />
+            }
+            else
+            {
+                <ul class="attention">
+                    <li>
+                        <span class="attention__ic" aria-hidden="true"><icon name="user-round" /></span>
+                        <a asp-area="Admin" asp-controller="ProfileChanges" asp-action="Index" class="attention__what">
+                            <b>@L["Dx_ProfileChangesAwaiting"]</b><span>@L["Dx_ProfileChangesAwaitingHint"]</span>
+                        </a>
+                        <span class="attention__n">@Model.PendingProfileChangesCount</span>
+                        <icon name="chevron-right" class="ic--sm ic--dir attention__go" />
+                    </li>
+                    <li>
+                        <span class="attention__ic" aria-hidden="true"><icon name="mail" /></span>
+                        <a asp-area="Admin" asp-controller="Messages" asp-action="Index" asp-route-unread="true" class="attention__what">
+                            <b>@L["AdminDashboardIndex_UnreadMessages"]</b><span>@L["AdminDashboardIndex_ContactInquiries"]</span>
+                        </a>
+                        <span class="attention__n">@Model.UnreadMessagesCount</span>
+                        <icon name="chevron-right" class="ic--sm ic--dir attention__go" />
+                    </li>
+                    <li>
+                        <span class="attention__ic" aria-hidden="true"><icon name="rotate-ccw" /></span>
+                        <a asp-area="Admin" asp-controller="CouponsAndOutbox" asp-action="Index" class="attention__what">
+                            <b>@L["Dx_PendingOutbox"]</b><span>@L["AdminCouponsAndOutboxIndex_TransactionalOutboxDeliveryQueue"]</span>
+                        </a>
+                        <span class="attention__n">@Model.PendingOutboxCount</span>
+                        <icon name="chevron-right" class="ic--sm ic--dir attention__go" />
+                    </li>
+                </ul>
+            }
+        </section>
+        <div class="ov-chart">
+            <partial name="Components/_TrendChart" model='new TrendChartViewModel("trend", L["Chart_EnrollmentsAcrossThePlatform"].Value, Model.EnrollmentTrend)' />
+        </div>
+        <section class="panel ov-courses" aria-labelledby="courses-h">
+            <div class="panel__head">
+                <h2 id="courses-h">@L["Dx_CoursesAwaitingReview"] <span class="num muted">@ViewData["ReviewTotal"]</span></h2>
+                <a asp-area="Admin" asp-controller="Courses" asp-action="Index" asp-route-status="@CourseStatus.PendingReview" class="link-arrow">
+                    @L["AdminDashboardIndex_ViewAll"]<icon name="arrow-right" class="ic--sm ic--dir" />
+                </a>
+            </div>
+            @if (reviewQueue.Count == 0)
+            {
+                <partial name="_EmptyRow" model='"Dx_EmptyReviewQueue"' />
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table table--dense">
+                        <thead>
+                            <tr>
+                                <th scope="col">@L["VerifyCertificateVerify_Course"]</th>
+                                <th scope="col">@L["AccountSecurityIndex_Status"]</th>
+                                <th scope="col" class="is-num">@L["Dash_Enrollments"]</th>
+                                <th scope="col" class="is-num">@L["AdminDashboardIndex_Price"]</th>
+                                <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var course in reviewQueue)
+                            {
+                                var title = CultureFormatter.Pick(course.TitleEn, course.TitleAr);
+                                var needsDecision = course.Status != CourseStatus.Published;
+                                var inReview = course.Status == CourseStatus.PendingReview;
+                                <tr>
+                                    <td class="cell-main">
+                                        <div class="cell-person">
+                                            <span class="thumb thumb--sm" aria-hidden="true">
+                                                <img src="@course.ThumbnailUrl" asp-append-version="true" alt="" width="36" height="36" loading="lazy" decoding="async" />
+                                            </span>
+                                            <div class="cell-clip-1">
+                                                <a href="@SeoLinks.CoursePath(course.Slug, course.SlugAr)"
+                                                   class="link-quiet">@BidiText.Isolate(title)</a>
+                                                <p class="sub" bidi>@CultureFormatter.Pick(course.InstructorNameEn, course.InstructorNameAr)</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="cell-self"><partial name="Components/_StatusBadge" model="course.Status" /></td>
+                                    <td class="is-num">@course.EnrolledStudentsCount</td>
+                                    <td class="is-num">@if (course.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(course.Price) }</td>
+                                    <td class="cell-actions">
+                                        <div class="row-actions row-actions--end">
+                                            @if (inReview)
+                                            {
+                                                @* A course in review: the decision starts by looking at it. Publish and Reject wait in the menu. *@
+                                                <a href="/admin/courses/@course.Id/review" class="btn btn--ghost btn--sm only-wide" aria-label="@string.Format(L["Dx_ReviewCourseNamed"].Value, title)">@L["Dx_ReviewCourse"]</a>
+                                            }
+                                            else if (needsDecision && !course.CanPublish)
+                                            {
+                                                <button type="button" disabled class="btn btn--ghost btn--sm only-wide" aria-describedby="publish-reason-@course.Id">@L["AdminDashboardIndex_Publish"]</button>
+                                            }
+                                            else if (needsDecision)
+                                            {
+                                                <form asp-area="Admin" asp-controller="Courses" asp-action="Publish" method="post" class="only-wide">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="courseId" value="@course.Id" />
+                                                    <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(course.RowVersion!)" />
+                                                    <button type="submit" class="btn btn--ghost btn--sm">@L["AdminDashboardIndex_Publish"]</button>
+                                                </form>
+                                            }
+                                            <button type="button" class="icon-btn" popovertarget="row-@course.Id" aria-label="@L["Row_MoreActions"] - @title">
+                                                <icon name="ellipsis" />
+                                            </button>
+                                            <div id="row-@course.Id" popover class="menu">
+                                                @if (inReview)
+                                                {
+                                                    <a href="/admin/courses/@course.Id/review" class="menu__item only-stacked"><icon name="eye" class="ic--sm" />@L["Dx_ReviewCourse"]</a>
+                                                }
+                                                @if (needsDecision && !course.CanPublish)
+                                                {
+                                                    @* A course without a lesson cannot be published: the item stays, switched off; its reason is the note in the cell. *@
+                                                    <button type="button" disabled class="menu__item" aria-describedby="publish-reason-@course.Id"><icon name="check" class="ic--sm" />@L["AdminDashboardIndex_Publish"]</button>
+                                                }
+                                                else if (needsDecision)
+                                                {
+                                                    @* On a phone the visible action is the first menu item. *@
+                                                    <form asp-area="Admin" asp-controller="Courses" asp-action="Publish" method="post" class="@(inReview ? null : "only-stacked")">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="courseId" value="@course.Id" />
+                                                        <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(course.RowVersion!)" />
+                                                        <button type="submit" class="menu__item"><icon name="check" class="ic--sm" />@L["AdminDashboardIndex_Publish"]</button>
+                                                    </form>
+                                                }
+                                                @if (inReview)
+                                                {
+                                                    <a href="/admin/courses/@course.Id/review" class="menu__item"><icon name="circle-x" class="ic--sm" />@L["Dx_Reject"]</a>
+                                                }
+                                                <a asp-area="Admin" asp-controller="Courses" asp-action="Index" class="menu__item">
+                                                    <icon name="list-tree" class="ic--sm" />@L["AdminDashboardIndex_FullCoursesManager"]
+                                                </a>
+                                            </div>
+                                        </div>
+                                        @if (needsDecision && !course.CanPublish)
+                                        {
+                                            @* The reason stays in view under the row's actions (every width); the disabled Publish button and menu item point at it. *@
+                                            <p class="sub cell-actions__note" id="publish-reason-@course.Id">@L["Rev_PublishNeedsLessons"]</p>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="panel ov-msgs" aria-labelledby="msgs-h">
+            <div class="panel__head">
+                <h2 id="msgs-h">@L["Reports_Title"] <span class="num muted">@reportTotal</span></h2>
+                <a href="/admin/reports" class="link-arrow">@L["AdminDashboardIndex_ViewAll"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+            </div>
+            @if (reportQueue.Count == 0)
+            {
+                <partial name="_EmptyRow" model='"Dx_EmptyReports"' />
+            }
+            else
+            {
+                <ul class="rows">
+                    @foreach (var rep in reportQueue)
+                    {
+                        <li>
+                            <div class="rows__main">
+                                <p class="rows__title" dir="auto" bidi>@rep.Excerpt</p>
+                                <p class="rows__sub" bidi>@CultureFormatter.Pick(rep.PlaceEn, rep.PlaceAr)</p>
+                            </div>
+                            <a href="/admin/reports" class="btn btn--ghost btn--sm">@L["Dx_ReviewCourse"]</a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="panel ov-apps" aria-labelledby="apps-h">
+            <div class="panel__head">
+                <h2 id="apps-h">@L["Nav_Admin_Applications"] <span class="num muted">@applicationsTotal</span></h2>
+                <a asp-area="Admin" asp-controller="Applications" asp-action="Index" class="link-arrow">@L["AdminDashboardIndex_ViewAll"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+            </div>
+            @if (newApplications.Count == 0)
+            {
+                <partial name="_EmptyRow" model='"Dx_EmptyApplications"' />
+            }
+            else
+            {
+                <ul class="rows">
+                    @foreach (var app in newApplications)
+                    {
+                        <li>
+                            <div class="rows__main">
+                                <p class="rows__title" bidi>@CultureFormatter.Pick(app.FullNameEn, app.FullNameAr)</p>
+                                <p class="rows__sub" bidi>@CultureFormatter.Pick(app.TitleEn, app.TitleAr)</p>
+                            </div>
+                            <a asp-area="Admin" asp-controller="Applications" asp-action="Index" class="btn btn--ghost btn--sm">@L["Dx_ReviewCourse"]</a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</div>
+
+<partial name="Components/_AdminNewCourseDialog" model='new AdminNewCourseDialogViewModel("modalQuickCourse", Model.AllCategories, Model.AllInstructors)' />

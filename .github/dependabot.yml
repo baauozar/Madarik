@@ -1,0 +1,21 @@
+# Keeps NuGet, npm, Docker base images and the SHA-pinned GitHub Actions up to date (weekly PRs).
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule: { interval: weekly }
+    groups:
+      microsoft:
+        patterns: ["Microsoft.*", "System.*"]
+  - package-ecosystem: npm
+    directory: "/src/Madarik.WebUI"
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: "/tests/e2e"
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: "/"
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }

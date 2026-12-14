@@ -1,0 +1,37 @@
+@* Notebook course card: cover, chip, title link (the whole card is clickable through its ::after), meta row with the price at the end.
+   data-vt names the cover and title so they morph into the course page (cross-document View Transition, named by boot.js). *@
+@model Madarik.Application.Features.Courses.DTOs.CourseCardDto
+@{
+    var title = CultureFormatter.Pick(Model.TitleEn, Model.TitleAr);
+    var category = CultureFormatter.Pick(Model.CategoryNameEn, Model.CategoryNameAr);
+    var instructor = CultureFormatter.Pick(Model.InstructorNameEn, Model.InstructorNameAr);
+    // The first cards of a list are above the fold on a phone (often the largest paint): the list passes eager = true for them.
+    var eager = ViewData["eager"] is true;
+    // Arabic pages link to the Arabic address (/courses/{SlugAr}), the page's own canonical, so there is no 301 hop;
+    // CultureLinkTagHelper adds the URL's ?culture= (en, or the ar override) when the page language came from the URL.
+    var href = SeoLinks.CoursePath(Model.Slug, Model.SlugAr);
+}
+<article class="course-card">
+    <div class="cover" data-vt="cover-@Model.Slug">
+        <img src="@Model.ThumbnailUrl" asp-append-version="true"
+             alt=""
+             width="640"
+             height="320"
+             loading="@(eager ? "eager" : "lazy")"
+             fetchpriority="@(eager ? "high" : "auto")"
+             decoding="async" />
+        <partial name="Components/_SaveButton" model="new Madarik.WebUI.Models.Components.SaveButtonModel(Model.Id, title)" />
+    </div>
+    <div class="course-card__body">
+        <span class="chip">@BidiText.Isolate(category)</span>
+        <div class="course-card__head">
+            <h3 data-vt="title-@Model.Slug"><a href="@href">@BidiText.Isolate(title)</a></h3>
+            <icon name="arrow-up-right" class="ic--sm ic--dir course-card__go" />
+        </div>
+        <div class="course-card__meta">
+            <span><icon name="user-round" class="ic--sm" />@BidiText.Isolate(instructor)</span>
+            <span><icon name="clock" class="ic--sm" /><bdi class="num num--words">@DurationFormatter.Format(Model.TotalDurationMinutes, (k, a) => L[k, a].Value)</bdi></span>
+            <span class="price@(Model.Price <= 0m ? " num--words" : "")">@if (Model.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(Model.Price) }</span>
+        </div>
+    </div>
+</article>

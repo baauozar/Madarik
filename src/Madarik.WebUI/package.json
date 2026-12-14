@@ -1,0 +1,35 @@
+{
+  "name": "madarik-academy-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "copy:fonts": "node ./Scripts/copy-fonts.mjs",
+    "dev:css": "npx @tailwindcss/cli -i ./Styles/app.css -o ./wwwroot/css/app.css --watch",
+    "build:css": "npx @tailwindcss/cli -i ./Styles/app.css -o ./wwwroot/css/app.css --minify && node ./Scripts/version-css-assets.mjs",
+    "build:js": "node ./Scripts/clean-js.mjs && npx esbuild ./Scripts/main.js ./Scripts/site.js ./Scripts/catalog.js ./Scripts/realtime.js ./Scripts/lounge.js --bundle --minify --splitting --format=esm --outdir=./wwwroot/js",
+    "build": "npm run copy:fonts && npm run build:css && npm run build:js",
+    "check:classes": "node ./Scripts/check-classes.mjs",
+    "check:bundles": "node ./Scripts/check-bundles.mjs",
+    "test:js": "node --test \"Scripts/tests/*.test.mjs\"",
+    "verify": "npm run build && npm run check:classes && npm run check:bundles && npm run test:js"
+  },
+  "dependencies": {
+    "@alpinejs/csp": "^3.14.8",
+    "@fontsource-variable/readex-pro": "^5.1.0",
+    "@microsoft/signalr": "^8.0.7",
+    "gsap": "^3.13.0",
+    "lenis": "^1.1.20"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.0.0",
+    "esbuild": "^0.25.12",
+    "tailwindcss": "^4.0.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
+  }
+}

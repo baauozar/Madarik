@@ -1,0 +1,25 @@
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using Madarik.WebUI
+@using Madarik.WebUI.Formatting
+@using Madarik.WebUI.Helpers
+@using Madarik.WebUI.Models.Components
+@using Madarik.Domain.Constants
+@using Madarik.Application.Features.Home.DTOs
+@using Madarik.Application.Features.Courses.DTOs
+@using Madarik.Application.Features.Instructors.DTOs
+@using Madarik.Application.Features.Blog.DTOs
+@using Madarik.Application.Features.Dashboards.DTOs
+@using Madarik.WebUI.Models
+@inject IStringLocalizer<SharedResource> L
+@inject TimeProvider Clock
+@inject Microsoft.Extensions.Options.IOptions<Madarik.Application.Common.Options.AppOptions> SiteOptions
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper Madarik.WebUI.TagHelpers.IconTagHelper, Madarik.WebUI
+@addTagHelper Madarik.WebUI.TagHelpers.FormFieldTagHelper, Madarik.WebUI
+@addTagHelper Madarik.WebUI.TagHelpers.AvatarTagHelper, Madarik.WebUI
+@addTagHelper Madarik.WebUI.TagHelpers.BidiTagHelper, Madarik.WebUI
+@addTagHelper Madarik.WebUI.TagHelpers.TableLabelsTagHelper, Madarik.WebUI
+@addTagHelper Madarik.WebUI.TagHelpers.CultureFormTagHelper, Madarik.WebUI
+@addTagHelper Madarik.WebUI.TagHelpers.CultureLinkTagHelper, Madarik.WebUI
+@addTagHelper Madarik.WebUI.TagHelpers.HumanCheckTagHelper, Madarik.WebUI

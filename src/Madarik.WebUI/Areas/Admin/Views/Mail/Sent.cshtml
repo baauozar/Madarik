@@ -1,0 +1,96 @@
+@* The emails the admins sent from the composer (test copies are left out), newest first. The status follows the outbox: Queued,
+   then Sent, or Failed once the mail server refused it after several tries. No body is shown here. *@
+@model Madarik.Application.Features.Dashboards.DTOs.PagedResultDto<Madarik.Application.Features.Mail.SentEmailItemDto>
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminSentMail_Title"].Value;
+    var status = ViewData["Status"] as OfficialEmailStatus?;
+    string StatusKey(OfficialEmailStatus s) => s switch
+    {
+        OfficialEmailStatus.Sent => "AdminSentMail_StatusSent",
+        OfficialEmailStatus.Failed => "AdminSentMail_StatusFailed",
+        _ => "AdminSentMail_StatusQueued"
+    };
+}
+
+<div class="page">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+        <div class="app-head__actions">
+            <a asp-action="Compose" class="btn btn--primary"><icon name="pencil" class="ic--sm" />@L["AdminSentMail_EmptyAction"]</a>
+        </div>
+    </header>
+
+    <form method="get" class="form__row form__row--inline filters">
+        <form-field type="select" name="status" id="sent-status" label="@L["AdminMessages_FilterLabel"]">
+            <option value="">@L["AdminMessages_FilterAll"]</option>
+            @foreach (var option in Enum.GetValues<OfficialEmailStatus>())
+            {
+                <option value="@option" selected="@(status == option)">@L[StatusKey(option)]</option>
+            }
+        </form-field>
+        <div class="field-action">
+            <button type="submit" class="btn btn--ghost">@L["Dx_Filter"]</button>
+            <span class="filters__count num">@(Model.TotalCount == 0 ? L["Filters_NoResults"].Value : CountedText.Of(L, "Count_Results").For(Model.TotalCount))</span>
+        </div>
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='status is null
+                     ? new EmptyStateViewModel(L["AdminSentMail_EmptyTitle"].Value, L["AdminSentMail_EmptyHint"].Value, L["AdminSentMail_EmptyAction"].Value, Url.Action("Compose", "Mail", new { area = "Admin" }), "messages")
+                     : new EmptyStateViewModel(L["AdminMessages_EmptyFiltered"].Value, string.Empty)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminSentMail_ColDate"]</th>
+                            <th scope="col">@L["AdminSentMail_ColTo"]</th>
+                            <th scope="col">@L["AdminSentMail_ColSubject"]</th>
+                            <th scope="col">@L["AdminSentMail_ColAdmin"]</th>
+                            <th scope="col">@L["AdminSentMail_ColStatus"]</th>
+                            <th scope="col"><span class="sr-only">@L["Dx_View"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var mail in Model.Items)
+                        {
+                            <tr>
+                                <td class="num num--words">@CultureFormatter.FormatDateTime(mail.SentAtUtc)</td>
+                                <td class="cell-main"><bdi dir="ltr">@mail.ToEmail</bdi></td>
+                                <td class="cell-clip"><span dir="auto" bidi>@mail.Subject</span></td>
+                                <td bidi>@CultureFormatter.Pick(mail.SentByNameEn ?? string.Empty, mail.SentByNameAr ?? string.Empty)</td>
+                                <td>
+                                    <partial name="~/Areas/Admin/Views/Shared/_EmailStatusBadge.cshtml" model="mail.Status" />
+                                    @if (mail.Status == OfficialEmailStatus.Failed)
+                                    {
+                                        <p class="sub">@L["AdminSentMail_FailedHint"]</p>
+                                    }
+                                </td>
+                                <td class="cell-actions">
+                                    @if (mail.ContactMessageId is { } messageId)
+                                    {
+                                        <div class="row-actions row-actions--end">
+                                            <a asp-controller="Messages" asp-action="Details" asp-route-id="@messageId" class="btn btn--ghost btn--sm"
+                                               aria-label="@L["Dx_View"]: @mail.Subject">
+                                                <icon name="eye" class="ic--sm" />@L["Dx_View"]
+                                            </a>
+                                        </div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    <partial name="Components/_Pagination"
+             model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/mail/sent", new Dictionary<string, string?> { ["status"] = status?.ToString() })' />
+</div>

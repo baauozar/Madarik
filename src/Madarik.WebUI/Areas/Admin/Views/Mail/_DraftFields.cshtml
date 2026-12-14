@@ -1,0 +1,13 @@
+@* The draft again as hidden fields, so the preview page can send it, send a test of it, or go back to edit it. The server fixes To,
+   subject and language of a reply again on every post, so only what the admin typed travels. *@
+@model Madarik.WebUI.Areas.Admin.Models.MailDraftViewModel
+<input type="hidden" name="To" value="@Model.To" />
+<input type="hidden" name="Subject" value="@Model.Subject" />
+<input type="hidden" name="Body" value="@Model.Body" />
+<input type="hidden" name="Language" value="@Model.Language" />
+<input type="hidden" name="Direction" value="@Model.Direction" />
+@if (Model.ContactMessageId is { } messageId)
+{
+    <input type="hidden" name="ContactMessageId" value="@messageId" />
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion is { Length: > 0 } version ? Convert.ToBase64String(version) : string.Empty)" />
+}

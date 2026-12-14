@@ -1,0 +1,255 @@
+@layer components {
+    /* ---------- Contact / verify ---------- */
+    .split {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        gap: var(--s-12);
+        align-items: start;
+        padding-block: var(--s-8);
+    }
+    .security-page .split {
+        padding-block: var(--s-6);
+        border-top: 1px solid var(--line);
+    }
+    @media (max-width: 860px) {
+        .split {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--s-8);
+        }
+    }
+    .contact-form {
+        max-width: 44rem;
+        padding-block: var(--s-8);
+    }
+    .verify-form {
+        max-width: 40rem;
+    }
+    .verify-form .input {
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        direction: ltr;
+        text-align: start;
+    }
+    :root[dir="rtl"] .verify-form .input {
+        text-align: right;
+    }
+    .cert {
+        max-width: 44rem;
+        margin-top: var(--s-8);
+    }
+    .cert__head {
+        display: flex;
+        align-items: center;
+        gap: var(--s-2);
+    }
+    .cert__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--s-8);
+        align-items: center;
+        padding: var(--s-6);
+    }
+    .cert__body dl {
+        display: grid;
+        gap: var(--s-4);
+    }
+    .cert__body dt {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .cert__body dd {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+    .cert__name {
+        font-size: var(--fs-h3);
+        font-weight: var(--w-head);
+    }
+    .cert__qr {
+        width: 9.5rem;
+        height: 9.5rem;
+        border-radius: var(--r-sm);
+        background: #fff;
+        padding: var(--s-2);
+    }
+    .cert__note {
+        padding: 0 var(--s-6) var(--s-4);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .cert__foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-3);
+        justify-content: flex-end;
+        padding: var(--s-4) var(--s-6);
+        border-top: 1px solid var(--line);
+    }
+    @media (max-width: 560px) {
+        .cert__body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .notice {
+        display: flex;
+        gap: var(--s-3);
+        align-items: flex-start;
+        padding: var(--s-4) var(--s-5);
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        font-size: var(--fs-sm);
+    }
+    .notice[hidden] {
+        display: none;
+    }
+    .notice .ic {
+        margin-top: 3px;
+        flex: none;
+    }
+    .notice--ok {
+        border-color: var(--success);
+    }
+    .notice--ok .ic {
+        color: var(--success);
+    }
+    .notice--bad {
+        border-color: var(--danger);
+    }
+    .notice--bad .ic {
+        color: var(--danger);
+    }
+    .notice--wait {
+        border-color: var(--pending);
+    }
+    .notice--wait .ic {
+        color: var(--pending);
+    }
+
+    /* ---------- Status / error pages: a notebook sheet ---------- */
+    .status {
+        padding-block: clamp(3rem, 8vw, 6rem);
+    }
+    /* The same paper as the home sheets: rules, the sand margin line, and the status number written in the margin. */
+    .status__sheet {
+        --margin: clamp(3.5rem, 9vw, 5rem);
+        position: relative;
+        isolation: isolate;
+        max-width: 40rem;
+        margin-inline: auto;
+        padding-block: var(--rule-gap);
+        padding-inline: calc(var(--margin) + var(--s-6)) clamp(1.25rem, 4vw, 2.5rem);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        overflow: hidden;
+        display: grid;
+        gap: 0;
+    }
+    .status__sheet::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule-gap) - 1px), var(--rule) calc(var(--rule-gap) - 1px) var(--rule-gap));
+    }
+    .status__sheet::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: var(--margin);
+        width: 1px;
+        background: var(--accent);
+        opacity: 0.45;
+    }
+    /* The status number on its own ruled line above the heading, in the mono face (no giant numbers). */
+    .status__n {
+        font-family: var(--font-mono);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .status__sheet > * {
+        position: relative;
+    }
+    /* Text sits on the rules: one rule step per line and no gaps between lines; the actions take a step of their own. */
+    .status__sheet > :is(h1, p, .status__n) {
+        line-height: var(--rule-gap);
+        margin: 0;
+    }
+    .status__sheet > .status__actions,
+    .status__sheet > .trace {
+        margin-top: var(--rule-gap);
+    }
+    .status__sheet > h1 + .status__lead,
+    .status__sheet > .status__lead + .status__struck {
+        margin-top: var(--rule-gap);
+    }
+    .status__badge {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+    }
+    .status__badge .ic {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+    .status__badge--ok {
+        color: var(--success);
+    }
+    .status__badge--bad {
+        color: var(--danger);
+    }
+    .status__badge--wait {
+        color: var(--pending);
+    }
+    .status__sheet h1 {
+        font-size: var(--fs-h2);
+    }
+    .status__lead {
+        color: var(--ink-muted);
+        max-width: 52ch;
+    }
+    .status__struck {
+        font-family: var(--font-mono);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        text-decoration: line-through;
+        text-decoration-thickness: 1px;
+        overflow-wrap: anywhere;
+        direction: ltr;
+        text-align: start;
+    }
+    .status__hint {
+        border-inline-start: 2px solid var(--line-field);
+        padding-inline-start: var(--s-4);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        overflow-wrap: anywhere;
+    }
+    .status__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-3);
+        margin-top: var(--s-2);
+    }
+    .trace {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2) var(--s-3);
+        padding: var(--s-3) var(--s-4);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        font-size: var(--fs-sm);
+    }
+    .trace strong {
+        font-family: var(--font-mono);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+        user-select: all;
+        direction: ltr;
+    }
+}

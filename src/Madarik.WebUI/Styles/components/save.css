@@ -1,0 +1,75 @@
+@layer components {
+    /* "Save for later": a 40px button on the card cover, above the card's stretched link (z-index 2),
+       and a text toggle on the course page. Pressed changes the icon, never a fill. */
+    .course-card .cover {
+        position: relative;
+    }
+    .save-btn {
+        position: absolute;
+        z-index: 2;
+        inset-block-start: var(--s-3);
+        inset-inline-end: var(--s-3);
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+        transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+    }
+    .cover .save-btn svg {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+    .save-btn:hover {
+        border-color: var(--line-field);
+    }
+    .save-btn[aria-pressed="true"] {
+        border-color: var(--line-field);
+    }
+    .save-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        min-height: 2.75rem;
+        padding-inline: var(--s-3);
+        border: 1px solid transparent;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    .save-toggle:hover {
+        background: var(--surface-2);
+    }
+    .save-btn .on,
+    .save-toggle .on,
+    .save-toggle[aria-pressed="true"] .lbl-off,
+    .save-toggle[aria-pressed="false"] .lbl-on {
+        display: none;
+    }
+    .save-btn[aria-pressed="true"] .on,
+    .save-toggle[aria-pressed="true"] .on {
+        display: block;
+    }
+    .save-btn[aria-pressed="true"] .off,
+    .save-toggle[aria-pressed="true"] .off {
+        display: none;
+    }
+    /* display: grid above would beat the hidden attribute: an enrolled course shows no Save. */
+    .save-btn[hidden],
+    .save-toggle[hidden] {
+        display: none;
+    }
+    .save-btn:disabled,
+    .save-toggle:disabled {
+        opacity: 0.6;
+    }
+}

@@ -1,0 +1,13 @@
+@using System.Text.Encodings.Web
+@using Microsoft.AspNetCore.Html
+@using Microsoft.AspNetCore.Mvc.Localization
+@inject IHtmlLocalizer<SharedResource> H
+@{
+    // Age and terms consent, shared by sign-up and the owner's first password reset. The checked state comes from the
+    // posted value (the field's own rule); the links open in a new tab so a half-filled form is not lost.
+    var termsError = ViewData.ModelState["AcceptTerms"]?.Errors.FirstOrDefault()?.ErrorMessage;
+    IHtmlContent TermsLink(string? href, string text)
+        => new HtmlString($"<a href=\"{HtmlEncoder.Default.Encode(href ?? "/")}\" class=\"text-link\" target=\"_blank\" rel=\"noopener\">{HtmlEncoder.Default.Encode(text)}</a>");
+}
+<form-field name="AcceptTerms" type="checkbox" error="@termsError" required
+            data-msg-required="@L["AccountRegister_AcceptTermsRequired"]">@H["AccountRegister_AcceptTerms", TermsLink(Url.Action("Terms", "Home", new { area = "" }), L["Footer_Terms"].Value), TermsLink(Url.Action("Privacy", "Home", new { area = "" }), L["AccountRegister_PrivacyPolicy"].Value)]</form-field>

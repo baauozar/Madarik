@@ -1,0 +1,289 @@
+@using System.Globalization
+@using Madarik.Domain.Constants
+@inject Madarik.WebUI.Filters.StaffTwoFactorGate StaffGate
+@inject Mediator.ISender Sender
+@{
+    var culture = CultureInfo.CurrentUICulture;
+    var lang = culture.TwoLetterISOLanguageName;
+    var isRtl = culture.TextInfo.IsRightToLeft;
+    var dir = isRtl ? "rtl" : "ltr";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Dashboard";
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString() ?? string.Empty;
+    var noLatin = new ViewDataDictionary(ViewData) { ["noLatin"] = true };
+
+    var roleLabel = User.IsInRole(AppRoles.Admin) ? L["DashboardLayout_Administration"].Value
+        : User.IsInRole(AppRoles.Instructor) ? L["DashboardLayout_InstructorStudio"].Value
+        : L["DashboardLayout_StudentDesk"].Value;
+    // The person's name (both languages ride in the cookie, PersonNameClaims); the email only for an account with none.
+    var userName = Madarik.Domain.Common.WesternDigits.Normalize(
+        Madarik.Application.Common.Security.PersonNameClaims.For(User, CultureFormatter.IsRtl) ?? User.Identity?.Name ?? string.Empty);
+    var userEmail = User.Identity?.Name ?? string.Empty;
+    var initial = userName.Length > 0 ? Madarik.WebUI.TagHelpers.AvatarTagHelper.InitialsOf(userName) : "?";
+
+    // One group per role section. Labels come from resx (Nav_<Area>_<Controller>), like every other UI string.
+    // Open reports (admin: all, instructor: own lounges) shown beside the sidebar item.
+    var openReports = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Instructor)
+        ? await Sender.Send(new Madarik.Application.Features.Reports.GetOpenReportCountQuery(), Context.RequestAborted) : 0;
+    var pendingProfileChanges = User.IsInRole(AppRoles.Admin)
+        ? await Sender.Send(new Madarik.Application.Features.Instructors.ProfileChanges.GetPendingProfileChangeCountQuery(), Context.RequestAborted) : 0;
+    var groups = new List<(string Area, string Heading, (string Ctrl, string LabelKey, string Icon)[] Links)>();
+    if (User.IsInRole(AppRoles.Admin))
+    {
+        groups.Add(("Admin", string.Empty, new[]
+        {
+            ("Dashboard", "Nav_Admin_Dashboard", "layout-dashboard")
+        }));
+        groups.Add(("Admin", L["Nav_GroupContent"].Value, new[]
+        {
+            ("Courses", "Nav_Admin_Courses", "book-open"),
+            ("Categories", "Nav_Admin_Categories", "tags"),
+            ("Blog", "Nav_Admin_Blog", "newspaper"),
+            ("Testimonials", "Nav_Admin_Testimonials", "message-square-quote"),
+            ("Reviews", "Nav_Admin_Reviews", "star"),
+            ("Reports", "Nav_Admin_Reports", "flag")
+        }));
+        groups.Add(("Admin", L["Nav_GroupPeople"].Value, new[]
+        {
+            ("Users", "Nav_Admin_Users", "users"),
+            ("Instructors", "Nav_Admin_Instructors", "graduation-cap"),
+            ("ProfileChanges", "Nav_Admin_ProfileChanges", "user-round"),
+            ("Applications", "Nav_Admin_Applications", "clipboard-list"),
+            ("Enrollments", "Nav_Admin_Enrollments", "list-checks"),
+            ("Messages", "Nav_Admin_Messages", "mail"),
+            // "Controller/Action": the composer has no index page of its own, so these two name the action too.
+            ("Mail/Compose", "AdminMail_Title", "pencil"),
+            ("Mail/Sent", "AdminSentMail_Title", "send")
+        }));
+        groups.Add(("Admin", L["Nav_GroupSystem"].Value, new[]
+        {
+            ("AuditAndFinance", "Nav_Admin_AuditAndFinance", "receipt"),
+            ("CouponsAndOutbox", "Nav_Admin_CouponsAndOutbox", "ticket"),
+            ("Activity", "Nav_Admin_Activity", "activity")
+        }));
+    }
+    else if (User.IsInRole(AppRoles.Instructor))
+    {
+        groups.Add(("Instructor", L["DashboardLayout_InstructorStudio"].Value, new[]
+        {
+            ("Dashboard", "Nav_Instructor_Dashboard", "layout-dashboard"),
+            ("Courses", "Nav_Instructor_Courses", "book-open"),
+            ("Curriculum", "Nav_Instructor_Curriculum", "list-tree"),
+            ("Announcements", "Nav_Instructor_Announcements", "megaphone"),
+            ("Questions", "Nav_Instructor_Questions", "circle-help"),
+            ("Reports", "Nav_Instructor_Reports", "flag"),
+            ("Submissions", "Nav_Instructor_Submissions", "git-pull-request"),
+            ("Analytics", "Nav_Instructor_Analytics", "chart-line"),
+            ("Enrollments", "Nav_Instructor_Enrollments", "users"),
+            ("Profile", "Nav_Instructor_Profile", "user-round")
+        }));
+    }
+    // The student desk shows for anyone with the Student role, even an instructor (so an instructor-student finds their own courses).
+    if (!User.IsInRole(AppRoles.Admin) && (User.IsInRole(AppRoles.Student) || !User.IsInRole(AppRoles.Instructor)))
+    {
+        groups.Add(("Student", L["DashboardLayout_StudentDesk"].Value, new[]
+        {
+            ("Dashboard", "Nav_Student_Dashboard", "house"),
+            ("Saved", "Nav_Student_Saved", "bookmark"),
+            ("Notes", "Nav_Student_Notes", "notebook-pen"),
+            ("Messages", "Dash_Messages", "mail"),
+            ("Certificates", "Nav_Student_Certificates", "award"),
+            ("Profile", "Nav_Student_Profile", "user-round")
+        }));
+    }
+}
+<!DOCTYPE html>
+<html lang="@lang" dir="@dir">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    @* The Arabic face is only needed on Arabic pages; English pages preload just Geist. *@
+    @if (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar")
+    {
+        <link rel="preload" href="~/fonts/ReadexPro-Arabic.woff2" as="font" type="font/woff2" crossorigin asp-append-version="true" />
+    }
+    <link rel="preload" href="~/fonts/Geist-Latin.woff2" as="font" type="font/woff2" crossorigin asp-append-version="true" />
+    <title>@ViewData["Title"] | @L["DashboardLayout_MadarikWorkspace"]</title>
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <link rel="icon" href="~/favicon.ico" sizes="48x48" asp-append-version="true" />
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" asp-append-version="true" />
+    <link rel="manifest" href="~/manifest.webmanifest" asp-append-version="true" />
+    <script src="~/js/boot.js" asp-append-version="true"></script>
+</head>
+<body class="app-body" data-app-shell>
+    <a class="skip-link" href="#main">@L["Nav_SkipToContent"]</a>
+
+    <div class="app">
+        @* Desktop: sticky icon rail that can collapse. Below 900px: a drawer opened from the top bar (shell.js). *@
+        <aside class="sidebar" id="sidebar" data-lenis-prevent aria-label="@L["Shell_WorkspaceNav"]">
+            <div class="sidebar__top">
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="logo">
+                    <partial name="Components/_Logo" view-data="noLatin" />
+                </a>
+                <button type="button" class="icon-btn drawer-close" data-drawer-close aria-label="@L["Shell_CloseMenu"]">
+                    <icon name="x" />
+                </button>
+                <button type="button" class="icon-btn collapse-btn" data-action="collapse" aria-controls="sidebar" aria-expanded="true"
+                        data-label-collapse="@L["Shell_CollapseSidebar"]" data-label-expand="@L["Shell_ExpandSidebar"]" aria-label="@L["Shell_CollapseSidebar"]">
+                    <icon name="panel-left" />
+                </button>
+            </div>
+
+            <nav id="workspaceNavLinks" class="sidebar__nav" aria-label="@L["Shell_WorkspaceNav"]">
+                @foreach (var group in groups)
+                {
+                    @if (group.Heading.Length > 0)
+                    {
+                        <p class="sidebar__group">@group.Heading</p>
+                    }
+                    foreach (var link in group.Links)
+                    {
+                        var target = link.Ctrl.Split('/');
+                        var linkController = target[0];
+                        var linkAction = target.Length > 1 ? target[1] : "Index";
+                        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+                        // The preview and the edit step belong to the composer's own entry (Compose); a plain controller link matches by controller alone.
+                        var active = string.Equals(currentArea, group.Area, StringComparison.OrdinalIgnoreCase) && string.Equals(currentController, linkController, StringComparison.OrdinalIgnoreCase)
+                            && (target.Length == 1 || string.Equals(currentAction, linkAction, StringComparison.OrdinalIgnoreCase)
+                                || (linkAction == "Compose" && currentAction is "Preview" or "Send" or "Edit"));
+                        <a asp-area="@group.Area" asp-controller="@linkController" asp-action="@linkAction" class="side-item"
+                           data-cmd-label="@L[link.LabelKey] @link.Ctrl"
+                           aria-current="@(active ? "page" : null)">
+                            <icon name="@(link.Icon)" />
+                            <span class="side-label">@L[link.LabelKey]</span>
+                            @if (link.Ctrl == "Reports" && openReports > 0)
+                            {
+                                <span class="side-item__count num">@openReports</span>
+                            }
+                            @if (link.Ctrl == "ProfileChanges" && pendingProfileChanges > 0)
+                            {
+                                <span class="side-item__count num">@pendingProfileChanges</span>
+                            }
+                        </a>
+                    }
+                }
+
+                <div class="side-sep" aria-hidden="true"></div>
+                <!-- Account security (two-factor authentication) for every role -->
+                <a href="/account/security" data-cmd-label="@L["Palette_Keywords_Security"]" class="side-item"
+                   aria-current="@(string.Equals(currentController, "AccountSecurity", StringComparison.OrdinalIgnoreCase) ? "page" : null)">
+                    <icon name="shield-check" />
+                    <span class="side-label">@L["DashboardLayout_AccountSecurity"]</span>
+                </a>
+            </nav>
+
+            <div class="sidebar__foot">
+                <div class="who">
+                    <span class="avatar" aria-hidden="true">@initial</span>
+                    <span class="who__text"><span class="who__name" title="@userEmail">@userName</span><span class="who__role">@roleLabel</span></span>
+                </div>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="side-item">
+                        <icon name="log-out" class="ic--dir" />
+                        <span class="side-label">@L["Nav_SignOut"]</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+        <div class="scrim" data-scrim></div>
+
+        <div class="main">
+            <header class="topbar">
+                <button type="button"
+                        class="icon-btn menu-btn"
+                        data-drawer-open="sidebar"
+                        aria-controls="sidebar"
+                        aria-expanded="false"
+                        aria-label="@L["Shell_OpenMenu"]">
+                    <icon name="menu" />
+                </button>
+                @* An overview's title is also the page <h1>: the bar then names only the workspace, so the title is not said twice. *@
+                @if (string.Equals(currentController, "Dashboard", StringComparison.OrdinalIgnoreCase))
+                {
+                    <p class="topbar__title topbar__title--workspace">@L["Dash_Workspace"]</p>
+                }
+                else
+                {
+                    <p class="topbar__title"><span class="topbar__crumb">@L["Dash_Workspace"] / </span><span bidi>@ViewData["Title"]</span></p>
+                }
+
+                <div class="topbar__tools">
+                    @if (User.IsInRole(AppRoles.Admin))
+                    {
+                        @* Polled every minute by Scripts/shell.js (initTelemetry). *@
+                        <a href="/healthz"
+                           target="_blank"
+                           rel="noopener"
+                           title="@L["Dash_TelemetryTitle"]"
+                           class="telemetry"
+                           data-telemetry
+                           data-offline-label="@L["Dash_TelemetryOffline"]"
+                           data-ok-label="@L["Dash_TelemetryOk"]"
+                           data-slow-label="@L["Dash_TelemetrySlow"]"
+                           data-detail-label="@L["Dash_TelemetryDetail"]">
+                            <span class="telemetry__dot" data-telemetry-dot data-state="idle"></span>
+                            <span data-telemetry-text>@L["Dash_TelemetryIdle"]</span>
+                        </a>
+                    }
+
+                    <!-- Quick Command Palette Trigger (Ctrl + K) -->
+                    <button type="button" data-palette-open title="@L["DashboardLayout_QuickJump"] (Ctrl + K)" class="cmd-btn">
+                        <icon name="search" />
+                        <span class="cmd-btn__text">@L["DashboardLayout_QuickJump"]</span>
+                        <kbd class="kbd">Ctrl+K</kbd>
+                    </button>
+
+                    @await Component.InvokeAsync("NoticeBell")
+                    <partial name="Components/_LangThemeTools" model="true" />
+                </div>
+            </header>
+
+            @* DashboardNotice is shown by the typed toast (Components/_Toast), so there is no second inline banner. *@
+            <main id="main" class="content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    @* Global command palette (Ctrl + K), driven by Scripts/shell.js (initPalette). It lists the sidebar links plus the two below. *@
+    <dialog id="commandPaletteDialog" class="ui-dialog ui-dialog--palette" aria-label="@L["DashboardLayout_QuickJump"]">
+        <div class="palette__search">
+            <input type="search"
+                   id="commandPaletteSearchInput"
+                   autocomplete="off"
+                   placeholder="@L["DashboardLayout_TypeAWorkspaceDestinationAnd"]"
+                   aria-label="@L["DashboardLayout_QuickJump"]"
+                   role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="commandPaletteResultsList"
+                   class="input" />
+            <button type="button" id="closeCommandPaletteBtn" class="btn btn--quiet btn--sm" aria-label="@L["Dialog_Close"]"><kbd class="kbd">Esc</kbd></button>
+        </div>
+        <ul id="commandPaletteResultsList"
+            class="palette__list"
+            role="listbox"
+            aria-label="@L["DashboardLayout_QuickJump"]"
+            data-empty-label="@L["DashboardLayout_NoResults"]"></ul>
+        <div hidden data-palette-extra>
+            <a href="/courses" data-cmd-label="@L["Palette_Keywords_Catalog"]">@L["DashboardLayout_PublicCoursesCatalog"]</a>
+            <a href="/" data-cmd-label="@L["Palette_Keywords_Home"]">@L["DashboardLayout_PlatformHomePage"]</a>
+        </div>
+    </dialog>
+
+    <!-- Confirmation for destructive actions (data-confirm-submit, handled in Scripts/main.js) -->
+    <partial name="Components/_ConfirmDialog" />
+
+    <partial name="_RealtimeNotificationToastPartial" />
+    <partial name="_UiStrings" />
+    <partial name="_ValidationStrings" />
+    <partial name="Components/_Toast" />
+    <script type="module" src="~/js/main.js" asp-append-version="true"></script>
+    @* Staff who must turn on two-factor are refused by the notifications hub (403 at negotiate), so the script is not loaded. *@
+    @if (User.Identity?.IsAuthenticated == true && !await StaffGate.MustTurnItOnAsync(User))
+    {
+        <script type="module" src="~/js/realtime.js" asp-append-version="true"></script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

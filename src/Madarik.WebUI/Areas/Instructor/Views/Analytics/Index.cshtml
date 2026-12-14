@@ -1,0 +1,62 @@
+@model Madarik.WebUI.Areas.Instructor.Controllers.InstructorAnalyticsPageViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["InstructorAnalyticsIndex_DropOffAnalyticsRevenueLedger"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["InstructorAnalyticsIndex_TrackPerLectureStudentCompletion"]</p>
+        </div>
+        <div class="app-head__actions">
+            <a href="/instructor/analytics/export-csv" class="btn btn--ghost"><icon name="download" />@L["InstructorAnalyticsIndex_ExportFinancialCSV"]</a>
+        </div>
+    </header>
+
+    <section class="panel" aria-labelledby="split-h">
+        <div class="panel__head"><h2 id="split-h">@L["Dx_RevenueSplit"]</h2></div>
+        <dl class="spec spec--panel">
+            <div><dt>@L["InstructorAnalyticsIndex_GrossCourseSales"]</dt><dd class="num">@CultureFormatter.PriceHtml(Model.FinancialLedger.GrossRevenue)</dd></div>
+            <div><dt>@L["InstructorAnalyticsIndex_PlatformCommission20"]</dt><dd class="num">@CultureFormatter.PriceHtml(Model.FinancialLedger.PlatformFeeTotal)</dd></div>
+            <div><dt>@L["InstructorAnalyticsIndex_YourNetPayout80"]</dt><dd class="num">@CultureFormatter.PriceHtml(Model.FinancialLedger.InstructorNetPayoutTotal)</dd></div>
+        </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="dropoff-h">
+        <div class="panel__head">
+            <h2 id="dropoff-h">@L["InstructorAnalyticsIndex_LectureCompletionStudentDropOff"]</h2>
+        </div>
+        <div class="panel__body stack">
+            <nav class="tabs" aria-label="@L["Dash_Courses"]">
+                @foreach (var c in Model.MyCourses)
+                {
+                    <a asp-action="Index"
+                       asp-route-courseId="@c.Id"
+                       aria-current="@(Model.ActiveCourseId == c.Id ? "page" : null)">@BidiText.Isolate(CultureFormatter.Pick(c.TitleEn, c.TitleAr))</a>
+                }
+            </nav>
+
+            @if (Model.DropOffItems.Count == 0)
+            {
+                <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["InstructorAnalyticsIndex_NoLectureAnalyticsAvailableFor"].Value, L["Dx_NoLectureAnalyticsHint"].Value, null, null, "chart") { Compact = true }' />
+            }
+            else
+            {
+                <ul class="dropoff">
+                    @foreach (var item in Model.DropOffItems)
+                    {
+                        <li>
+                            <div class="dropoff__head">
+                                <span bidi>@CultureFormatter.Pick(item.SectionTitleEn, item.SectionTitleAr) / <strong>@BidiText.Isolate(CultureFormatter.Pick(item.LectureTitleEn, item.LectureTitleAr))</strong></span>
+                                <bdi class="num" dir="ltr">@item.CompletedStudentsCount / @item.TotalEnrolledCount (@item.CompletionRatePercentage%)</bdi>
+                            </div>
+                            <partial name="Components/_Progress" model="item.CompletionRatePercentage" />
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </section>
+</div>

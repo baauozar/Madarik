@@ -1,0 +1,108 @@
+@model Madarik.Application.Features.Admin.BlogPostEditDto
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dx_EditArticle"].Value;
+    var categories = ViewData["Categories"] as List<KeyValuePair<Guid, string>> ?? new();
+}
+
+<div class="page page--narrow">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+        <a href="/admin/blog/index" class="back-link"><icon name="arrow-right" class="ic--sm ic--back" />@L["Dx_Back"]</a>
+    </header>
+
+    <form action="/admin/blog/update" method="post" class="panel">
+        @Html.AntiForgeryToken()
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" role="alert" class="alert" tabindex="-1" data-error-summary><icon name="circle-alert" /></div>
+        }
+        <input type="hidden" name="blogPostId" value="@Model.Id" />
+        <input type="hidden" name="rowVersion" value="@(Model.RowVersion is { Length: > 0 } version ? Convert.ToBase64String(version) : "")" />
+        <div class="panel__body stack">
+            <div class="form-grid">
+                <form-field name="titleEn"
+                            id="b-ten"
+                            label="@L["Dx_TitleEn"]"
+                            value="@Model.TitleEn"
+                            maxlength="200"
+                            required />
+                <form-field name="titleAr"
+                            id="b-tar"
+                            label="@L["Dx_TitleAr"]"
+                            value="@Model.TitleAr"
+                            maxlength="200"
+                            required
+                            dir="rtl" />
+                <form-field type="textarea"
+                            name="excerptEn"
+                            id="b-een"
+                            label="@L["Dx_ExcerptEn"]"
+                            value="@Model.ExcerptEn"
+                            rows="2"
+                            maxlength="500"
+                            required />
+                <form-field type="textarea"
+                            name="excerptAr"
+                            id="b-ear"
+                            label="@L["Dx_ExcerptAr"]"
+                            value="@Model.ExcerptAr"
+                            rows="2"
+                            maxlength="500"
+                            required
+                            dir="rtl" />
+                <form-field type="textarea"
+                            name="contentHtmlEn"
+                            id="b-cen"
+                            label="@L["Dx_ContentEn"]"
+                            value="@Model.ContentHtmlEn"
+                            rows="12"
+                            input-class="input--mono"
+                            maxlength="50000"
+                            data-editor="html"
+                            required />
+                <form-field type="textarea"
+                            name="contentHtmlAr"
+                            id="b-car"
+                            label="@L["Dx_ContentAr"]"
+                            value="@Model.ContentHtmlAr"
+                            rows="12"
+                            input-class="input--mono"
+                            maxlength="50000"
+                            data-editor="html"
+                            required
+                            dir="rtl" />
+                <form-field name="coverImageUrl"
+                            id="b-cover"
+                            label="@L["Dx_CoverUrl"]"
+                            value="@Model.CoverImageUrl"
+                            input-class="input--mono"
+                            maxlength="500"
+                            dir="ltr" />
+                <form-field name="authorName"
+                            id="b-author"
+                            label="@L["Dx_Author"]"
+                            value="@Model.AuthorName"
+                            maxlength="100" />
+                <form-field name="authorNameAr"
+                            id="b-author-ar"
+                            label="@L["Dx_AuthorNameAr"]"
+                            value="@Model.AuthorNameAr"
+                            maxlength="100"
+                            dir="rtl" />
+                <form-field field-class="span-all"
+                            type="select"
+                            name="categoryId"
+                            id="b-cat"
+                            label="@L["AdminDashboardIndex_Category"]">@foreach (var c in categories)
+                        {
+                            <option value="@c.Key" selected="@(c.Key == Model.CategoryId)">@c.Value</option>
+                        }</form-field>
+            </div>
+        </div>
+        <div class="panel__foot">
+            <a href="/admin/blog/index" class="btn btn--ghost">@L["Dialog_Cancel"]</a>
+            <button type="submit" class="btn btn--primary">@L["Dx_SaveChanges"]</button>
+        </div>
+    </form>
+</div>

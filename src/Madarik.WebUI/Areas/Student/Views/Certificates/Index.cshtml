@@ -1,0 +1,54 @@
+@model IReadOnlyList<Madarik.WebUI.Areas.Student.Controllers.StudentCertificateItemViewModel>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["StudentCertificatesIndex_VerifiedAcademicCertificates"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["StudentCertificatesIndex_YourEarnedCredentialsDigitallyStamped"]</p>
+        </div>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(
+                     L["StudentCertificatesIndex_NoCertificatesIssuedYet"].Value,
+                     L["StudentCertificatesIndex_Complete100OfAnyEnrolled"].Value,
+                     L["StudentCertificatesIndex_ContinueLearning"].Value,
+                     "/student/dashboard",
+                     "award")' />
+    }
+    else
+    {
+        <ul class="credentials">
+            @foreach (var cert in Model)
+            {
+                <li>
+                    <article class="panel credential">
+                        <div class="credential__top">
+                            <span class="badge badge--ok">@L["Dx_VerifiedCredential"]</span>
+                            <span class="num num--words muted">@CultureFormatter.FormatDate(cert.CompletedAtUtc)</span>
+                        </div>
+
+                        <div>
+                            <h2>@BidiText.Isolate(CultureFormatter.Pick(cert.CourseTitleEn, cert.CourseTitleAr))</h2>
+                            <p class="muted">@L["StudentCertificatesIndex_Instructor"] <strong>@BidiText.Isolate(CultureFormatter.Pick(cert.InstructorNameEn, cert.InstructorNameAr))</strong></p>
+                        </div>
+
+                        <dl>
+                            <div><dt>@L["Dx_CredentialId"]</dt><dd>@cert.VerificationCode</dd></div>
+                        </dl>
+
+                        <a href="/verify/@cert.VerificationCode" target="_blank" rel="noopener" class="btn btn--primary btn--block">
+                            <icon name="qr-code" class="ic--sm" />@L["StudentCertificatesIndex_OpenPublicVerificationPrintQR"]
+                        </a>
+                    </article>
+                </li>
+            }
+        </ul>
+    }
+</div>

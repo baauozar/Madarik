@@ -1,0 +1,146 @@
+@layer components {
+    /* ---------- Row actions menu: a native popover (top layer, so a scrolling table wrap never clips it) ----------
+       shell.js places it under its button; light dismiss and Escape come from the browser. It floats, so it may carry the one shadow. */
+    .menu {
+        inset: auto;
+        margin: 0;
+        padding: var(--s-1);
+        min-inline-size: 13rem;
+        max-inline-size: min(20rem, calc(100vw - 2rem));
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        box-shadow: var(--shadow-card);
+        overflow: visible;
+        white-space: normal;
+        text-align: start;
+    }
+    /* With script, an opened menu stays invisible until shell.js has placed it under its button. */
+    .js .menu:popover-open:not([data-placed]) {
+        visibility: hidden;
+    }
+    .menu form {
+        display: contents;
+    }
+    .menu__item {
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        inline-size: 100%;
+        min-block-size: 2.5rem;
+        padding: var(--s-2) var(--s-3);
+        border: 0;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: var(--fs-sm);
+        text-align: start;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color var(--dur-1) var(--ease-out);
+    }
+    .menu__item:hover,
+    .menu__item:focus-visible {
+        background: var(--surface-2);
+    }
+    .menu__item .ic {
+        color: var(--ink-muted);
+    }
+    .menu__item:hover .ic {
+        color: var(--ink);
+    }
+    .menu__item:disabled,
+    .menu__item[aria-disabled="true"] {
+        opacity: 0.55;
+        cursor: not-allowed;
+        background: transparent;
+    }
+    .menu__label {
+        padding: var(--s-2) var(--s-3) var(--s-1);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .menu__note {
+        padding: var(--s-2) var(--s-3);
+        max-inline-size: 16rem;
+    }
+    .menu__form {
+        display: grid;
+        gap: var(--s-2);
+        padding: var(--s-2) var(--s-3);
+    }
+    .menu__rule {
+        margin: var(--s-1) 0;
+        border: 0;
+        border-block-start: 1px solid var(--line);
+    }
+    /* The destructive item keeps .btn--danger (the confirm test and the confirm dialog hook on it) but takes the row shape. */
+    .menu .btn--danger {
+        min-block-size: 2.5rem;
+        padding: var(--s-2) var(--s-3);
+        justify-content: flex-start;
+        border: 0;
+        border-radius: var(--r-sm);
+        color: var(--danger);
+        font-weight: 400;
+        white-space: normal;
+    }
+    .menu .btn--danger .ic,
+    .menu .btn--danger:hover .ic {
+        color: var(--danger);
+    }
+    .menu .btn--danger:active {
+        transform: none;
+    }
+    /* A quiet icon that only turns red under the pointer or focus (quiz question delete). */
+    .icon-btn--danger:hover,
+    .icon-btn--danger:focus-visible {
+        color: var(--danger);
+    }
+    @media (pointer: coarse) {
+        .menu__item,
+        .menu .btn--danger {
+            min-block-size: 2.75rem;
+        }
+    }
+    /* Fade and a 4px rise, like dialog.ui-dialog; instant when motion is reduced. */
+    @media (prefers-reduced-motion: no-preference) {
+        .menu {
+            opacity: 0;
+            transform: translateY(4px);
+            transition:
+                opacity var(--dur-1) var(--ease-out),
+                transform var(--dur-1) var(--ease-out),
+                display var(--dur-1) allow-discrete,
+                overlay var(--dur-1) allow-discrete;
+        }
+        .menu:popover-open {
+            opacity: 1;
+            transform: none;
+        }
+        @starting-style {
+            .menu:popover-open {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+        }
+    }
+
+    /* No popover support: there is no way to open it, so the actions are listed in the row instead of vanishing. */
+    @supports not selector(:popover-open) {
+        .menu {
+            position: static;
+            display: grid;
+            padding: 0;
+            border: 0;
+            box-shadow: none;
+            background: transparent;
+            min-inline-size: 0;
+        }
+        [popovertarget] {
+            display: none;
+        }
+    }
+}

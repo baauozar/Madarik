@@ -1,0 +1,383 @@
+@layer components {
+    /* ---------- Table: cards below 640px ---------- */
+    .table td .feedback,
+    .sub {
+        color: var(--ink-muted);
+        font-size: var(--fs-xs);
+        margin-top: 2px;
+        max-width: 46ch;
+        overflow-wrap: anywhere;
+    }
+    .table td.is-num,
+    .table th.is-num {
+        text-align: end;
+    }
+    .table td.is-num {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+    }
+    /* Words never take the mono face: an Arabic month name (a date cell) or a "Free" label is body text. On an Arabic page
+       every numeric cell uses the body face (digits are Western either way); mono stays for the English page's codes. */
+    .table td.is-num.num--words,
+    :root[lang="ar"] .table td.is-num {
+        font-family: var(--font-sans);
+    }
+    /* Dates, timestamps and amounts never break at a hyphen or space. */
+    .table td.is-num,
+    .table td bdi.num {
+        white-space: nowrap;
+    }
+    /* A title column keeps room for a few words per line when action cells crowd the row. */
+    .table td.cell-title {
+        min-width: 14rem;
+    }
+    /* Long Arabic labels on small buttons wrap inside the column instead of overflowing it. */
+    .table td .btn--sm {
+        white-space: normal;
+        padding-block: var(--s-1);
+        text-align: center;
+    }
+    .table td.cell-actions {
+        white-space: nowrap;
+    }
+    /* The courses table: spare width goes to the title column, so the price sits next to its actions, not adrift. */
+    /* Column widths only apply to the real table; the phone card (640px and below) is a block. */
+    @media (min-width: 641px) {
+        /* An action cell never wraps its buttons onto two lines (rows stay one line high); an open edit form still grows downward. */
+        .table td.cell-actions {
+            white-space: nowrap;
+            min-inline-size: 7.5rem;
+        }
+        .table td.cell-actions > .row-actions {
+            flex-wrap: nowrap;
+            align-items: flex-start;
+        }
+        /* The name column keeps room for a short title on one or two lines when the other columns are wide (a tablet). */
+        .table td.cell-main {
+            min-inline-size: 9rem;
+        }
+        .table--courses td.cell-main,
+        .table--lead td.cell-main {
+            width: 46%;
+        }
+        .table--courses td.cell-actions {
+            width: 1%;
+        }
+        /* A person's name keeps room for one or two lines; the 100%-wide title column squeezed it to one word per line. */
+        .table td.cell-name {
+            min-inline-size: 9rem;
+        }
+        .table--courses td.cell-actions .row-actions {
+            flex-wrap: nowrap;
+        }
+    }
+    .table--courses .sub bdi {
+        font-family: var(--font-mono);
+    }
+    .table td.cell-main {
+        font-weight: 500;
+    }
+    .table td.cell-clip {
+        max-width: 28rem;
+        overflow-wrap: anywhere;
+    }
+    /* Activity log: the user cell keeps room for a whole email; the wrap scrolls sideways before the address breaks mid-word. */
+    @media (min-width: 641px) {
+        .table--activity td.cell-user {
+            min-inline-size: 16rem;
+        }
+    }
+    .table tr.row-detail td {
+        padding-top: 0;
+    }
+    .table .disclose__body {
+        text-align: start;
+        min-width: 16rem;
+    }
+    .table .only-stacked {
+        display: none;
+    }
+    @media (max-width: 640px) {
+        .table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+        }
+        .table,
+        .table tbody,
+        .table tr,
+        .table td {
+            display: block;
+        }
+        /* Stacked rows are blocks, so the rows below the screen are skipped until they come near it: a long list (enrolments,
+           the ledger) is no longer styled and laid out whole on the first frame. The row menus are popovers in the top layer,
+           so the row's containment does not clip them. */
+        .table tbody tr {
+            content-visibility: auto;
+            contain-intrinsic-size: auto 13rem;
+        }
+        .table tr {
+            padding: var(--s-3) 0;
+            border-bottom: 1px solid var(--line);
+        }
+        .table tr:last-child {
+            border-bottom: 0;
+        }
+        /* A stacked cell is one block: the label floats at the start and the value flows beside it as ONE inline run, so a
+           mixed Arabic and Latin title (several <bdi>) is never split into flex items on opposite sides of the card. */
+        .table td {
+            border: 0;
+            padding: var(--s-1) var(--s-5);
+            display: block;
+            text-align: start;
+            overflow-wrap: anywhere;
+        }
+        .table td[data-label] {
+            text-align: end;
+        }
+        /* The name cell and running notes read from the start, like the labels (the script gives every cell a data-label). */
+        .table td.cell-main,
+        .table td.cell-actions,
+        .table td[data-label] p {
+            text-align: start;
+        }
+        .table td > * {
+            min-width: 0;
+        }
+        .table td[data-label]::before {
+            content: attr(data-label);
+            float: inline-start;
+            margin-inline-end: var(--s-3);
+            max-width: 40%;
+            text-align: start;
+            color: var(--ink-muted);
+            font-size: var(--fs-xs);
+            font-weight: 400;
+            font-family: var(--font-sans);
+        }
+        .table td.cell-main {
+            display: block;
+            padding-top: var(--s-2);
+        }
+        .table td.cell-none {
+            display: none;
+        } /* a cell with nothing to say (a sign-in's own account) */
+        .table td.cell-main::before,
+        .table td.cell-actions::before {
+            display: none;
+        }
+        .table td.cell-actions {
+            display: block;
+            width: auto;
+            padding-top: var(--s-2);
+        }
+        .table td.cell-actions .row-actions {
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+        .table td.is-num {
+            text-align: end;
+        }
+        /* The card's own column label already names the progress: the component's inner label would say it twice. */
+        .table td .progress__meta > span {
+            display: none;
+        }
+        .table td.cell-clip {
+            max-width: none;
+        }
+        .table .row-actions--end {
+            justify-content: flex-end;
+        }
+        .table .only-wide {
+            display: none;
+        }
+        .table .only-stacked {
+            display: inline;
+            font-family: var(--font-sans);
+        }
+        /* A cell whose text names itself (refund ledger): no column label in the card. */
+        .table td.cell-self {
+            display: block;
+        }
+        .table td.cell-self::before {
+            display: none;
+        }
+    }
+
+    /* ---------- Dense list: rows of 64px at most, one visible action, the menu on the title line on phones ---------- */
+    .table--dense td {
+        padding-block: var(--s-2);
+        vertical-align: middle;
+        line-height: 1.35;
+    }
+    .table--dense th {
+        padding-block: var(--s-2);
+    }
+    .table--dense .sub {
+        margin-top: 0;
+        max-width: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* A reason note in a row's menu is read in full, not cut to one line. */
+    .table--dense .menu__note {
+        white-space: normal;
+    }
+    /* A reason under a row's switched-off action wraps in a narrow column instead of widening the table. */
+    .table td .cell-actions__note {
+        white-space: normal;
+        max-inline-size: 14rem;
+        margin-block-start: var(--s-1);
+    }
+    @media (min-width: 641px) {
+        /* Under end-aligned actions in the wide table; the phone card keeps it at the start. */
+        .table td .cell-actions__note {
+            margin-inline-start: auto;
+        }
+    }
+    .table--dense .cell-clip-1 {
+        min-width: 0;
+    }
+    .table--dense .cell-clip-1 > a {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* Dense rows trade the 44px link target for a 28px one (above the 24px minimum) so a row stays within 64px. */
+    .table.table--dense .link-quiet {
+        padding-block: 0.25rem;
+        min-block-size: 1.75rem;
+    }
+    /* The title takes the leftover width and shrinks; the menu button never does (a long title no longer pushes it away). */
+    .table--dense .cell-person {
+        min-inline-size: 0;
+    }
+    .table--dense .cell-person > .cell-clip-1 {
+        flex: 1;
+        min-inline-size: 0;
+    }
+    .table--dense .cell-actions .icon-btn,
+    .table--dense .cell-actions .btn {
+        flex: none;
+    }
+    .thumb--sm {
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
+    }
+    @media (min-width: 641px) {
+        .table--dense td.cell-main {
+            width: 100%;
+            max-width: 0;
+        }
+    }
+    @media (max-width: 640px) {
+        .table--dense tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--s-1) var(--s-4);
+            padding: var(--s-3) var(--s-4);
+        }
+        .table--dense td {
+            padding: 0;
+            font-size: var(--fs-sm);
+            text-align: start;
+            order: 2;
+        }
+        .table--dense td.cell-main {
+            flex: 1 1 0;
+            order: 0;
+            font-size: var(--fs-app);
+        }
+        .table--dense td.cell-actions {
+            order: 1;
+            width: auto;
+            padding: 0;
+        }
+        /* A line break after the title row: the menu button always shares the title's line. */
+        .table--dense tr::after {
+            content: "";
+            order: 1;
+            flex-basis: 100%;
+            block-size: 0;
+        }
+        .table--dense td[data-label]::before {
+            float: none;
+            display: inline;
+            max-width: none;
+            margin-inline-end: var(--s-1);
+            content: attr(data-label) ":";
+        }
+        .table--dense .sub {
+            white-space: normal;
+        }
+    }
+
+    /* ---------- Refund ledger: policy figures (admin decides; the policy only warns) ---------- */
+    .panel__lede {
+        display: flex;
+        gap: var(--s-2);
+        align-items: flex-start;
+        padding: var(--s-3) var(--s-5);
+        border-bottom: 1px solid var(--line);
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+    }
+    .panel__lede .ic {
+        margin-top: 3px;
+        flex: none;
+    }
+    /* The ledger fits its panel at 1280px and up: six columns with tighter side padding, the reference shortened. */
+    .table--ledger th,
+    .table--ledger td {
+        padding-inline: var(--s-3);
+    }
+    .table--ledger th:first-child,
+    .table--ledger td:first-child {
+        padding-inline-start: var(--s-5);
+    }
+    .table--ledger th:last-child,
+    .table--ledger td:last-child {
+        padding-inline-end: var(--s-3);
+        inline-size: 3.5rem;
+    }
+    /* A long course title wraps instead of widening the table past its panel (Firefox sized the column by the longest title). */
+    .table--ledger td.cell-title {
+        min-width: 10rem;
+        max-width: 16rem;
+        overflow-wrap: anywhere;
+    }
+    .table--ledger .refund-progress {
+        min-width: 11rem;
+    }
+    .table--ledger .policy-warn {
+        margin: 0;
+    }
+    .menu .policy-warn {
+        margin: 0;
+        max-width: none;
+    }
+    .refund-progress {
+        display: grid;
+        gap: var(--s-2);
+        min-width: 7rem;
+    }
+    .policy-warn {
+        display: flex;
+        gap: var(--s-2);
+        align-items: flex-start;
+        margin-bottom: var(--s-2);
+        font-size: var(--fs-xs);
+        color: var(--ink);
+        max-width: 34ch;
+    }
+    .policy-warn .ic {
+        color: var(--pending);
+        margin-top: 3px;
+        flex: none;
+    }
+}

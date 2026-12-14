@@ -1,0 +1,81 @@
+@* Printable demo receipt (payments run in demo mode, so no tax number or VAT lines).
+   It sits in the signed-in dashboard shell (no public SEO tags); Styles/dashboard/invoice.css strips the shell and the theme when printing.
+   The print button is wired by Scripts/shell.js (data-print), so there is no inline script. *@
+@model Madarik.Application.Features.Student.OrderReceiptDto
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["View_StudentInvoicesDetails_Receipt", Model.ReceiptNumber].Value;
+    ViewData["NoIndex"] = true;
+}
+
+<section class="invoice">
+    <div class="invoice__bar">
+        <a href="/student/profile" class="back-link"><icon name="arrow-right" class="ic--sm ic--back" />@L["StudentInvoicesDetails_BackToProfile"]</a>
+        <button type="button"
+                id="printInvoiceBtn"
+                data-print
+                class="btn btn--primary"><icon name="printer" />@L["StudentInvoicesDetails_PrintSaveAsPDF"]</button>
+    </div>
+
+    <article class="invoice__sheet">
+        <header class="invoice__head">
+            <div>
+                <partial name="Components/_Logo" />
+                <span class="badge badge--ok">@L["Dx_PaidDemoReceipt"]</span>
+                <h1>@L["StudentInvoicesDetails_ReceiptTitle"]</h1>
+                <p class="muted">@L["Checkout_DemoCardHint"]</p>
+            </div>
+            <div class="invoice__ids">
+                <strong class="num" dir="ltr">@Model.ReceiptNumber</strong>
+                <span class="muted">@L["StudentInvoicesDetails_Issued"] <bdi class="num" dir="ltr">@Model.IssuedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</bdi></span>
+                <span class="muted">@L["Dx_OrderId"]: <bdi class="num" dir="ltr">@Model.OrderId.ToString()[..8]</bdi></span>
+            </div>
+        </header>
+
+        <dl class="invoice__parties">
+            <div>
+                <dt>@L["StudentInvoicesDetails_BILLEDTO"]</dt>
+                <dd><bdi>@BidiText.Isolate(CultureFormatter.Pick(Model.BuyerNameEn, Model.BuyerNameAr))</bdi></dd>
+                <dd class="num muted" dir="ltr">@Model.BuyerEmail</dd>
+            </div>
+            <div>
+                <dt>@L["StudentInvoicesDetails_SETTLEMENTSTATUS"]</dt>
+                <dd>@L["StudentInvoicesDetails_PaidInFullInstantSettlement"]</dd>
+                @if (!string.IsNullOrWhiteSpace(Model.AppliedCouponCode))
+                {
+                    <dd class="num muted">@L["Dx_PromoApplied"]: <bdi dir="ltr">@Model.AppliedCouponCode</bdi></dd>
+                }
+            </div>
+        </dl>
+
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["StudentInvoicesDetails_DescriptionAcademicTrack"]</th>
+                        <th scope="col">@L["StudentInvoicesDetails_Instructor"]</th>
+                        <th scope="col" class="is-num">@L["StudentInvoicesDetails_Amount"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="cell-main">
+                            @BidiText.Isolate(CultureFormatter.Pick(Model.CourseTitleEn, Model.CourseTitleAr))
+                            <p class="sub">@L["StudentInvoicesDetails_FullLifetimeClassroomAccessVerified"]</p>
+                        </td>
+                        <td>@BidiText.Isolate(CultureFormatter.Pick(Model.InstructorNameEn, Model.InstructorNameAr))</td>
+                        <td class="is-num">@if (Model.TotalPaid <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(Model.TotalPaid) }</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="invoice__totals">
+            <div class="is-total"><span>@L["StudentInvoicesDetails_TotalPaid"]</span><span>@if (Model.TotalPaid <= 0m) { @L["Course_Free"]
+                } else { @CultureFormatter.PriceHtml(Model.TotalPaid) }</span></div>
+            <p class="muted text-sm">@L["Checkout_PricesInUsd"]</p>
+        </div>
+
+        <footer class="invoice__foot">@L["StudentInvoicesDetails_ThisIsAnElectronicallyGenerated"]</footer>
+    </article>
+</section>

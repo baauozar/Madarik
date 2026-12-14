@@ -1,0 +1,86 @@
+@layer components {
+    /* ---------- Drawer + scrim (public mobile menu; the dashboard sidebar reuses the same state attribute) ---------- */
+    .scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        background: rgb(20 22 26 / 0.5);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2);
+    }
+    .scrim[data-show="true"] {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity var(--dur-2) var(--ease-out);
+    }
+    .drawer {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-end: 0;
+        z-index: 60;
+        width: min(20rem, 88vw);
+        display: flex;
+        flex-direction: column;
+        gap: var(--s-2);
+        padding: var(--s-3);
+        overflow-y: auto;
+        background: var(--surface);
+        border-inline-start: 1px solid var(--line);
+        box-shadow: var(--shadow-card);
+        transform: translateX(100%);
+        visibility: hidden;
+        transition: transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2);
+    }
+    :root[dir="rtl"] .drawer {
+        transform: translateX(-100%);
+    }
+    .drawer[data-open="true"] {
+        transform: none;
+        visibility: visible;
+        transition: transform var(--dur-2) var(--ease-out);
+    }
+    .drawer__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-2);
+        min-height: 2.75rem;
+        padding-inline-start: var(--s-2);
+        margin-bottom: var(--s-3);
+    }
+    .drawer__nav {
+        display: grid;
+        gap: var(--s-1);
+    }
+    .drawer__nav a {
+        display: flex;
+        align-items: center;
+        min-height: 2.75rem;
+        padding-inline: var(--s-3);
+        border-radius: var(--r-sm);
+        text-decoration: none;
+    }
+    .drawer__nav a:hover,
+    .drawer__nav a[aria-current="page"] {
+        background: var(--surface-2);
+    }
+    .drawer__foot {
+        margin-top: auto;
+        border-top: 1px solid var(--line);
+        padding-top: var(--s-4);
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2);
+    }
+    .drawer__foot > *,
+    .drawer__foot form {
+        flex: 1 1 auto;
+    }
+    .drawer__foot .btn {
+        width: 100%;
+    }
+    html.drawer-lock {
+        overflow: hidden;
+    }
+}

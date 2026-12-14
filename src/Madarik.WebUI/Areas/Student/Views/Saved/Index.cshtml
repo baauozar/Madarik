@@ -1,0 +1,65 @@
+@* Saved courses: published courses the student set aside, newest first. The one action is "View course"; Remove sits in the row menu. *@
+@model Madarik.Application.Features.Dashboards.DTOs.PagedResultDto<Madarik.Application.Features.SavedCourses.SavedCourseItemDto>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Wishlist_Title"];
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1>@L["Wishlist_Title"]</h1>
+            <p>@L["Wishlist_Lead"]</p>
+        </div>
+        <div class="app-head__actions">
+            <a href="/courses" class="btn btn--ghost"><icon name="search" />@L["StudentDashboardIndex_BrowseCatalog"]</a>
+        </div>
+    </header>
+
+    @if (Model.Items.Count == 0)
+    {
+        <section class="panel">
+            <partial name="Components/_EmptyState"
+                     model='new EmptyStateViewModel(L["Wishlist_EmptyTitle"].Value, L["Wishlist_EmptyHint"].Value, L["StudentDashboardIndex_BrowseCatalog"].Value, "/courses", "courses")' />
+        </section>
+    }
+    else
+    {
+        <section class="panel" aria-labelledby="saved-h">
+            <div class="panel__head"><h2 id="saved-h">@CountedText.Of(L, "Count_SavedCourses").For(Model.TotalCount)</h2></div>
+            <ul>
+                @foreach (var c in Model.Items)
+                {
+                    var title = CultureFormatter.Pick(c.TitleEn, c.TitleAr);
+                    <li class="saved-row">
+                        <a class="saved-row__thumb" href="@SeoLinks.CoursePath(c.Slug, c.SlugAr)" tabindex="-1" aria-hidden="true">
+                            <img src="@c.ThumbnailUrl" asp-append-version="true" alt="" width="160" height="100" loading="lazy" decoding="async" />
+                        </a>
+                        <div>
+                            <h3><a href="@SeoLinks.CoursePath(c.Slug, c.SlugAr)">@BidiText.Isolate(title)</a></h3>
+                            <p class="saved-row__meta">
+                                <span>@BidiText.Isolate(CultureFormatter.Pick(c.InstructorNameEn, c.InstructorNameAr))</span>
+                                @if (c.TotalDurationMinutes > 0)
+                                {
+                                    <span class="num--words">@DurationFormatter.Format(c.TotalDurationMinutes, (k, a) => L[k, a].Value)</span>
+                                }
+                                <span>@if (c.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(c.Price) }</span>
+                            </p>
+                        </div>
+                        <span class="ic-btn-row">
+                            <a class="btn btn--ghost btn--sm" href="@SeoLinks.CoursePath(c.Slug, c.SlugAr)">@L["Saved_ViewCourse"]</a>
+                            <button class="icon-btn" type="button" popovertarget="m-s-@c.CourseId" aria-expanded="false" aria-label="@L["Row_MoreActions"] - @title"><icon name="ellipsis" /></button>
+                            <div id="m-s-@c.CourseId" popover class="menu">
+                                <form method="post" action="/student/saved/@c.CourseId/remove">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="menu__item" aria-label="@string.Format(L["Wishlist_RemoveNamed"].Value, title)"><icon name="bookmark" class="ic--sm" />@L["Wishlist_Remove"]</button>
+                                </form>
+                            </div>
+                        </span>
+                    </li>
+                }
+            </ul>
+        </section>
+        <partial name="Components/_Pagination" model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/student/saved", new Dictionary<string, string?>())' />
+    }
+</div>

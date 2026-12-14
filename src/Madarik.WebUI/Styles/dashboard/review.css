@@ -1,0 +1,206 @@
+@layer components {
+    /* ---------- Admin course review: the course as a student meets it, with the decision kept in view ---------- */
+    .review-bar {
+        position: sticky;
+        inset-block-start: 3.75rem;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2);
+        padding: var(--s-2) var(--s-3);
+        margin-block-end: var(--s-4);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+    }
+    /* The note takes the rest of the row (.sub caps it at 46ch, which wrapped it early beside two short buttons). */
+    .review-bar__note {
+        flex: 1 1 14rem;
+        max-inline-size: none;
+        margin-block-start: 0;
+    }
+    .review-about {
+        display: grid;
+        gap: var(--s-4);
+        padding: var(--s-5);
+    }
+    .review-cover {
+        inline-size: 100%;
+        max-inline-size: 30rem;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+    }
+    .review-text {
+        white-space: pre-line;
+        max-inline-size: 70ch;
+    }
+    .review-sections {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    .review-sections > li {
+        padding: var(--s-4) var(--s-5);
+        border-block-start: 1px solid var(--line);
+    }
+    .review-sections > li:first-child {
+        border-block-start: 0;
+    }
+    .review-sections h3 {
+        font-size: var(--fs-app);
+        font-weight: 500;
+        margin-block-end: var(--s-2);
+    }
+    .review-lessons {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: var(--s-2);
+    }
+    .review-lessons > li {
+        display: grid;
+        gap: 2px;
+        padding-inline-start: var(--s-4);
+        border-inline-start: 2px solid var(--line);
+    }
+    .review-lessons__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2) var(--s-3);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        min-inline-size: 0;
+    }
+    .review-lessons__meta a {
+        overflow-wrap: anywhere;
+    }
+    .review-lessons__files {
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .review-chip {
+        display: inline-block;
+        padding: 0 var(--s-2);
+        margin-inline-start: var(--s-1);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        color: var(--ink);
+    }
+    .review-video {
+        position: relative;
+        aspect-ratio: 16 / 9;
+    }
+    .review-video iframe {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        border: 0;
+    }
+
+    /* Names and categories are words (the body font); only numbers keep the mono face, which spreads Arabic letters. */
+    .review-about .facts dd:not(.num) {
+        font-family: var(--font-sans);
+    }
+
+    /* ---------- Instructor profile review: each field side by side; the changed ones carry a marker line ---------- */
+    .diff {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    .diff__item {
+        display: grid;
+        gap: var(--s-3);
+        padding: var(--s-4) var(--s-5);
+        border-block-start: 1px solid var(--line);
+        border-inline-start: 3px solid transparent;
+    }
+    .diff__item:first-child {
+        border-block-start: 0;
+    }
+    .diff__item--changed {
+        border-inline-start-color: var(--pending);
+    }
+    .diff__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-2) var(--s-3);
+    }
+    .diff__label {
+        font-size: var(--fs-app);
+        font-weight: 500;
+    }
+    .diff__cols {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-3);
+    }
+    @media (max-width: 700px) {
+        .diff__cols {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .diff__col {
+        display: grid;
+        align-content: start;
+        gap: var(--s-1);
+        min-inline-size: 0;
+        padding: var(--s-3) var(--s-4);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+    }
+    .diff__col--new {
+        background: var(--surface-2);
+    }
+    .diff__tag {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .diff__text {
+        /* self-start follows the text's own direction, so Arabic sits at the right edge of an English page. */
+        justify-self: self-start;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+        text-align: start;
+        max-inline-size: 70ch;
+    }
+    .diff__text--same {
+        color: var(--ink-muted);
+    }
+    /* A line that stays in the author's language and direction inside a page of the other one: the Arabic body
+       line height (--lh-body under lang="ar" in tokens.css), which an English page does not set. */
+    .diff__text[dir="rtl"] {
+        line-height: var(--lh-ar);
+    }
+
+    /* A summary line whose values are words (a name, a status), not figures: the body face at reading size. */
+    .summary--words b {
+        font-family: var(--font-sans);
+        font-size: var(--fs-body);
+        font-weight: 500;
+    }
+    /* A badge in the value slot is smaller than the words beside it: baseline alignment left it 3px low. */
+    .summary--words .badge {
+        vertical-align: middle;
+    }
+
+    /* Instructor profile page: the review state above the form. */
+    .profile-review {
+        display: grid;
+        gap: var(--s-2);
+    }
+    .profile-review b {
+        font-weight: 500;
+    }
+    .profile-review__live {
+        color: var(--ink-muted);
+    }
+}

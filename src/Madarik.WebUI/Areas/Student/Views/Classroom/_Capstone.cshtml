@@ -1,0 +1,66 @@
+@* The final project: brief, the latest submission and the submit form. Rendered only when the course has a final project. *@
+@model Madarik.Application.Features.Classroom.DTOs.ClassroomViewDto
+@using Madarik.Domain.Enums
+@{
+    var activeLecture = Model.ActiveLecture!;
+}
+
+<section class="panel" aria-labelledby="capstone-h">
+    <div class="panel__head"><h2 id="capstone-h">@L["StudentClassroomIndex_CapstoneProjectSubmission"]</h2></div>
+    <div class="panel__body stack">
+        <p class="rows__body">@BidiText.Isolate(CultureFormatter.Pick(Model.CapstoneBriefEn ?? "", Model.CapstoneBriefAr ?? ""))</p>
+        @if (Model.LatestProjectSubmission is not null)
+        {
+            var sub = Model.LatestProjectSubmission;
+            <div class="stack stack--tight">
+                <div class="row-actions">
+                    <span class="muted">@L["StudentClassroomIndex_Status"]</span>
+                    <partial name="Components/_StatusBadge" model="sub.Status" />
+                </div>
+                <a href="@sub.GitHubRepositoryUrl"
+                   target="_blank"
+                   rel="noopener noreferrer nofollow"
+                   class="link-quiet link-wrap num"
+                   dir="ltr">@sub.GitHubRepositoryUrl</a>
+                @if (!string.IsNullOrWhiteSpace(sub.InstructorFeedback))
+                {
+                    <p class="note rows__body"><strong>@L["StudentClassroomIndex_InstructorFeedback"]</strong> <bdi>@sub.InstructorFeedback</bdi></p>
+                }
+                @if (sub.Status == SubmissionStatus.PendingReview)
+                {
+                    <p class="muted" role="status">@L["StudentClassroomIndex_CapstoneUnderReview"]</p>
+                }
+                else if (sub.Status == SubmissionStatus.Approved)
+                {
+                    <p class="muted" role="status">@L["StudentClassroomIndex_CapstoneApproved"]</p>
+                }
+            </div>
+        }
+
+        @if (Model.CanSubmitProject)
+        {
+            <form asp-action="SubmitProject" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="enrollmentId" value="@Model.EnrollmentId" />
+                <input type="hidden" name="courseSlug" value="@Model.CourseSlug" />
+                <input type="hidden" name="activeLectureId" value="@activeLecture.Id" />
+                <form-field type="url"
+                            name="gitHubRepositoryUrl"
+                            id="repoUrl"
+                            label="@L["StudentClassroomIndex_RepositoryURLHTTPS"]"
+                            input-class="input--mono"
+                            required
+                            placeholder="https://github.com/username/project"
+                            dir="ltr" />
+                <form-field type="textarea"
+                            name="studentNotes"
+                            id="repoNotes"
+                            label="@L["StudentClassroomIndex_NotesForInstructor"]"
+                            rows="2"
+                            maxlength="1500"
+                            dir="auto" />
+                <button type="submit" class="btn btn--ghost btn--block">@L["StudentClassroomIndex_SubmitRepositoryForReview"]</button>
+            </form>
+        }
+    </div>
+</section>

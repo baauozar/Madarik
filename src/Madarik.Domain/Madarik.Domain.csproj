@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- The logo the emails show, sent inside each message (cid:logo): the site is not reachable from a mailbox, and
+         Gmail shows neither SVG nor data: images. -->
+    <EmbeddedResource Include="Events/EmailAssets/logo.png" LogicalName="Madarik.Email.logo.png" />
+  </ItemGroup>
+</Project>

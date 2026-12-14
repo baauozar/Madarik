@@ -1,0 +1,242 @@
+@layer components {
+    /* ---------- Buttons ---------- */
+    .btn {
+        --_h: 2.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s-2);
+        min-height: var(--_h);
+        padding: 0 var(--s-5);
+        border-radius: var(--r-sm);
+        border: 1px solid transparent;
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .btn:active {
+            transform: translateY(1px) scale(0.985);
+        }
+    }
+    /* Pending request (aria-busy): the label stays, a 2px line at the bottom edge sweeps from the inline-start edge. The one
+       allowed loop on the site; it runs only while the visitor's own request is pending. Reduced motion: a full, still line. */
+    .btn[aria-busy="true"] {
+        position: relative;
+        overflow: hidden;
+    }
+    .btn[aria-busy="true"]::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 0;
+        height: 2px;
+        background: currentColor;
+        opacity: 0.55;
+        transform-origin: 0 50%;
+    }
+    :root[dir="rtl"] .btn[aria-busy="true"]::after {
+        transform-origin: 100% 50%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .btn[aria-busy="true"]::after {
+            animation: btn-busy 1.2s var(--ease-in-out) infinite;
+        }
+    }
+    @keyframes btn-busy {
+        from {
+            transform: scaleX(0);
+        }
+        60% {
+            transform: scaleX(1);
+            opacity: 0.55;
+        }
+        to {
+            transform: scaleX(1);
+            opacity: 0;
+        }
+    }
+    .btn:disabled,
+    .btn[aria-disabled="true"] {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+    .btn--primary {
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+    }
+    .btn--primary:hover {
+        background: var(--btn-bg-hover);
+    }
+    .btn--ghost {
+        border-color: var(--line-field);
+        color: var(--ink);
+        background: transparent;
+    }
+    .btn--ghost:hover {
+        background: var(--surface-2);
+    }
+    .btn--quiet {
+        color: var(--ink);
+        background: transparent;
+        padding-inline: var(--s-3);
+    }
+    .btn--quiet:hover {
+        background: var(--surface-2);
+    }
+    .btn--danger {
+        background: transparent;
+        color: var(--danger);
+        border-color: var(--danger);
+    }
+    .btn--danger:hover {
+        background: var(--surface-2);
+    }
+    .btn--sm {
+        --_h: 2.25rem;
+        padding-inline: var(--s-3);
+    }
+    /* Touch screens: small buttons, icon buttons and sidebar rows get a 44px target, mouse keeps the dense size. */
+    @media (pointer: coarse), (max-width: 600px) {
+        .btn--sm {
+            --_h: 2.75rem;
+        }
+        .icon-btn {
+            width: 2.75rem;
+            height: 2.75rem;
+        }
+        .side-item {
+            min-height: 2.75rem;
+        }
+        /* Text links people tap: header nav, footer, "read more" arrows, lesson rows, category chips. */
+        .icon-btn {
+            min-inline-size: 2.75rem;
+            min-block-size: 2.75rem;
+        }
+        .site-nav a,
+        .site-foot a:not(.btn):not(.logo),
+        .link-arrow,
+        a.chip,
+        .lesson {
+            display: inline-flex;
+            align-items: center;
+            min-block-size: 2.75rem;
+        }
+        /* Links that hold mixed text (Arabic with <bdi> Latin names) are never flex: a flex container drops the spaces between
+           its runs. They stay inline-block and get their 44px from padding. */
+        .crumbs a,
+        .course-card h3 a,
+        .course-aside .text-link,
+        .article-aside__list a {
+            display: inline-block;
+            padding-block: 0.6875rem;
+            min-block-size: 2.75rem;
+        }
+        .site-foot a:not(.btn):not(.logo) {
+            min-inline-size: 2.75rem;
+        }
+        .lesson {
+            display: flex;
+        }
+        /* :root raises these above their own later min-height rules (category tabs, quick jump, logo). */
+        :root .tabs a,
+        :root .cmd-btn {
+            min-height: 2.75rem;
+        }
+        /* The "Forgot it?" link in a label row and disclosure summaries (resend confirmation, filters). */
+        :root .field__label .text-link,
+        :root .attention__what {
+            display: inline-flex;
+            align-items: center;
+            min-height: 2.75rem;
+        }
+        :root details > summary {
+            min-height: 2.75rem;
+        }
+        :root a.logo {
+            display: inline-flex;
+            align-items: center;
+            min-height: 2.75rem;
+        }
+    }
+    .btn--block {
+        width: 100%;
+    }
+    .btn .ic {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    .icon-btn {
+        display: inline-grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        flex: none;
+        border-radius: var(--r-sm);
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+        text-decoration: none;
+        transition: background-color var(--dur-1) var(--ease-out);
+    }
+    .icon-btn:hover {
+        background: var(--surface-2);
+    }
+    .icon-btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+        background: none;
+    }
+    /* on/off switch (classroom shortcuts): on = filled like a pressed key, off = muted */
+    .icon-btn--toggle[aria-pressed="true"] {
+        background: var(--surface-2);
+        color: var(--ink);
+    }
+    .icon-btn--toggle[aria-pressed="false"] {
+        color: var(--ink-muted);
+    }
+    .icon-btn--label {
+        width: auto;
+        padding-inline: var(--s-3);
+        gap: var(--s-2);
+        display: inline-flex;
+        align-items: center;
+        font-size: var(--fs-sm);
+        font-weight: 500;
+    }
+    /* theme toggle shows the icon of the theme you will switch TO; both sit in one grid cell so they can cross-fade
+       (the outgoing one turns 45 degrees away, the incoming one turns in) */
+    .theme-ic-dark,
+    .theme-ic-light {
+        grid-area: 1 / 1;
+        opacity: 0;
+        rotate: -45deg;
+    }
+    :root[data-theme-effective="light"] .theme-ic-dark,
+    :root[data-theme-effective="dark"] .theme-ic-light {
+        opacity: 1;
+        rotate: 0deg;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-ic-dark,
+        .theme-ic-light {
+            transition: opacity var(--dur-2) var(--ease-out), rotate var(--dur-2) var(--ease-out);
+        }
+    }
+    /* A finished inline action (copied): the script swaps the icon to a check for two seconds; it arrives with one small pop. */
+    @media (prefers-reduced-motion: no-preference) {
+        [data-done] > .ic {
+            animation: done-pop var(--dur-2) var(--ease-out);
+        }
+        @keyframes done-pop {
+            from {
+                transform: scale(0.9);
+            }
+        }
+    }
+}

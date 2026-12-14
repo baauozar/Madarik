@@ -1,0 +1,23 @@
+@using Madarik.Domain.Constants
+@if (User.Identity?.IsAuthenticated == true)
+{
+    var area = User.IsInRole(AppRoles.Admin) ? "Admin" : User.IsInRole(AppRoles.Instructor) ? "Instructor" : "Student";
+    var label = User.IsInRole(AppRoles.Admin)
+        ? (L["Nav_AdminWorkspace"].Value ?? "Admin Workspace")
+        : User.IsInRole(AppRoles.Instructor)
+            ? (L["Nav_InstructorStudio"].Value ?? "Instructor Studio")
+            : (L["Nav_StudentPortal"].Value ?? "Student Portal");
+
+    <a asp-area="@area" asp-controller="Dashboard" asp-action="Index" class="btn btn--ghost btn--sm">@label</a>
+    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="inline-flex">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn--ghost btn--sm" title="@L["AuthNavigationPartial_SignOut"]">
+            <icon name="log-out" class="ic--dir" />
+            @L["AuthNavigationPartial_SignOut2"]
+        </button>
+    </form>
+}
+else
+{
+    <a asp-area="" asp-controller="Account" asp-action="Login" class="btn btn--ghost btn--sm">@L["Nav_SignInRegister"]</a>
+}

@@ -1,0 +1,21 @@
+@* Notebook progress bar: meta row (label at the start, percentage at the end) above a 4px track.
+   Model = percentage (0-100, any numeric type). ViewData["meta"] = the start label (optional).
+   The fill is transform: scaleX(var(--p)), set inline as a custom property (style-src allows it); it grows once when motion is allowed. *@
+@model object
+@{
+    var pct = Math.Clamp((int)Math.Round(Convert.ToDouble(Model, System.Globalization.CultureInfo.InvariantCulture)), 0, 100);
+    var meta = ViewData["meta"] as string;
+    var scale = (pct / 100d).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="progress">
+    @if (!string.IsNullOrWhiteSpace(meta))
+    {
+        <div class="progress__meta"><span>@meta</span><b class="num">@pct%</b></div>
+    }
+    <div class="bar"
+         role="progressbar"
+         aria-valuenow="@pct"
+         aria-valuemin="0"
+         aria-valuemax="100"
+         aria-label="@(meta ?? L["Progress_Label"].Value)"><i style="--p:@scale"></i></div>
+</div>

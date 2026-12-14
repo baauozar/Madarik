@@ -1,0 +1,84 @@
+@* Course reviews moderation: newest first, search, soft delete (recounts the course and instructor rating). *@
+@model Madarik.Application.Features.Dashboards.DTOs.PagedResultDto<Madarik.Application.Features.Admin.AdminReviewItemDto>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Nav_Admin_Reviews"];
+    var searchQ = ViewData["Search"] as string;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p class="muted">@L["AdminReviews_Lead"]</p>
+        </div>
+    </header>
+
+    <form method="get" class="form__row form__row--inline filters" role="search">
+        <form-field type="search"
+                    name="q"
+                    id="rev-q"
+                    maxlength="100"
+                    label="@L["CoursesIndex_Search"]"
+                    value="@searchQ"
+                    placeholder="@L["AdminReviews_SearchPlaceholder"]" />
+        <div class="field-action">
+            <button type="submit" class="btn btn--ghost">@L["Dx_Filter"]</button>
+            <span class="filters__count num">@(Model.TotalCount == 0 ? L["Filters_NoResults"].Value : CountedText.Of(L, "Count_Results").For(Model.TotalCount))</span>
+        </div>
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["AdminReviews_Empty"].Value, L["AdminReviews_EmptyHint"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminReviews_Reviewer"]</th>
+                            <th scope="col">@L["AdminReviews_Review"]</th>
+                            <th scope="col"><span class="sr-only">@L["StudentClassroomIndex_Delete"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var rev in Model.Items)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    <bdi>@rev.ReviewerName</bdi>
+                                    <p class="sub"><a href="@SeoLinks.CoursePath(rev.CourseSlug, rev.CourseSlugAr)" class="text-link">@BidiText.Isolate(CultureFormatter.Pick(rev.CourseTitleEn, rev.CourseTitleAr))</a></p>
+                                </td>
+                                <td class="cell-clip">
+                                    <span class="rating num"><icon name="star" class="ic--sm ic--fill" /><bdi>@rev.Rating / 5</bdi></span>
+                                    <p class="sub" dir="auto" bidi>@rev.Comment</p>
+                                </td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <button type="button" class="icon-btn" popovertarget="row-@rev.Id" aria-label="@L["Row_MoreActions"] - @(rev.ReviewerName)">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                        <div id="row-@rev.Id" popover class="menu">
+                                            <form asp-action="Delete" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="reviewId" value="@rev.Id" />
+                                                <button type="submit" data-confirm-submit class="btn btn--danger menu__item">
+                                                    <icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    <partial name="Components/_Pagination"
+             model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/reviews/index", new Dictionary<string, string?> { ["q"] = searchQ })' />
+</div>

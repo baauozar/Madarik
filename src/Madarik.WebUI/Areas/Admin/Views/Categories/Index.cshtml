@@ -1,0 +1,119 @@
+@model IReadOnlyList<Madarik.Application.Features.Courses.DTOs.CategoryHierarchyDto>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Categories"];
+}
+
+<div class="page">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+    </header>
+
+    <div class="cols cols--form-first">
+        <section class="panel" aria-labelledby="newcat-h">
+            <div class="panel__head"><h2 id="newcat-h">@L["Dx_CreateCategory"]</h2></div>
+            <div class="panel__body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <form-field name="nameEn"
+                                label="@L["Dx_NameEn"]"
+                                required
+                                maxlength="120" />
+                    <form-field name="nameAr"
+                                label="@L["Dx_NameAr"]"
+                                required
+                                maxlength="120" />
+                    <form-field name="slug"
+                                label="@L["Dx_Slug"]"
+                                required
+                                maxlength="120" />
+                    <button type="submit" class="btn btn--primary btn--block">@L["Dx_SaveCategory"]</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel" aria-label="@ViewData["Title"]">
+            @if (Model.Count == 0)
+            {
+                <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Admin_NoCategoriesTitle"].Value, L["Admin_NoCategoriesHint"].Value, null, null, "courses") { Compact = true }' />
+            }
+            else
+            {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminDashboardIndex_Category"]</th>
+                            <th scope="col">@L["Dx_Slug"]</th>
+                            <th scope="col" class="is-num">@L["Dash_Courses"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cat in Model)
+                        {
+                            <tr>
+                                <td class="cell-main">@BidiText.Isolate(CultureFormatter.Pick(cat.NameEn, cat.NameAr))</td>
+                                <td><bdi class="num" dir="ltr">/@cat.Slug</bdi></td>
+                                <td class="is-num">@cat.CoursesCount</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <details class="disclose">
+                                            <summary class="btn btn--ghost btn--sm">
+                                                <icon name="pencil" class="ic--sm" />@L["Dx_Edit"]
+                                            </summary>
+                                            <form asp-action="Update" method="post" class="disclose__body">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="categoryId" value="@cat.Id" />
+                                                <input type="hidden"
+                                                       name="rowVersion"
+                                                       value="@(cat.RowVersion is { Length: > 0 } rv ? Convert.ToBase64String(rv) : "")" />
+                                                <form-field name="nameEn"
+                                                            id="cat-en-@cat.Id"
+                                                            label="@L["Dx_NameEn"]"
+                                                            value="@cat.NameEn"
+                                                            input-class="input--sm"
+                                                            maxlength="120"
+                                                            required />
+                                                <form-field name="nameAr"
+                                                            id="cat-ar-@cat.Id"
+                                                            label="@L["Dx_NameAr"]"
+                                                            value="@cat.NameAr"
+                                                            input-class="input--sm"
+                                                            maxlength="120"
+                                                            required
+                                                            dir="rtl" />
+                                                <form-field name="slug"
+                                                            id="cat-slug-@cat.Id"
+                                                            label="@L["Dx_Slug"]"
+                                                            value="@cat.Slug"
+                                                            input-class="input--sm input--mono"
+                                                            maxlength="120"
+                                                            required
+                                                            dir="ltr" />
+                                                <button type="submit" class="btn btn--primary btn--sm">@L["Dx_Save"]</button>
+                                            </form>
+                                        </details>
+                                        <button type="button" class="icon-btn" popovertarget="row-@cat.Id" aria-label="@L["Row_MoreActions"] - @(CultureFormatter.Pick(cat.NameEn, cat.NameAr))">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                        <div id="row-@cat.Id" popover class="menu">
+                                            <form asp-action="Delete" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="categoryId" value="@cat.Id" />
+                                                <button type="submit" data-confirm-submit class="btn btn--danger menu__item">
+                                                    <icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            }
+        </section>
+    </div>
+</div>

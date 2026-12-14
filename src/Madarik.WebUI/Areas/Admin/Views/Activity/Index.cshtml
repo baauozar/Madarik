@@ -1,0 +1,165 @@
+@model Madarik.Application.Features.Admin.ActivityLogPageDto
+@using System.Globalization
+@inject Microsoft.Extensions.Configuration.IConfiguration AppConfig
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    ViewData["Title"] = L["AdminActivityIndex_ActivityLog"].Value;
+
+    // The display time zone comes from App:DisplayTimeZone (for example Europe/Istanbul); the default is UTC
+    TimeZoneInfo displayTz = TimeZoneInfo.Utc;
+    try { var tzId = AppConfig["App:DisplayTimeZone"]; if (!string.IsNullOrWhiteSpace(tzId)) displayTz = TimeZoneInfo.FindSystemTimeZoneById(tzId); }
+    catch (TimeZoneNotFoundException) { }
+    var tzLabel = displayTz == TimeZoneInfo.Utc ? "UTC" : displayTz.Id;
+    string Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), displayTz).ToString("yyyy-MM-dd HH:mm:ss");
+
+    var fUser = ViewData["FilterUser"] as string;
+    var fAction = ViewData["FilterAction"] as string;
+    var fEntity = ViewData["FilterEntity"] as string;
+    var fFrom = ViewData["FilterFrom"] as string;
+    var fTo = ViewData["FilterTo"] as string;
+    var fDays = ViewData["FilterDays"] as int?;
+
+    string Query(int page) =>
+        $"?user={Uri.EscapeDataString(fUser ?? "")}&action={Uri.EscapeDataString(fAction ?? "")}&entity={Uri.EscapeDataString(fEntity ?? "")}&days={fDays}&from={(fDays is null ? fFrom : null)}&to={fTo}&page={page}";
+
+    // Readable labels in both languages, not raw codes such as "Login.Success" (AuditDisplay).
+    string Label(string action) => AuditDisplay.Action(action, L);
+    string Tone(string action) => AuditDisplay.Tone(action);
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["AdminActivityIndex_EverySignInAndSign"]</p>
+            <ul class="summary">
+                <li><span>@L["AdminActivityIndex_EventsToday"]</span> <b>@Model.ChangesToday</b></li>
+                <li><span>@L["AdminActivityIndex_SignInsToday"]</span> <b>@Model.LoginsToday</b></li>
+                <li><span>@L["AdminActivityIndex_FailedSignIns"]</span> <b>@Model.FailedLoginsToday</b></li>
+                <li><span>@L["AdminActivityIndex_DeletionsToday"]</span> <b>@Model.DeletionsToday</b></li>
+            </ul>
+        </div>
+        <div class="app-head__actions">
+            <a href="/admin/activity/export-csv@(Query(1))" class="btn btn--ghost"><icon name="download" />CSV</a>
+        </div>
+    </header>
+
+    <form method="get" action="/admin/activity" class="panel">
+        <div class="panel__body stack">
+            <div class="form-grid form-grid--3">
+                <form-field name="user"
+                            id="act-user"
+                    maxlength="100"
+                            label="@L["AdminActivityIndex_UserEmail"]"
+                            value="@fUser"
+                            dir="ltr" />
+                <form-field type="select"
+                            name="action"
+                            id="act-action"
+                            label="@L["AdminActivityIndex_Action"]"><option value="">@L["CoursesIndex_All"]</option>
+                        <option value="Login" selected="@(fAction == "Login")">@L["AdminActivityIndex_SignInsAll"]</option>
+                        <option value=".Created" selected="@(fAction == ".Created")">@L["AdminActivityIndex_Created"]</option>
+                        <option value=".Updated" selected="@(fAction == ".Updated")">@L["AdminActivityIndex_Updated"]</option>
+                        <option value=".Deleted" selected="@(fAction == ".Deleted")">@L["AdminActivityIndex_Deleted"]</option>
+                        @foreach (var a in Model.KnownActions)
+                        {
+                            <option value="@a" selected="@(fAction == a)">@Label(a)</option>
+                        }</form-field>
+                <form-field type="select"
+                            name="entity"
+                            id="act-entity"
+                            label="@L["AdminActivityIndex_Entity"]"><option value="">@L["CoursesIndex_All"]</option>
+                        @foreach (var e in Model.KnownEntities)
+                        {
+                            <option value="@e" selected="@(fEntity == e)">@AuditDisplay.Entity(e, L)</option>
+                        }</form-field>
+                <form-field type="select"
+                            name="days"
+                            id="act-period"
+                            label="@L["AdminActivityIndex_Period"]"><option value="">@L["AdminActivityIndex_AnyTime"]</option>
+                        <option value="1" selected="@(fDays == 1)">@L["AdminActivityIndex_PeriodToday"]</option>
+                        <option value="7" selected="@(fDays == 7)">@L["AdminActivityIndex_PeriodWeek"]</option>
+                        <option value="30" selected="@(fDays == 30)">@L["AdminActivityIndex_PeriodMonth"]</option>
+                        <option value="90" selected="@(fDays == 90)">@L["AdminActivityIndex_PeriodQuarter"]</option></form-field>
+            </div>
+            <div class="row-actions row-actions--end">
+                <a href="/admin/activity" class="btn btn--quiet">@L["AdminActivityIndex_Reset"]</a>
+                <button type="submit" class="btn btn--primary">@L["AdminActivityIndex_ApplyFilters"]</button>
+            </div>
+        </div>
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(L["AdminActivityIndex_NoMatchingActivity"].Value, L["AdminActivityIndex_TryDifferentFilters"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table table--activity">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminActivityIndex_Time"] (@tzLabel)</th>
+                            <th scope="col">@L["AdminUsersIndex_User"]</th>
+                            <th scope="col">@L["AdminActivityIndex_Action"]</th>
+                            <th scope="col">@L["AdminActivityIndex_Target"]</th>
+                            <th scope="col">@L["AdminActivityIndex_Details"]</th>
+                            <th scope="col">IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model.Items)
+                        {
+                            <tr>
+                                <td class="cell-main"><bdi class="num" dir="ltr">@Local(i.OccurredAtUtc)</bdi></td>
+                                <td class="cell-user">
+                                    @{ var actorName = PersonName.Pick(i.ActorNameEn, i.ActorNameAr, isRtl); }
+                                    <a href="/admin/activity?user=@Uri.EscapeDataString(i.ActorEmail)" class="link-quiet">@(actorName ?? i.ActorEmail)</a>
+                                    @if (actorName is not null)
+                                    {
+                                        <p class="sub sub--email"><bdi dir="ltr">@i.ActorEmail</bdi></p>
+                                    }
+                                </td>
+                                <td><span class="@Tone(i.ActionName)" title="@i.ActionName">@Label(i.ActionName)</span></td>
+                                <td class="@(AuditDisplay.IsOwnAccount(i.EntityName, i.EntityId, i.ActorUserId) ? "cell-none" : null)">
+                                    @if (!AuditDisplay.IsOwnAccount(i.EntityName, i.EntityId, i.ActorUserId))
+                                    {
+                                        <span title="@i.EntityId">@AuditDisplay.Entity(i.EntityName, L)</span>
+                                    }
+                                </td>
+                                @{ var signIn = AuditDisplay.SignIn(i.Details); }
+                                @if (signIn is not null)
+                                {
+                                    <td title="@i.Details">@signIn</td>
+                                }
+                                else
+                                {
+                                    <td class="cell-clip"><bdi dir="auto" bidi>@i.Details</bdi></td>
+                                }
+                                <td><bdi class="num" dir="ltr">@i.IpAddress</bdi></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <nav class="pager" aria-label="@L["ComponentsPagination_Pagination"]">
+            <span class="muted">@(L["View_AdminActivityIndex_Total", Model.TotalCount].Value)</span>
+            <div class="pager__links">
+                @if (Model.Page > 1)
+                {
+                    <a href="@Query(Model.Page - 1)" rel="prev" class="btn btn--ghost btn--sm">@L["AdminActivityIndex_Previous"]</a>
+                }
+                <span class="num muted">@Model.Page / @Model.TotalPages</span>
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a href="@Query(Model.Page + 1)" rel="next" class="btn btn--ghost btn--sm">@L["AdminActivityIndex_Next"]</a>
+                }
+            </div>
+        </nav>
+    }
+</div>

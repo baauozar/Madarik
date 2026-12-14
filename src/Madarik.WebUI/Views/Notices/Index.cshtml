@@ -1,0 +1,54 @@
+@* The notice inbox: newest first, 20 a page, kept for 90 days. A notice opens its page and is marked read in one step. *@
+@model Madarik.Application.Features.Dashboards.DTOs.PagedResultDto<Madarik.Application.Features.Notices.NoticeDto>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Inbox_PageTitle"];
+    var days = CountedText.Of(L, "Count_Days").For(90);
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1>@L["Inbox_PageTitle"]</h1>
+            <p>@L["Inbox_PageLead"]</p>
+        </div>
+        @if (Model.Items.Any(n => !n.IsRead))
+        {
+            <div class="app-head__actions">
+                <form method="post" action="/account/notices/read-all">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <button type="submit" class="btn btn--ghost"><icon name="check" />@L["Inbox_MarkAllRead"]</button>
+                </form>
+            </div>
+        }
+    </header>
+
+    @if (Model.Items.Count == 0)
+    {
+        <section class="panel">
+            <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Inbox_EmptyTitle"].Value, L["Inbox_EmptyHint"].Value)' />
+        </section>
+    }
+    else
+    {
+        <section class="panel" aria-label="@L["Inbox_Title"]">
+            <form id="noticeOpenPage" method="post">@Html.AntiForgeryToken()</form>
+            <ul>
+                @foreach (var n in Model.Items)
+                {
+                    <li class="notice-row" data-unread="@(n.IsRead ? "false" : "true")">
+                        <span class="notice-row__dot" aria-hidden="true"></span>
+                        <button type="submit" form="noticeOpenPage" formaction="/account/notices/@n.Id/open" class="notice-row__link">
+                            @if (!n.IsRead) { <span class="sr-only">@L["Inbox_Unread"]: </span> }
+                            <span bidi>@CultureFormatter.Pick(n.TextEn, n.TextAr)</span>
+                        </button>
+                        <time datetime="@n.CreatedAtUtc.ToString("O")" class="num num--words">@CultureFormatter.FormatDate(n.CreatedAtUtc)</time>
+                    </li>
+                }
+            </ul>
+        </section>
+        <p class="muted">@string.Format(L["Inbox_RetentionNote"].Value, days)</p>
+        <partial name="Components/_Pagination" model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/account/notices", new Dictionary<string, string?>())' />
+    }
+</div>

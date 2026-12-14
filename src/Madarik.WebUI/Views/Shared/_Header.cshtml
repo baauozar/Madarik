@@ -1,0 +1,83 @@
+@* Studio Notebook header: logo, text nav, language + theme buttons (Lucide), auth actions.
+   Below 860px the nav moves into a drawer (shell.js: closes with the X, the scrim, or Escape). *@
+@using System.Globalization
+@{
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var noLatin = new ViewDataDictionary(ViewData) { ["noLatin"] = true };
+    // The public switches run the page turn (Scripts/page-turn/); dashboards and auth pages keep the circle reveal.
+    var pageTurn = new ViewDataDictionary(ViewData) { ["PageTurn"] = true };
+
+    var navItems = new[]
+    {
+        new { Controller = "Courses", Action = "Index", Label = L["Nav_Courses"].Value },
+        new { Controller = "Instructors", Action = "Index", Label = L["Nav_Instructor"].Value },
+        new { Controller = "Blog", Action = "Index", Label = L["Nav_Journal"].Value },
+        new { Controller = "Home", Action = "About", Label = L["Nav_About"].Value },
+        new { Controller = "Contact", Action = "Index", Label = L["Nav_Contact"].Value }
+    };
+
+    bool IsActive(string controller, string action) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+        (controller != "Home" || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase));
+}
+<header class="site-head@(User.Identity?.IsAuthenticated == true ? " site-head--in" : "")">
+    <div class="wrap site-head__row">
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="logo">
+            <partial name="Components/_Logo" />
+        </a>
+
+        <nav class="site-nav" aria-label="@L["Nav_MainAria"]">
+            @foreach (var item in navItems)
+            {
+                <a asp-area="" asp-controller="@item.Controller" asp-action="@item.Action"
+                   aria-current="@(IsActive(item.Controller, item.Action) ? "page" : null)">@item.Label</a>
+            }
+        </nav>
+
+        <div class="site-head__tools">
+            <partial name="Components/_LangThemeTools" model="false" view-data="pageTurn" />
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @* Empty until public-bell.js fills it after load: nothing per-person is rendered into the page itself. *@
+                <div class="site-head__bell" data-bell-slot></div>
+            }
+            <div class="site-head__auth">
+                <partial name="_AuthNavigationPartial" />
+            </div>
+            <button type="button"
+                    class="icon-btn nav-toggle"
+                    data-drawer-open="siteDrawer"
+                    aria-controls="siteDrawer"
+                    aria-expanded="false"
+                    aria-label="@L["Shell_OpenMenu"]">
+                <icon name="menu" />
+            </button>
+        </div>
+    </div>
+</header>
+
+@* Outside <header>: its backdrop-filter would make this fixed panel position against the header instead of the viewport. *@
+<div class="drawer drawer--site" id="siteDrawer" data-drawer data-lenis-prevent role="dialog" aria-modal="true" aria-label="@L["Header_MobileMenu"]">
+    <div class="drawer__head">
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="logo">
+            <partial name="Components/_Logo" view-data="noLatin" />
+        </a>
+        <button type="button" class="icon-btn" data-drawer-close aria-label="@L["Shell_CloseMenu"]">
+            <icon name="x" />
+        </button>
+    </div>
+    <nav class="drawer__nav" aria-label="@L["Header_MobileMenu"]">
+        <a asp-area="" asp-controller="Home" asp-action="Index" aria-current="@(IsActive("Home", "Index") ? "page" : null)">@L["Nav_Home"]</a>
+        @foreach (var item in navItems)
+        {
+            <a asp-area="" asp-controller="@item.Controller" asp-action="@item.Action"
+               aria-current="@(IsActive(item.Controller, item.Action) ? "page" : null)">@item.Label</a>
+        }
+    </nav>
+    <div class="drawer__foot">
+        <partial name="_AuthNavigationPartial" />
+    </div>
+</div>
+<div class="scrim" data-scrim></div>

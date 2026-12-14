@@ -1,0 +1,65 @@
+@model Madarik.WebUI.Models.Instructors.InstructorProfileViewModel
+@using System.Globalization
+@using Madarik.WebUI.Models.Components
+@{
+    var instructor = Model.Instructor;
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    var name = isRtl ? instructor.FullNameAr : instructor.FullNameEn;
+    var title = isRtl ? instructor.TitleAr : instructor.TitleEn;
+    var bio = isRtl ? instructor.BioFullAr : instructor.BioFullEn;
+    ViewData["Title"] = name;
+    ViewData["Description"] = isRtl ? instructor.BioSummaryAr : instructor.BioSummaryEn;
+    var seoPaths = SeoLinks.ForPath($"/instructors/{instructor.Id}");
+    ViewData["SeoPaths"] = seoPaths;
+    var siteUrl = SeoLinks.BaseUrl(SiteOptions.Value.PublicBaseUrl);
+    ViewData["OgImage"] = StructuredData.ShareImage(siteUrl, instructor.PhotoUrl);
+    ViewData["JsonLd"] = StructuredData.Person(siteUrl, SeoLinks.Build(siteUrl, seoPaths, isRtl).Canonical, name, title, instructor.PhotoUrl, L["Site_Name"].Value);
+}
+<div class="wrap">
+    <div class="pt-6">
+        <partial name="Components/_Breadcrumb" model='new List<BreadcrumbItem> {
+             new(L["Nav_Home"].Value, "/"),
+             new(L["Nav_Instructor"].Value, "/instructors"),
+             new(name, null)
+             }' />
+    </div>
+    <section class="profile">
+        <avatar class="profile__photo" data-vt="avatar-@instructor.Id" src="@instructor.PhotoUrl" name="@name" letters="2" alt="@name" width="320" height="320" fetchpriority="high" />
+        <div class="profile__body">
+            <div>
+                <h1 data-vt="name-@instructor.Id">@BidiText.Isolate(name)</h1>
+                <p class="muted mt-2 text-lg">@BidiText.Isolate(title)</p>
+            </div>
+            <dl class="spec">
+                <div><dt>@L["InstructorsDetails_PublishedCourses"]</dt><dd class="num">@instructor.AvailableCoursesCount</dd></div>
+                <div>
+                    <dt>@L["InstructorsDetails_AverageRating"]</dt>
+                    <dd>
+                        @if (instructor.AverageRating > 0)
+                        {
+                            <span class="rating num num--words"><icon name="star" class="ic--sm ic--fill" />@CultureFormatter.FormatRating(instructor.AverageRating)</span>
+                        }
+                        else
+                        {
+                            <span class="muted">@L["InstructorsDetails_NoRatingsYet"]</span>
+                        }
+                    </dd>
+                </div>
+            </dl>
+            <div class="prose">@RichText.ToHtml(bio)</div>
+            <p><a href="/courses" class="btn btn--primary">@L["InstructorsDetails_BrowseCourses"]<icon name="arrow-right" class="ic--dir" /></a></p>
+        </div>
+    </section>
+    @if (Model.Courses.Count > 0)
+    {
+        <section class="section" aria-labelledby="taught-h">
+            <div class="section-head"><h2 id="taught-h">@L["InstructorsDetails_PublishedCourses"]</h2></div>
+            <ul class="courses">
+                @foreach (var course in Model.Courses)
+                {
+                    <li><partial name="Components/_CourseCard" model="course" /></li>
+                }
+            </ul>
+        </section>
+    }
+</div>

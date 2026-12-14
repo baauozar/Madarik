@@ -1,0 +1,1074 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Public pages and account pages (step 3), ported from the approved demo.
+   Tokens only, logical properties only, nothing under 14px. One signature motion per section.
+   ═══════════════════════════════════════════════════════════════════ */
+
+@layer components {
+    :root[lang="en"] .eyebrow {
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    /* One gap between sections: the bottom padding of one (top paddings stacked into bands of 200px and more). */
+    .section {
+        padding-block: clamp(3rem, 6vw, 5rem);
+    }
+    .section + .section,
+    .section + .closing {
+        padding-top: 0;
+    }
+    .section--tight {
+        padding-bottom: var(--s-16);
+    }
+    .section-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--s-6);
+        margin-bottom: var(--s-8);
+        flex-wrap: wrap;
+    }
+    .section-head h2 {
+        font-size: var(--fs-h2);
+        margin-top: var(--s-2);
+    }
+    .section-head__note {
+        margin-top: var(--s-2);
+        max-width: 60ch;
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+    }
+    /* The underline is drawn, not switched: a 1px line grows from the inline-start edge and retracts toward the inline-end. */
+    .link-arrow {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        text-decoration: none;
+        padding-block: var(--s-2);
+        /* A target is never under 24px (WCAG 2.5.8), also where a panel trims the padding. */
+        min-block-size: 1.5rem;
+    }
+    .link-arrow::after {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: calc(var(--s-2) - 3px);
+        height: 1px;
+        background: currentColor;
+        transform: scaleX(0);
+        transform-origin: 100% 50%;
+        transition: transform var(--dur-2) var(--ease-out);
+    }
+    :root[dir="rtl"] .link-arrow::after {
+        transform-origin: 0 50%;
+    }
+    .link-arrow:hover::after {
+        transform: scaleX(1);
+        transform-origin: 0 50%;
+    }
+    :root[dir="rtl"] .link-arrow:hover::after {
+        transform-origin: 100% 50%;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .link-arrow::after {
+            transition: none;
+        }
+    }
+
+    /* ---------- Page heads (listings, articles, static pages) ---------- */
+    .page-head {
+        padding-block: clamp(2.5rem, 6vw, 4.5rem) var(--s-8);
+    }
+    .page-head h1 {
+        font-size: var(--fs-h1);
+        max-width: 22ch;
+        margin-top: var(--s-3);
+    }
+    .page-head__lead {
+        color: var(--ink-muted);
+        font-size: var(--fs-lg);
+        max-width: 42rem;
+        margin-top: var(--s-4);
+    }
+    .page-head__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--s-6);
+    }
+    .page-head__count {
+        font-size: var(--fs-h2);
+        font-weight: var(--w-head);
+        line-height: 1;
+    }
+
+    /* A Latin name inside Arabic text (BidiText): one unit, never split over two lines. */
+    bdi.latin {
+        white-space: nowrap;
+    }
+    bdi.latin--long {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* ---------- Paper: the notebook motif (faint rules + the sand margin line at inline-start) ---------- */
+    /* The rules sit behind the content (isolation + z-index -1); --margin is the width of the margin column. */
+    .paper {
+        --margin: 4.5rem;
+        position: relative;
+        isolation: isolate;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        overflow: hidden;
+    }
+    .paper::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule-gap) - 1px), var(--rule) calc(var(--rule-gap) - 1px) var(--rule-gap));
+    }
+    .paper::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: var(--margin);
+        width: 1px;
+        background: var(--accent);
+        opacity: 0.45;
+        pointer-events: none;
+    }
+
+    /* B3: the margin line is ruled in. The start state is added by motion/ink.js (desktop) and removed when it plays. */
+    .paper.is-inking::after {
+        transform: scaleY(0);
+        transform-origin: 50% 0;
+    }
+    .paper.is-inking.is-inked::after {
+        transform: none;
+        transition: transform 600ms var(--ease-out);
+    }
+    @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+            .ledger::after,
+            .closing__sheet::after {
+                transform-origin: 50% 0;
+                animation: margin-in linear both;
+                animation-timeline: view();
+                animation-range: entry 10% entry 60%;
+            }
+        }
+    }
+    @keyframes margin-in {
+        from {
+            transform: scaleY(0);
+        }
+    }
+
+    /* ---------- The desk hero: a photo of a desk, the notebook on it ---------- */
+    /* Static frame 0 (no script, phones, tablets, reduced motion): photo, title, tagline, actions; the Courses section follows in
+       normal flow. The live story (desk.js adds .is-live on a desktop pointer) pins the stage and plays the notebook on scroll.
+       The photo's own space (.world) is physical, never mirrored: Arabic and English share one photo whose spine is on the right. */
+    .desk-story {
+        --desk-head: 4.0625rem; /* the sticky site header: its 4rem row and 1px line */
+        --stage: calc(100svh - var(--desk-head));
+        position: relative;
+        /* clip, never hidden: hidden would make this the scroll container and break the sticky stage */
+        overflow-x: clip;
+    }
+    .desk-stage {
+        position: relative;
+        isolation: isolate;
+        overflow: clip;
+        container-type: size;
+        block-size: min(var(--stage), 46rem);
+        min-block-size: 30rem;
+        background: var(--bg);
+    }
+    @media (min-width: 900px) {
+        .desk-stage {
+            block-size: max(var(--stage), 30rem);
+        }
+    }
+    .desk {
+        position: absolute;
+        inset: 0;
+        overflow: clip;
+    }
+    /* Frame 0's title block and the notebook share the stage's top: these numbers (on both children of the stage, the container)
+       give the title block's height and the room it needs. --ww: the photo's width; the notebook's top is 18.77% of the photo's
+       height, so 50cqh - 0.1757 x --ww when the photo is centred, and at most 0.10558 x --ww (the photo's top edge at the stage's top).
+       --intro-pad: the title block's top padding, smaller when even the lowest photo would leave the tagline on the notebook. */
+    .desk,
+    .intro {
+        --ww: max(100cqw, 177.78cqh);
+        --title-fs: var(--fs-h1);
+        --title-lh: 1.2;
+        --tag-fs: var(--fs-lg);
+        --tag-lh: 1.8;
+        --intro-text: calc(var(--title-fs) * var(--title-lh) + var(--s-2) + var(--tag-fs) * var(--tag-lh));
+        --intro-gap: var(--s-4);
+        --intro-pad: max(0.5rem, min(clamp(1rem, 4cqh, 3rem), var(--ww) * 0.10558 - var(--intro-text) - var(--intro-gap)));
+    }
+    /* A short stage (a laptop at 680px): a smaller title, so the photo needs to drop less. */
+    @container (max-height: 40rem) {
+        .desk,
+        .intro {
+            --title-fs: 2.25rem;
+            --title-lh: 1.1;
+            --tag-fs: var(--fs-body);
+        }
+    }
+    /* 16:9 and at least as wide and as tall as the stage; centred with calc (no transform: desk.js owns the transform).
+       --shift: on a short wide stage (a laptop) the centred notebook's top rises into the tagline; the photo moves down until that
+       top is --intro-gap under the tagline, never so far that its own top edge shows (0.28125 x the width - 50cqh). desk.js
+       measures the shift it got and takes it back while the camera zooms in, so the zoom still ends centred. */
+    .world {
+        --shift: clamp(0px, calc(var(--intro-pad) + var(--intro-text) + var(--intro-gap) - (50cqh - var(--ww) * 0.1757)), calc(var(--ww) * 0.28125 - 50cqh));
+        position: absolute;
+        direction: ltr;
+        inline-size: var(--ww);
+        block-size: calc(var(--ww) * 0.5625);
+        left: calc(50% - var(--ww) / 2);
+        top: calc(50% - var(--ww) * 0.28125 + var(--shift));
+        transform-origin: 49.54% 50%; /* the notebook's centre in the photo */
+    }
+    .world__img {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        display: block;
+    }
+    /* A portrait phone's <source> (Index.cshtml, the same query) is the photo's columns 24.5% to 74.5%: drawn at the world's
+       full height it is half the world's width, and 49% puts its left edge at 24.5% (0.245 / (1 - 0.5)), the same pixels in
+       the same place as the full photo. */
+    @media (max-width: 640px) and (max-aspect-ratio: 2/3) {
+        .world__img--system {
+            object-fit: contain;
+            object-position: 49% 50%;
+        }
+    }
+    /* --system shows the system theme's photo (its <source media> picks it, with or without script); --light / --dark show only
+       when a saved choice (data-theme from boot.js or the toggle) differs from the system, so they are fetched only then
+       (a background of a display:none element is never requested, with or without script; the same URL as the <img>). */
+    .world__img--light,
+    .world__img--dark {
+        display: none;
+        background: url(/img/hero/desk-light.webp) 0 0 / 100% 100% no-repeat;
+    }
+    .world__img--dark {
+        background-image: url(/img/hero/desk-dark.webp);
+    }
+    @media (prefers-color-scheme: dark) {
+        :root[data-theme="light"] .world__img--system {
+            display: none;
+        }
+        :root[data-theme="light"] .world__img--light {
+            display: block;
+        }
+    }
+    @media not (prefers-color-scheme: dark) {
+        :root[data-theme="dark"] .world__img--system {
+            display: none;
+        }
+        :root[data-theme="dark"] .world__img--dark {
+            display: block;
+        }
+    }
+
+    /* The title sits in the photo's empty space above the notebook (its top is at 18.77% of the photo); the actions in the strip below. */
+    .intro {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: var(--intro-pad) var(--gutter) var(--s-4);
+        pointer-events: none;
+    }
+    .intro > * {
+        pointer-events: auto;
+    }
+    /* Sizes from the numbers above, so the room the photo leaves (.world --shift) is the room the text takes. */
+    .intro__title {
+        font-size: var(--title-fs);
+        line-height: var(--title-lh);
+    }
+    .intro__tagline {
+        margin-top: var(--s-2);
+        /* --ink, not the muted tone: the line stands on a photo, and the muted sand reads 4.2:1 on the dark one. */
+        color: var(--ink);
+        font-size: var(--tag-fs);
+        line-height: var(--tag-lh);
+    }
+    .intro__ctas {
+        margin-top: auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--s-3);
+    }
+    /* The second action has a ground of its own: it stands on the photo, not on the page. */
+    .intro__ctas .btn--ghost {
+        background: var(--surface);
+    }
+    .intro__ctas .btn--ghost:hover {
+        background: var(--surface-2);
+    }
+    @media (max-width: 560px) {
+        .intro__ctas {
+            width: 100%;
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--s-2);
+        }
+    }
+
+    /* The notebook, the ink, the leaves and the paper fill exist only in the live story, so their images are never requested elsewhere. */
+    .book,
+    .desk-paper {
+        display: none;
+    }
+    .is-live .book,
+    .is-live .desk-paper {
+        display: block;
+    }
+    .book {
+        position: absolute;
+        left: 38.2%;
+        top: 18.77%;
+        width: 22.67%;
+        height: 62.53%;
+        /* 12 book widths (the book is 22.67% of the photo's width): the same depth at every size. A fixed 1800px drew the standing
+           cover's free edge 21% taller on a laptop, past the stage's top and bottom. */
+        perspective: calc(var(--ww) * 2.72);
+        container-type: inline-size; /* --t below is a share of the book's width */
+        /* The cover's board thickness: the back face sits this far behind the front, the edge strip spans it. */
+        --t: 2cqw;
+    }
+    .pg,
+    .book__face {
+        position: absolute;
+        inset: 0;
+    }
+    .pg {
+        opacity: 0;
+        border-radius: 2px 0 0 2px;
+        /* The page images carry a hard dark line at the spine (the last 5 of 560 columns here, the first 8 on the right page):
+           pushed just outside the box, so the soft .gutter below is the only shade at the spine. */
+        background: var(--surface) url(/img/hero/page-l-light.webp) left center / calc(100% * 560 / 555) 100% no-repeat;
+    }
+    .book__cover {
+        position: absolute;
+        inset: 0;
+        transform-origin: 100% 50%; /* the spine */
+        transform-style: preserve-3d;
+    }
+    .book__face {
+        backface-visibility: hidden;
+        overflow: hidden;
+    }
+    /* The cover's face is the same photo, cropped to the cover's rectangle, so it swaps seamlessly with the still image. */
+    .book__face::before {
+        content: "";
+        position: absolute;
+        width: 441.1%;
+        aspect-ratio: 2000 / 1125;
+        left: -168.5%;
+        top: -30.02%;
+        background: url(/img/hero/desk-light.webp) 0 0 / 100% 100%;
+    }
+    /* The front face reaches 1px past the free edge, over the page, and that edge is cover cloth: without it the face's
+       antialiased edge let the lit page show through as a light hairline while the cover lifted. The photo keeps its exact
+       place (the crop below is computed from the cover's own width, 100% - 1px). */
+    .book__face:not(.book__face--back) {
+        left: -1px;
+    }
+    .book__face:not(.book__face--back)::before {
+        width: calc((100% - 1px) * 4.411);
+        left: calc((100% - 1px) * -1.685 + 1px);
+    }
+    .book__face:not(.book__face--back)::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        inline-size: 2px;
+        background: var(--graphite-800);
+    }
+    /* The cover's inside: the page on the cover's graphite board, which shows round its three outer edges as the photo's board
+       shows round the left page (the spine side is flush), so the open right page lies on the book, not pasted on the desk. */
+    .book__face--back {
+        transform: translateZ(calc(var(--t) * -1)) rotateY(180deg);
+        /* The outer corners rounded like the photo's board round the left page (about 6px on screen when the spread is open). */
+        border-radius: 0 1.5cqw 1.5cqw 0;
+        /* The board's cloth, lit at its outer edge like the photo's board; a small contact shadow on the desk (seen only once
+           the cover lies open: while it turns the face is edge-on or hidden). */
+        background: linear-gradient(to right, var(--graphite-900) 90%, var(--graphite-800));
+        box-shadow: 2px 3px 6px -1px color-mix(in srgb, var(--graphite-900) 40%, transparent);
+    }
+    /* The page on it: the board shows mostly at the outer edge and the bottom, as the photo's board does round the left page. */
+    .book__face--back::before {
+        content: "";
+        inline-size: auto;
+        aspect-ratio: auto;
+        inset: 0.5% 2.6% 1.4% 0;
+        border-radius: 0 2px 2px 0;
+        background: var(--surface) url(/img/hero/page-r-light.webp) right center / calc(100% * 560 / 552) 100% no-repeat;
+        /* The paper block's edge on the board along the outer and bottom edges: three leaves under the page (about 3.5px on
+           screen when open), sand paper between graphite lines, each step one leaf. Static. */
+        box-shadow:
+            0.3cqw 0.3cqw 0 color-mix(in srgb, var(--graphite-800) 45%, var(--sand-200)),
+            0.6cqw 0.6cqw 0 var(--sand-200),
+            0.9cqw 0.9cqw 0 color-mix(in srgb, var(--graphite-800) 55%, var(--sand-200));
+    }
+    :root[data-theme-effective="dark"] .pg {
+        background-image: url(/img/hero/page-l-dark.webp);
+    }
+    :root[data-theme-effective="dark"] .book__face--back::before {
+        background-image: url(/img/hero/page-r-dark.webp);
+    }
+    /* The gutter: both pages darken softly towards the spine (graphite at 0.28 falling to 0 over 6% of the page), as an open
+       book's pages curve into it. Static; the page images' own hard spine line is cropped away above. */
+    .gutter {
+        position: absolute;
+        inset-block: 0;
+        inline-size: 6%;
+        pointer-events: none;
+        opacity: 0.28;
+    }
+    .gutter--page {
+        right: 0;
+        background: linear-gradient(to left, var(--graphite-900), transparent);
+    }
+    .gutter--back {
+        left: 0;
+        background: linear-gradient(to right, var(--graphite-900), transparent);
+    }
+    /* The front face only: the back face's ::before is its page (above). */
+    :root[data-theme-effective="dark"] .book__face:not(.book__face--back)::before {
+        background-image: url(/img/hero/desk-dark.webp);
+    }
+    :root[data-theme-effective="dark"] .pg,
+    :root[data-theme-effective="dark"] .book__face--back {
+        filter: brightness(0.8);
+    }
+    /* Thickness: the cover's free edge, a graphite strip standing square to the board. Edge-on (invisible) when the cover is
+       closed or flat, seen only while it swings. */
+    .book__edge {
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        inline-size: var(--t);
+        transform-origin: 0 50%;
+        transform: rotateY(90deg);
+        /* The cloth turned over the board's edge: lighter in its middle, where the light from the window catches it. */
+        background: linear-gradient(to right, var(--graphite-900), var(--graphite-800) 45%, var(--graphite-900));
+    }
+    /* Shades: neutral graphite, opacity only (desk.js sets them from the cover's angle). Page: under the cover while it is closed;
+       back: dark while the cover is edge-on; cast: the cover's shadow on the pages, lying away from the photo's light (top left). */
+    .shade,
+    .cast {
+        position: absolute;
+        pointer-events: none;
+    }
+    .shade {
+        inset: 0;
+        background: var(--graphite-900);
+        opacity: 0;
+    }
+    .shade--page {
+        border-radius: 2px 0 0 2px;
+        opacity: 0.35;
+    }
+    .shade--back {
+        border-radius: 0 2px 2px 0;
+    }
+    .cast {
+        inset: 2% 0 -2% 2%;
+        transform-origin: 100% 50%;
+        /* Always mirrored onto the desk (a negative scaleX about the spine, desk-logic.js): solid near the spine, then fading to
+           its far edge, so the strip beyond the cover reads as the cover's own shadow, darker and cleaner than the photo's. */
+        background: linear-gradient(to left, var(--graphite-900), var(--graphite-900) 60%, transparent);
+        /* Soft at its top and bottom too, so it never reads as a grey card. Static. */
+        mask-image: linear-gradient(transparent, #000 4%, #000 96%, transparent);
+        opacity: 0;
+    }
+    .ink-svg {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+    }
+    /* Ink on paper: graphite in both themes (the page image is paper in both). */
+    .desk-ink {
+        color: var(--graphite-900);
+    }
+    .doodle {
+        fill: none;
+        stroke: var(--graphite-800);
+        stroke-width: 2.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.75;
+    }
+    .doodle--sand {
+        stroke: var(--sand-500);
+    }
+    /* At the end of the story the photo gives way to the site's own background. */
+    .desk-paper {
+        position: absolute;
+        inset: 0;
+        background: var(--bg);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* Before desk.js runs on a desktop, the document is already as tall as the live story will be (boot.js sets html.desk-tall),
+       so a restored scroll position lands where it was instead of being clamped and jumping. Height only; no layout moves. */
+    /* The same query as the live tier (site.js), so the extra height never outlives the story (reduced motion turned on). */
+    @media (min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        :root.desk-tall .desk-story:not(.is-live) {
+            min-block-size: calc(var(--stage) + 380svh);
+        }
+        /* The desktop story has no entrance (the demo's frame 0 is still): the timeline alone moves the title. */
+        :root.desk-tall .intro .enter {
+            animation: none;
+        }
+    }
+    /* The faded title and its actions ignore the pointer (they stay focusable: a keyboard focus scrolls back to them). */
+    .desk-story.is-past-intro .intro > * {
+        pointer-events: none;
+    }
+
+    /* Live: the stage and the Courses section share one grid cell, both stuck below the header. desk.js writes --desk-h from the
+       stage height and the timeline's length. The real cards wait at opacity 0 and ignore the pointer until they have landed
+       (opacity and pointer-events, not visibility, so they stay in the tab order; a focus inside jumps to the end of the pin). */
+    .desk-story.is-live {
+        display: grid;
+        block-size: var(--desk-h, calc(var(--stage) + 380svh));
+    }
+    .is-live > .desk-stage,
+    .is-live > #courses {
+        grid-area: 1 / 1;
+        position: sticky;
+        top: var(--desk-head);
+        align-self: start;
+    }
+    .is-live > .desk-stage {
+        block-size: var(--stage);
+    }
+    .is-live > #courses {
+        z-index: 2;
+        block-size: var(--stage);
+        padding-block: clamp(2rem, 8svh, 5rem) 0;
+        pointer-events: none;
+    }
+    /* The heading waits too: desk.js raises its lines from under their masks, then fades in its lead and its link. */
+    .is-live #courses .section-head h2,
+    .is-live #courses .section-head__note,
+    .is-live #courses .section-head .link-arrow {
+        opacity: 0;
+    }
+    .is-live #courses .course-card {
+        opacity: 0;
+    }
+    .is-live #courses .courses > li {
+        position: relative;
+        isolation: isolate;
+        pointer-events: none;
+    }
+    .is-landed > #courses,
+    .is-landed #courses .courses > li {
+        pointer-events: auto;
+    }
+    /* A paper leaf per course: it flies to the card's place and the real card appears on it (desk.js appends one beside each card). */
+    .leaf {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md); /* the card's own radius: the card fades in exactly over its leaf, no corners peek out */
+        background-color: var(--surface);
+        background-image:
+            linear-gradient(to left, transparent 29px, var(--sand-500) 29px 30px, transparent 0),
+            repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px);
+        background-position: 0 0, 0 44px;
+        pointer-events: none;
+        opacity: 0; /* desk.js fades it in as it flies */
+    }
+    /* The leaf's shadow while it rises off the notebook and flies (desk.js fades it in and out; the shadow itself never moves).
+       Physical offset, down and right, away from the photo's window light in both languages. Graphite, no new colour. */
+    .leaf__shadow {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow:
+            0.25rem 0.5rem 0.75rem -0.25rem color-mix(in srgb, var(--graphite-900) 40%, transparent),
+            0.75rem 1.5rem 2.5rem -0.5rem color-mix(in srgb, var(--graphite-900) 35%, transparent);
+        opacity: 0;
+    }
+    /* Dark: a sand edge on the same layer, so a leaf keeps its outline against the dark desk and loses it with its shadow. */
+    :root[data-theme-effective="dark"] .leaf__shadow {
+        box-shadow:
+            inset 0 0 0 1px color-mix(in srgb, var(--sand-500) 40%, transparent),
+            0.25rem 0.5rem 0.75rem -0.25rem color-mix(in srgb, var(--graphite-900) 40%, transparent),
+            0.75rem 1.5rem 2.5rem -0.5rem color-mix(in srgb, var(--graphite-900) 35%, transparent);
+    }
+    :root[dir="ltr"] .leaf {
+        background-image:
+            linear-gradient(to right, transparent 29px, var(--sand-500) 29px 30px, transparent 0),
+            repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px);
+    }
+
+    /* ---------- Inside a lesson: the steps beside the lesson sheet (the notebook opens onto this) ---------- */
+    .inside {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+        gap: clamp(2rem, 5vw, 4.5rem);
+        align-items: center;
+        padding-block: clamp(2rem, 4vw, 4rem) clamp(1rem, 3vw, 2rem);
+    }
+    .inside h2 {
+        font-size: var(--fs-h2);
+        max-width: 18ch;
+    }
+    .inside__steps {
+        display: grid;
+        gap: var(--s-4);
+        margin-top: var(--s-6);
+        counter-reset: step;
+        list-style: none;
+        padding: 0;
+    }
+    .inside__steps li {
+        counter-increment: step;
+        display: grid;
+        grid-template-columns: 2.5rem minmax(0, 1fr);
+        align-items: baseline;
+        padding-inline-start: var(--s-3);
+        border-inline-start: 1px solid var(--line);
+        max-inline-size: 30rem;
+        transition: color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+    }
+    .inside__steps li::before {
+        content: "0" counter(step);
+        font-family: var(--font-mono);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    @media (max-width: 899px) {
+        .inside {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    /* Heading lines (SplitText): the mask must not cut Arabic marks above or below the line. */
+    .split-line-mask {
+        padding-block: 0.15em;
+        margin-block: -0.15em;
+    }
+
+    /* Entrance (hero only): CSS, transform + opacity, once */
+    @media (prefers-reduced-motion: no-preference) {
+        .enter {
+            animation: enter var(--dur-3) var(--ease-out) both;
+            animation-delay: calc(var(--i, 0) * 70ms);
+        }
+        .enter--1 {
+            --i: 1;
+        }
+        .enter--2 {
+            --i: 2;
+        }
+        .enter--3 {
+            --i: 3;
+        }
+        .enter--4 {
+            --i: 4;
+        }
+    }
+    @keyframes enter {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+    }
+
+    /* ---------- Signature: one lesson sheet. Timestamps sit in the margin, like notes in a notebook. ---------- */
+    .sheet {
+        margin: 0;
+        display: grid;
+        gap: var(--s-5);
+        padding-block: var(--s-6) var(--s-5);
+        padding-inline: calc(var(--margin) + var(--s-5)) var(--s-6);
+        box-shadow: var(--shadow-card);
+    }
+    .sheet__course {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .sheet__lesson {
+        margin-top: var(--s-1);
+        font-size: var(--fs-lg);
+        font-weight: var(--w-head);
+        line-height: var(--lh-head);
+        text-wrap: balance;
+    }
+    .sheet__meta {
+        display: flex;
+        gap: var(--s-3);
+        margin-top: var(--s-2);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    /* The lesson slide is always graphite with sand text (a video frame, in both themes); text contrast 5.2:1 and up. */
+    .sheet__video {
+        border-radius: var(--r-sm);
+        background: var(--graphite-900);
+        color: var(--sand-400);
+        border: 1px solid var(--line);
+        overflow: hidden;
+    }
+    .sheet__code {
+        margin: 0;
+        padding: var(--s-5) var(--s-5) var(--s-4);
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        line-height: 1.75;
+        white-space: pre;
+        overflow: hidden;
+        text-align: start;
+    }
+    .sheet__k {
+        color: var(--sand-100);
+    }
+    .sheet__player {
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        padding: var(--s-3) var(--s-5);
+        border-top: 1px solid rgb(223 208 184 / 0.12);
+        color: var(--sand-100);
+        font-size: var(--fs-xs);
+        direction: ltr;
+    }
+    .sheet__bar {
+        flex: 1;
+        background: rgb(223 208 184 / 0.16);
+    }
+    .sheet__bar > i {
+        background: var(--sand-200);
+    }
+    .sheet__notes {
+        display: grid;
+        gap: var(--s-4);
+    }
+    .sheet__note {
+        position: relative;
+        font-size: var(--fs-sm);
+    }
+    .sheet__note > .stamp,
+    .sheet__note > .ic {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: calc(100% + var(--s-5) + var(--s-2));
+    }
+    .sheet__note > .ic {
+        inset-block-start: 4px;
+        color: var(--ink-muted);
+    }
+    /* .stamp is direction: ltr, which would also flip its inline-end inset to the far side: isolate it instead. */
+    .sheet__note > .stamp {
+        direction: inherit;
+        unicode-bidi: isolate;
+    }
+    .sheet__note--done p {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2) var(--s-3);
+    }
+    /* The one authored moment: the notes are written in one by one and the lesson plays on. CSS, so nothing flickers
+       while the motion script loads, and phones get it too; nothing moves under reduced motion. */
+    .sheet__bar > i {
+        transition: none;
+    }
+    @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) {
+            .sheet__note {
+                animation: enter linear both;
+                animation-timeline: view();
+                animation-range: entry calc(20% + var(--n, 0) * 14%) entry calc(60% + var(--n, 0) * 14%);
+            }
+            .sheet__note:nth-child(2) {
+                --n: 1;
+            }
+            .sheet__note:nth-child(3) {
+                --n: 2;
+            }
+            .sheet__bar > i {
+                animation: sheet-play linear both;
+                animation-timeline: view();
+                animation-range: entry 20% entry 80%;
+            }
+        }
+    }
+    @keyframes sheet-play {
+        from {
+            transform: scaleX(0.06);
+        }
+    }
+    .sheet__cap {
+        padding-top: var(--s-4);
+        border-top: 1px solid var(--line);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    @media (max-width: 560px) {
+        .sheet {
+            --margin: 0px;
+            padding-inline: var(--s-5);
+        }
+        .sheet::after {
+            display: none;
+        }
+        .sheet__code {
+            display: none;
+        }
+        .sheet__note {
+            display: grid;
+            gap: var(--s-1);
+            padding-inline-start: var(--s-4);
+            border-inline-start: 1px solid var(--accent);
+        }
+        .sheet__note > .stamp,
+        .sheet__note > .ic {
+            position: static;
+            justify-self: start;
+        }
+    }
+
+    /* ---------- The three rules: one ruled sheet, the rule number in the margin ---------- */
+    .ledger {
+        --margin: clamp(3.5rem, 8vw, 6rem);
+    }
+    /* Written on the rules: every line box is one rule high and every row starts on a rule, so the text sits on the lines. */
+    .ledger__row {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+        gap: 0 var(--s-8);
+        align-items: start;
+        padding-block: var(--rule-gap);
+        padding-inline: calc(var(--margin) + var(--s-6)) var(--s-8);
+        line-height: var(--rule-gap);
+    }
+    .ledger__row + .ledger__row {
+        padding-top: 0;
+    }
+    .ledger__n {
+        position: absolute;
+        inset-inline-start: 0;
+        inset-block-start: var(--rule-gap);
+        width: var(--margin);
+        text-align: center;
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        unicode-bidi: isolate;
+    }
+    .ledger__row + .ledger__row .ledger__n {
+        inset-block-start: 0;
+    }
+    .ledger h3 {
+        font-size: var(--fs-h3);
+        line-height: inherit;
+    }
+    .ledger p {
+        color: var(--ink-muted);
+    }
+    /* Each line box is one rule high with the text in its middle, which left every rule in the gap between two lines of a
+       description. The rules are lifted so that each one runs just under its line's baseline: the text is written on it. */
+    .ledger::before,
+    .closing__sheet::before {
+        inset-block-start: -0.45rem;
+    }
+    @media (max-width: 760px) {
+        .ledger {
+            --margin: 3rem;
+        }
+        .ledger__row {
+            grid-template-columns: minmax(0, 1fr);
+            padding-inline: calc(var(--margin) + var(--s-4)) var(--s-5);
+        }
+    }
+
+    /* ---------- Closing invitation, on the same paper ---------- */
+    .closing {
+        padding-bottom: clamp(3rem, 7vw, 5.5rem);
+    }
+    .closing__sheet {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--s-8);
+        justify-items: start;
+        align-items: center;
+        padding-block: var(--rule-gap);
+        padding-inline: calc(var(--margin) + var(--s-6)) var(--s-8);
+        line-height: var(--rule-gap);
+    }
+    .closing__sheet h2 {
+        font-size: var(--fs-h2);
+        /* One rule per line, like the text under it, so the heading is written on a rule instead of across one. */
+        line-height: var(--rule-gap);
+        margin-block-end: var(--rule-gap);
+        /* The larger face draws its baseline a little under the rule: lifted so the rule runs along the letters' feet. */
+        position: relative;
+        inset-block-start: -0.16rem;
+    }
+    .closing__sheet h2,
+    .closing__sheet p {
+        grid-column: 1;
+    }
+    .closing__sheet p {
+        color: var(--ink-muted);
+        max-width: 52ch;
+    }
+    /* The action stands at the sheet's inline-end, level with the two lines of text. */
+    .closing__sheet .btn {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        justify-self: end;
+    }
+    @media (max-width: 760px) {
+        .closing__sheet {
+            --margin: 3rem;
+            grid-template-columns: minmax(0, 1fr);
+            padding-inline: calc(var(--margin) + var(--s-4)) var(--s-5);
+        }
+        .closing__sheet .btn {
+            grid-column: 1;
+            grid-row: auto;
+            justify-self: start;
+            margin-top: var(--rule-gap);
+        }
+    }
+
+    /* ---------- Home on a phone: the featured courses are one row that scrolls sideways and snaps, not six stacked cards ---------- */
+    @media (max-width: 620px) {
+        /* Still the catalogue's grid (the cards are subgrids of its four rows), laid out as one row of columns. */
+        #courses .courses {
+            grid-auto-flow: column;
+            grid-auto-columns: 82%;
+            grid-template-columns: none;
+            grid-template-rows: repeat(4, auto);
+            gap: 0 var(--s-4);
+            margin-inline: calc(var(--gutter) * -1);
+            padding-inline: var(--gutter);
+            padding-block-end: var(--s-3);
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-padding-inline: var(--gutter);
+            overscroll-behavior-x: contain;
+            scrollbar-width: thin;
+            scrollbar-color: var(--line) transparent;
+        }
+        #courses .courses > li {
+            scroll-snap-align: start;
+            animation: none; /* the page's scroll-driven reveal has no range inside a sideways scroller */
+        }
+    }
+
+    /* ---------- Home: the sections under the opening story are laid out when they come near the screen ---------- */
+    /* The first layout of the whole page was one long task (longer in Arabic, whose text takes more shaping). The browser
+       now skips these sections until the visitor scrolls toward them, and remembers their real height afterwards (auto).
+       Find-in-page and the keyboard still reach their content. site-motion.js re-measures its scroll triggers when one of
+       them takes its real height. */
+    /* Each section's placeholder height is its measured one (Arabic and English, 1440 / 1024 / 390 wide, within a few
+       percent) less its own padding, so the page does not change length as they are laid out; re-measure when a section's
+       content changes. */
+    main:has([data-desk-story]) > section {
+        content-visibility: auto;
+        contain-intrinsic-size: auto var(--est, 36rem);
+    }
+    main:has([data-desk-story]) > #inside {
+        --est: 39.25rem;
+    }
+    main:has([data-desk-story]) > #how {
+        --est: 26.25rem;
+    }
+    main:has([data-desk-story]) > section[aria-labelledby="quotes-h"] {
+        --est: 27rem;
+    }
+    main:has([data-desk-story]) > section[aria-labelledby="journal-h"] {
+        --est: 21.875rem;
+    }
+    main:has([data-desk-story]) > .closing {
+        --est: 11.125rem;
+    }
+    /* The English steps take more lines than the Arabic on a phone. */
+    @media (max-width: 899px) {
+        main:has([data-desk-story]) > #inside {
+            --est: 52rem;
+        }
+        main:has([data-desk-story]) > #how {
+            --est: 41.5rem;
+        }
+        main:has([data-desk-story]) > section[aria-labelledby="quotes-h"] {
+            --est: 56.9rem;
+        }
+        main:has([data-desk-story]) > section[aria-labelledby="journal-h"] {
+            --est: 36.4rem;
+        }
+        main:has([data-desk-story]) > .closing {
+            --est: 20rem;
+        }
+        :lang(en) main:has([data-desk-story]) > #how {
+            --est: 50.375rem;
+        }
+    }
+
+    /* ---------- Principles (About page): ruled list ---------- */
+    .principles {
+        border-top: 1px solid var(--line);
+    }
+    .principle {
+        display: grid;
+        grid-template-columns: 5rem 1fr 1.2fr;
+        gap: var(--s-6);
+        align-items: baseline;
+        padding-block: var(--s-8);
+        border-bottom: 1px solid var(--line);
+    }
+    /* isolate, not direction: ltr, so start is the right edge on an Arabic page (the numbers sat on the left on phones) */
+    .principle__n {
+        font-family: var(--font-mono);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        unicode-bidi: isolate;
+        text-align: start;
+    }
+    .principle h2,
+    .principle h3 {
+        font-size: var(--fs-h3);
+    }
+    .principle p {
+        color: var(--ink-muted);
+    }
+    @media (max-width: 760px) {
+        .principle {
+            grid-template-columns: 1fr;
+            gap: var(--s-2);
+            padding-block: var(--s-6);
+        }
+    }
+}

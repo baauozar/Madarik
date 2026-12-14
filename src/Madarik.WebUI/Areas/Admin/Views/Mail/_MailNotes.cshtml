@@ -1,0 +1,15 @@
+@* What an admin should know before sending: the sending limits (read from the constants the handler enforces, so the text cannot
+   drift) and the From-address warning. Shown on the settings step and on the preview. *@
+@using Madarik.Application.Features.Mail
+@inject Microsoft.Extensions.Options.IOptions<Madarik.Infrastructure.Email.EmailOptions> MailOptions
+@{
+    var from = MailOptions.Value.FromAddress;
+}
+<p class="muted" id="mail-limits">@L["AdminMail_LimitsNote", SendOfficialEmailCommandHandler.PerAdminPerHour, SendOfficialEmailCommandHandler.SitePerDay]</p>
+@if (!string.IsNullOrWhiteSpace(from))
+{
+    <p class="notice notice--wait" role="note">
+        <icon name="triangle-alert" class="ic--sm" />
+        <span>@L["AdminMail_SenderWarning", "\u2068" + from + "\u2069"]</span>
+    </p>
+}

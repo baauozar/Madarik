@@ -1,0 +1,424 @@
+@* The curriculum builder, outline first. The page holds no form until one is asked for: one <template>
+   per kind sits at the end, and Scripts/builder.js clones it in place (under the lesson, in place of "Add lesson"...), one at a
+   time. Move, delete and the other one-click actions are plain buttons that submit the single #builderPost form with their own
+   formaction, so a row costs a few nodes, not a form each. *@
+@model Madarik.WebUI.Areas.Instructor.Models.InstructorCurriculumPageViewModel
+@using System.Text.Json
+@using Madarik.Domain.Entities
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Curriculum"];
+    var reopen = ViewData[BuilderReopen.Key] as BuilderReopen;
+
+    string Json(object value) => JsonSerializer.Serialize(value);
+    string Rv(byte[]? version) => version is { Length: > 0 } ? Convert.ToBase64String(version) : "";
+    string Pick(string en, string ar) => CultureFormatter.Pick(en, ar);
+    // The seconds of every lesson, so a section's length is added up from its lessons like the course's.
+    static int Seconds(string? text) => CourseLecture.ParseDurationSeconds(text ?? "") ?? 0;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["InstructorCurriculumIndex_SelectACourseBelowTo"]</p>
+        </div>
+    </header>
+
+    <nav class="tabs" aria-label="@L["Dash_Courses"]">
+        @foreach (var c in Model.MyCourses)
+        {
+            <a asp-action="Index"
+               asp-route-courseId="@c.Id"
+               aria-current="@(Model.ActiveCourse?.Id == c.Id ? "page" : null)">@BidiText.Isolate(Pick(c.TitleEn, c.TitleAr))</a>
+        }
+    </nav>
+
+    @if (Model.ActiveCourse is null)
+    {
+        <partial name="Components/_EmptyState"
+                 model='Model.CanCreateCourses
+                     ? new EmptyStateViewModel(L["Dx_NoCourseSelected"].Value, L["Dx_NoCourseSelectedHint"].Value, L["Dx_CreateCourse"].Value, "/instructor/courses/create")
+                     : new EmptyStateViewModel(L["Dx_NoCourseSelected"].Value, string.Empty)' />
+    }
+    else
+    {
+        var course = Model.ActiveCourse;
+        var allLessons = course.Sections.SelectMany(s => s.Lectures).ToList();
+        var noVideo = allLessons.Where(l => string.IsNullOrWhiteSpace(l.PreviewEmbedUrl)).ToList();
+        var everySectionHasALesson = course.Sections.Count > 0 && course.Sections.All(s => s.Lectures.Count > 0);
+        var hasFreePreview = allLessons.Any(l => l.IsFreePreview);
+        var canSubmit = course.Status is CourseStatus.Draft or CourseStatus.Archived;
+        var ctlBase = "/instructor/curriculum/";
+
+        @* One form for every one-click action: buttons point at it with form="builderPost" and bring their own formaction. *@
+        <form id="builderPost" method="post" hidden>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="courseId" value="@course.Id" />
+        </form>
+
+        <div class="builder" id="builder" data-builder
+             data-moved-text="@L["Cur_Moved"]"
+             data-reopen="@(reopen is null ? "" : Json(reopen))">
+            <section aria-labelledby="outline-h">
+                <h2 id="outline-h" class="sr-only">@L["Cur_Outline"]</h2>
+
+                @if (course.Sections.Count == 0)
+                {
+                    <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Dx_NoSections"].Value, L["Dx_NoSectionsHint"].Value, null, null, "courses") { Compact = true }' />
+                }
+
+                <ol class="ol-list" id="outline">
+                    @for (var si = 0; si < course.Sections.Count; si++)
+                    {
+                        var sec = course.Sections[si];
+                        var secTitle = Pick(sec.TitleEn, sec.TitleAr);
+                        var secMinutes = (int)Math.Round(sec.Lectures.Sum(l => Seconds(l.DurationFormatted)) / 60.0);
+                        var questions = sec.SafeQuizQuestions;
+                        var isFirstSec = si == 0;
+                        var isLastSec = si == course.Sections.Count - 1;
+                        <li class="ol-sec" id="s-@sec.Id" data-id="@sec.Id">
+                            <div class="ol-sec__head" id="h-@sec.Id">
+                                <span class="ol-sec__n num">@((si + 1).ToString("00"))</span>
+                                <h3>@BidiText.Isolate(secTitle)</h3>
+                                <span class="ol-sec__meta">@CountedText.Of(L, "Count_Lessons").For(sec.Lectures.Count) · @DurationFormatter.Format(secMinutes, (k, a) => L[k, a].Value)</span>
+                                <button type="button" class="icon-btn" popovertarget="m-@sec.Id" aria-label="@L["Row_MoreActions"] - @secTitle">
+                                    <icon name="ellipsis" />
+                                </button>
+                            </div>
+                            <div id="m-@sec.Id" popover class="menu">
+                                <button type="button" class="menu__item" data-form="section" data-mode="edit" data-anchor="h-@sec.Id" data-owner="@sec.Id"
+                                        data-post="@(ctlBase)update-section"
+                                        data-ctx="@Json(new Dictionary<string, string> { ["courseId"] = course.Id.ToString(), ["sectionId"] = sec.Id.ToString(), ["displayOrder"] = sec.DisplayOrder.ToString(), ["rowVersion"] = Rv(sec.RowVersion) })"
+                                        data-fill="@Json(new { titleEn = sec.TitleEn, titleAr = sec.TitleAr })">
+                                    <icon name="pencil" class="ic--sm" />@L["Cur_RenameSection"]
+                                </button>
+                                <button type="button" class="menu__item" data-form="quiz" data-mode="@(questions.Count == 0 ? "add" : "edit")" data-anchor="add-@sec.Id" data-place="beforebegin" data-owner="@sec.Id"
+                                        data-post="@(ctlBase)create-quiz-question"
+                                        data-ctx="@Json(new Dictionary<string, string> { ["courseId"] = course.Id.ToString(), ["courseSectionId"] = sec.Id.ToString() })">
+                                    <icon name="list-checks" class="ic--sm" />@(questions.Count == 0 ? L["Cur_AddQuiz"] : L["Cur_AddQuestion"])
+                                </button>
+                                @if (sec.Quiz is { } quizSettings)
+                                {
+                                    <button type="button" class="menu__item" data-form="quizsettings" data-mode="edit" data-anchor="quiz-@sec.Id" data-owner="@sec.Id"
+                                            data-post="@(ctlBase)update-quiz-settings"
+                                            data-ctx="@Json(new Dictionary<string, string> { ["courseId"] = course.Id.ToString(), ["courseSectionId"] = sec.Id.ToString(), ["rowVersion"] = Rv(quizSettings.RowVersion) })"
+                                            data-fill="@Json(new Dictionary<string, object?> { ["quizTitleEn"] = quizSettings.TitleEn, ["quizTitleAr"] = quizSettings.TitleAr, ["passingScorePercentage"] = quizSettings.PassingScorePercentage, ["cooldownSeconds"] = quizSettings.CooldownSeconds })">
+                                        <icon name="pencil" class="ic--sm" />@L["Cur_QuizSettings"]
+                                    </button>
+                                }
+                                <hr class="menu__rule" />
+                                <button type="submit" form="builderPost" class="menu__item" name="rowVersion" value="@Rv(sec.RowVersion)"
+                                        formaction="@(ctlBase)move-section?sectionId=@sec.Id&amp;direction=-1"
+                                        aria-disabled="@(isFirstSec ? "true" : null)">
+                                    <icon name="arrow-up" class="ic--sm" />@L["View_InstructorCurriculumIndex_MoveUp"]
+                                </button>
+                                <button type="submit" form="builderPost" class="menu__item" name="rowVersion" value="@Rv(sec.RowVersion)"
+                                        formaction="@(ctlBase)move-section?sectionId=@sec.Id&amp;direction=1"
+                                        aria-disabled="@(isLastSec ? "true" : null)">
+                                    <icon name="arrow-down" class="ic--sm" />@L["View_InstructorCurriculumIndex_MoveDown"]
+                                </button>
+                                <hr class="menu__rule" />
+                                <button type="submit" form="builderPost" class="btn btn--danger menu__item" data-confirm-submit
+                                        formaction="@(ctlBase)delete-section?sectionId=@sec.Id">
+                                    <icon name="trash-2" class="ic--sm" />@L["Dx_DeleteSection"]
+                                </button>
+                            </div>
+
+                            <ol class="ol-lessons">
+                                @for (var li = 0; li < sec.Lectures.Count; li++)
+                                {
+                                    var lec = sec.Lectures[li];
+                                    var lecTitle = Pick(lec.TitleEn, lec.TitleAr);
+                                    var isFirst = li == 0;
+                                    var isLast = li == sec.Lectures.Count - 1;
+                                    <li id="l-@lec.Id" data-id="@lec.Id">
+                                        <div class="ol-row" id="r-@lec.Id">
+                                            <span class="ol-row__n num">@(li + 1)</span>
+                                            <span class="ol-row__title">
+                                                @BidiText.Isolate(lecTitle)
+                                                @if (lec.SafeAttachments.Count > 0)
+                                                {
+                                                    <span class="ol-files">
+                                                        @foreach (var att in lec.SafeAttachments)
+                                                        {
+                                                            <span class="ol-file">
+                                                                <a href="@att.FileUrl" target="_blank" rel="noopener noreferrer"><icon name="paperclip" class="ic--sm" />@BidiText.Isolate(Pick(att.TitleEn, att.TitleAr))</a>
+                                                                <button type="submit" form="builderPost" class="icon-btn icon-btn--danger" data-confirm-submit
+                                                                        formaction="@(ctlBase)delete-attachment?attachmentId=@att.Id&parentId=@lec.Id"
+                                                                        aria-label="@L["Dx_RemoveAttachment"]: @Pick(att.TitleEn, att.TitleAr)">
+                                                                    <icon name="x" class="ic--sm" />
+                                                                </button>
+                                                            </span>
+                                                        }
+                                                    </span>
+                                                }
+                                            </span>
+                                            <span class="ol-row__meta">
+                                                <span class="ol-row__tags">
+                                                    @if (lec.IsFreePreview)
+                                                    {
+                                                        <span class="badge badge--ok">@L["Dx_FreePreview"]</span>
+                                                    }
+                                                    @if (string.IsNullOrWhiteSpace(lec.PreviewEmbedUrl))
+                                                    {
+                                                        <span class="badge badge--wait">@L["Dx_NoVideo"]</span>
+                                                    }
+                                                </span>
+                                                <span class="ol-row__dur num">@lec.DurationFormatted</span>
+                                            </span>
+                                            <button type="button" class="btn btn--quiet btn--sm ol-row__edit" data-form="lesson" data-mode="edit" data-anchor="r-@lec.Id" data-owner="@lec.Id"
+                                                    data-post="@(ctlBase)update-lecture"
+                                                    data-ctx="@Json(new Dictionary<string, string> { ["courseId"] = course.Id.ToString(), ["lectureId"] = lec.Id.ToString(), ["rowVersion"] = Rv(lec.RowVersion) })"
+                                                    data-fill="@Json(new Dictionary<string, object?> { ["titleEn"] = lec.TitleEn, ["titleAr"] = lec.TitleAr, ["durationFormatted"] = lec.DurationFormatted, ["videoEmbedUrl"] = lec.PreviewEmbedUrl ?? "", ["isFreePreview"] = lec.IsFreePreview })"
+                                                    aria-label="@L["Dx_EditNamed", lecTitle]">
+                                                <icon name="pencil" class="ic--sm" /><span class="ol-row__edit-lbl">@L["Dx_EditLecture"]</span>
+                                            </button>
+                                            <button type="button" class="icon-btn" popovertarget="m-@lec.Id" aria-label="@L["Row_MoreActions"] - @lecTitle">
+                                                <icon name="ellipsis" />
+                                            </button>
+                                        </div>
+                                        <div id="m-@lec.Id" popover class="menu">
+                                            <button type="button" class="menu__item" data-form="file" data-mode="add" data-anchor="r-@lec.Id" data-owner="@lec.Id"
+                                                    data-post="@(ctlBase)create-attachment"
+                                                    data-ctx="@Json(new Dictionary<string, string> { ["courseId"] = course.Id.ToString(), ["courseLectureId"] = lec.Id.ToString() })">
+                                                <icon name="paperclip" class="ic--sm" />@L["Cur_AttachFile"]
+                                            </button>
+                                            <hr class="menu__rule" />
+                                            <button type="submit" form="builderPost" class="menu__item" name="rowVersion" value="@Rv(lec.RowVersion)"
+                                                    formaction="@(ctlBase)move-lecture?lectureId=@lec.Id&amp;direction=-1"
+                                                    aria-disabled="@(isFirst ? "true" : null)">
+                                                <icon name="arrow-up" class="ic--sm" />@L["View_InstructorCurriculumIndex_MoveUp"]
+                                            </button>
+                                            <button type="submit" form="builderPost" class="menu__item" name="rowVersion" value="@Rv(lec.RowVersion)"
+                                                    formaction="@(ctlBase)move-lecture?lectureId=@lec.Id&amp;direction=1"
+                                                    aria-disabled="@(isLast ? "true" : null)">
+                                                <icon name="arrow-down" class="ic--sm" />@L["View_InstructorCurriculumIndex_MoveDown"]
+                                            </button>
+                                            <hr class="menu__rule" />
+                                            <button type="submit" form="builderPost" class="btn btn--danger menu__item" data-confirm-submit
+                                                    formaction="@(ctlBase)delete-lecture?lectureId=@lec.Id">
+                                                <icon name="trash-2" class="ic--sm" />@L["Dx_RemoveLecture"]
+                                            </button>
+                                        </div>
+                                    </li>
+                                }
+                            </ol>
+
+                            @if (questions.Count > 0)
+                            {
+                                <details class="ol-quiz" id="quiz-@sec.Id">
+                                    <summary><icon name="list-checks" class="ic--sm" /> <b>@L["Cur_SectionQuiz"]</b> · @CountedText.Of(L, "Count_Questions").For(questions.Count)@(sec.Quiz is null ? "" : $" · {sec.Quiz.PassingScorePercentage}%")</summary>
+                                    <ol class="ol-quiz__list">
+                                        @foreach (var qq in questions)
+                                        {
+                                            <li>
+                                                @BidiText.Isolate(Pick(qq.QuestionTextEn, qq.QuestionTextAr))
+                                                <span class="ol-quiz__ans num" title="@L["View_InstructorCurriculumIndex_CorrectAnswer"]">@("ABCD"[Math.Clamp(qq.CorrectOptionIndex, 0, 3)])</span>
+                                                <button type="button" class="icon-btn" data-form="question" data-mode="edit" data-anchor="quiz-@sec.Id" data-owner="@qq.Id"
+                                                        data-post="@(ctlBase)update-quiz-question"
+                                                        data-ctx="@Json(new Dictionary<string, string> { ["courseId"] = course.Id.ToString(), ["questionId"] = qq.Id.ToString(), ["parentId"] = sec.Id.ToString(), ["rowVersion"] = Rv(qq.RowVersion) })"
+                                                        data-fill="@Json(new Dictionary<string, object?> { ["questionTextEn"] = qq.QuestionTextEn, ["questionTextAr"] = qq.QuestionTextAr, ["optionA"] = qq.OptionA, ["optionB"] = qq.OptionB, ["optionC"] = qq.OptionC, ["optionD"] = qq.OptionD, ["correctOptionIndex"] = qq.CorrectOptionIndex })"
+                                                        aria-label="@L["Dx_EditNamed", Pick(qq.QuestionTextEn, qq.QuestionTextAr)]">
+                                                    <icon name="pencil" class="ic--sm" />
+                                                </button>
+                                                <button type="submit" form="builderPost" class="icon-btn icon-btn--danger" data-confirm-submit
+                                                        formaction="@(ctlBase)delete-quiz-question?questionId=@qq.Id&parentId=@sec.Id"
+                                                        aria-label="@L["InstructorCurriculumIndex_Delete"]: @Pick(qq.QuestionTextEn, qq.QuestionTextAr)">
+                                                    <icon name="trash-2" class="ic--sm" />
+                                                </button>
+                                            </li>
+                                        }
+                                    </ol>
+                                </details>
+                            }
+                            <button type="button" class="ol-add" id="add-@sec.Id" data-form="lesson" data-mode="add" data-anchor="add-@sec.Id" data-place="beforebegin" data-owner="@sec.Id"
+                                    data-post="@(ctlBase)create-lecture"
+                                    data-ctx="@Json(new Dictionary<string, string> { ["Lecture.CourseId"] = course.Id.ToString(), ["Lecture.CourseSectionId"] = sec.Id.ToString() })"
+                                    aria-label="@L["Cur_AddLessonTo", secTitle]">
+                                <icon name="plus" class="ic--sm" />@L["Cur_AddLesson"]
+                            </button>
+                        </li>
+                    }
+                </ol>
+
+                <div class="ol-foot">
+                    <button type="button" class="ol-add ol-add--section" id="add-sec" data-form="section" data-mode="add" data-anchor="add-sec" data-place="beforebegin" data-owner=""
+                            data-post="@(ctlBase)create-section"
+                            data-ctx="@Json(new Dictionary<string, string> { ["Section.CourseId"] = course.Id.ToString() })">
+                        <icon name="plus" class="ic--sm" />@L["Cur_AddSection"]
+                    </button>
+                </div>
+                <p class="sr-only" id="builderLive" role="status" aria-live="polite"></p>
+            </section>
+
+            <aside class="builder-side" aria-labelledby="glance-h">
+                <section class="panel">
+                    <div class="panel__head">
+                        <h2 id="glance-h">@L["Cur_AtAGlance"]</h2>
+                        <span class="badge @(course.Status == CourseStatus.Published ? "badge--ok" : course.Status == CourseStatus.PendingReview ? "badge--wait" : "badge--muted")">@L["Status_" + course.Status]</span>
+                    </div>
+                    <div class="panel__body">
+                        <dl class="facts">
+                            <div><dt>@L["Cur_Sections"]</dt><dd class="num">@course.TotalSectionsCount</dd></div>
+                            <div><dt>@L["Cur_Lessons"]</dt><dd class="num">@course.TotalLecturesCount</dd></div>
+                            <div><dt>@L["Cur_TotalLength"]</dt><dd>@DurationFormatter.Format(course.TotalDurationMinutes, (k, a) => L[k, a].Value)</dd></div>
+                        </dl>
+                        <p class="facts__note">@L["Cur_TotalLengthNote"]</p>
+                    </div>
+                </section>
+                <section class="panel" aria-labelledby="ready-h">
+                    <div class="panel__head"><h2 id="ready-h">@L["Cur_BeforeSubmit"]</h2></div>
+                    <div class="panel__body">
+                        <ul class="checks">
+                            <li data-ok="@(everySectionHasALesson ? "true" : "false")"><icon name="@(everySectionHasALesson ? "circle-check" : "circle")" class="ic--sm" /><span>@L["Cur_CheckEverySection"]</span></li>
+                            <li data-ok="@(hasFreePreview ? "true" : "false")"><icon name="@(hasFreePreview ? "circle-check" : "circle")" class="ic--sm" /><span>@L["Cur_CheckFreePreview"]</span></li>
+                            @foreach (var lec in noVideo.Take(3))
+                            {
+                                <li data-ok="false"><icon name="circle" class="ic--sm" /><span>@L["Cur_CheckNoVideo"] <a href="#r-@lec.Id" data-goto-edit="@lec.Id">@BidiText.Isolate(Pick(lec.TitleEn, lec.TitleAr))</a></span></li>
+                            }
+                        </ul>
+                        @if (canSubmit)
+                        {
+                            <button type="submit" form="builderPost" class="btn btn--primary btn--block" formaction="/instructor/courses/submit-for-review">@L["Dx_SubmitForReview"]</button>
+                        }
+                        @if (course.Status == CourseStatus.Published)
+                        {
+                            <a class="link-arrow" href="@SeoLinks.CoursePath(course.Slug, course.SlugAr)">@L["Cur_Preview"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+                        }
+                    </div>
+                </section>
+            </aside>
+        </div>
+
+        @* ===== Form templates: nothing below is in the page's tree until builder.js asks for it ===== *@
+        <template id="tpl-lesson" data-prefix-add="Lecture">
+            <form class="ol-form" method="post">
+                @Html.AntiForgeryToken()
+                <p class="ol-form__title"><span data-mode="add">@L["Cur_FormNewLesson"]</span><span data-mode="edit">@L["Cur_FormEditLesson"]</span></p>
+                <div data-form-errors role="alert" tabindex="-1" hidden></div>
+                <div class="form-grid">
+                    <form-field id-prefix="les-" name="titleEn" label="@L["Cur_TitleEn"]" input-class="input--sm" dir="ltr" required maxlength="180" />
+                    <form-field id-prefix="les-" name="titleAr" label="@L["Cur_TitleAr"]" input-class="input--sm" dir="rtl" required maxlength="180" />
+                    <form-field id-prefix="les-" type="url" name="videoEmbedUrl" label="@L["Cur_VideoLink"]" hint="@L["Cur_VideoHint"] @L["Dx_VideoCaptionsHint"]" field-class="span-all" input-class="input--sm input--mono" dir="ltr" maxlength="500" placeholder="https://www.youtube.com/watch?v=" />
+                    <form-field id-prefix="les-" name="durationFormatted" label="@L["Cur_Length"]" hint="@L["Cur_LengthHint"]" input-class="input--sm input--mono" dir="ltr" required maxlength="15" pattern="\d{1,3}:[0-5]\d" inputmode="numeric" placeholder="12:30" data-msg-pattern="@L["Val_Duration"]" />
+                    <form-field id-prefix="les-" type="checkbox" name="isFreePreview" label="@L["Cur_FreePreviewRow"]" field-class="span-all" />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary btn--sm"><span data-mode="add">@L["Cur_AddLesson"]</span><span data-mode="edit">@L["Cur_SaveLesson"]</span></button>
+                    <button type="button" class="btn btn--quiet btn--sm" data-close>@L["Dialog_Cancel"]</button>
+                </div>
+            </form>
+        </template>
+
+        <template id="tpl-section" data-prefix-add="Section">
+            <form class="ol-form ol-form--section" method="post">
+                @Html.AntiForgeryToken()
+                <p class="ol-form__title"><span data-mode="add">@L["Cur_FormNewSection"]</span><span data-mode="edit">@L["Cur_RenameSection"]</span></p>
+                <div data-form-errors role="alert" tabindex="-1" hidden></div>
+                <div class="form-grid">
+                    <form-field id-prefix="sec-" name="titleEn" label="@L["Cur_NameEn"]" input-class="input--sm" dir="ltr" required maxlength="180" />
+                    <form-field id-prefix="sec-" name="titleAr" label="@L["Cur_NameAr"]" input-class="input--sm" dir="rtl" required maxlength="180" />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary btn--sm"><span data-mode="add">@L["Cur_AddSection"]</span><span data-mode="edit">@L["Cur_SaveName"]</span></button>
+                    <button type="button" class="btn btn--quiet btn--sm" data-close>@L["Dialog_Cancel"]</button>
+                </div>
+            </form>
+        </template>
+
+        <template id="tpl-quiz">
+            <form class="ol-form" method="post">
+                @Html.AntiForgeryToken()
+                <p class="ol-form__title"><span data-mode="add">@L["Cur_FormNewQuiz"]</span><span data-mode="edit">@L["Cur_FormNewQuestion"]</span></p>
+                <div data-form-errors role="alert" tabindex="-1" hidden></div>
+                <div class="form-grid">
+                    <form-field id-prefix="qz-" name="quizTitleEn" label="@L["Cur_QuizNameEn"]" field-class="ol-form__first" input-class="input--sm" dir="ltr" maxlength="200" />
+                    <form-field id-prefix="qz-" name="quizTitleAr" label="@L["Cur_QuizNameAr"]" field-class="ol-form__first" input-class="input--sm" dir="rtl" maxlength="200" />
+                    <form-field id-prefix="qz-" name="questionTextEn" label="@L["Cur_QuestionEn"]" input-class="input--sm" dir="ltr" required maxlength="600" />
+                    <form-field id-prefix="qz-" name="questionTextAr" label="@L["Cur_QuestionAr"]" input-class="input--sm" dir="rtl" required maxlength="600" />
+                    <fieldset class="span-all">
+                        <legend>@L["Cur_Options"]</legend>
+                        <div class="ol-options">
+                            @foreach (var (letter, index) in new[] { ("A", 0), ("B", 1), ("C", 2), ("D", 3) })
+                            {
+                                <div class="opt">
+                                    <input type="radio" name="correctOptionIndex" value="@index" checked="@(index == 0)" aria-label="@L["Cur_OptionCorrect", letter]" />
+                                    <form-field id-prefix="qz-" name="option@(letter)" label="@L["Cur_OptionN", letter]" label-hidden input-class="input--sm" dir="ltr" required maxlength="300" placeholder="@letter" />
+                                </div>
+                            }
+                        </div>
+                    </fieldset>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary btn--sm">@L["Cur_AddQuestionBtn"]</button>
+                    <button type="button" class="btn btn--quiet btn--sm" data-close>@L["Dialog_Cancel"]</button>
+                </div>
+            </form>
+        </template>
+
+        <template id="tpl-question">
+            <form class="ol-form" method="post">
+                @Html.AntiForgeryToken()
+                <p class="ol-form__title">@L["Cur_FormEditQuestion"]</p>
+                <div data-form-errors role="alert" tabindex="-1" hidden></div>
+                <div class="form-grid">
+                    <form-field id-prefix="qe-" name="questionTextEn" label="@L["Cur_QuestionEn"]" input-class="input--sm" dir="ltr" required maxlength="600" />
+                    <form-field id-prefix="qe-" name="questionTextAr" label="@L["Cur_QuestionAr"]" input-class="input--sm" dir="rtl" required maxlength="600" />
+                    <fieldset class="span-all">
+                        <legend>@L["Cur_Options"]</legend>
+                        <div class="ol-options">
+                            @foreach (var (letter, index) in new[] { ("A", 0), ("B", 1), ("C", 2), ("D", 3) })
+                            {
+                                <div class="opt">
+                                    <input type="radio" name="correctOptionIndex" value="@index" aria-label="@L["Cur_OptionCorrect", letter]" />
+                                    <form-field id-prefix="qe-" name="option@(letter)" label="@L["Cur_OptionN", letter]" label-hidden input-class="input--sm" dir="ltr" required maxlength="300" placeholder="@letter" />
+                                </div>
+                            }
+                        </div>
+                    </fieldset>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary btn--sm">@L["Cur_SaveQuestion"]</button>
+                    <button type="button" class="btn btn--quiet btn--sm" data-close>@L["Dialog_Cancel"]</button>
+                </div>
+            </form>
+        </template>
+
+        <template id="tpl-quizsettings">
+            <form class="ol-form" method="post">
+                @Html.AntiForgeryToken()
+                <p class="ol-form__title">@L["Cur_QuizSettings"]</p>
+                <div data-form-errors role="alert" tabindex="-1" hidden></div>
+                <div class="form-grid">
+                    <form-field id-prefix="qs-" name="quizTitleEn" label="@L["Cur_QuizNameEn"]" input-class="input--sm" dir="ltr" required maxlength="200" />
+                    <form-field id-prefix="qs-" name="quizTitleAr" label="@L["Cur_QuizNameAr"]" input-class="input--sm" dir="rtl" required maxlength="200" />
+                    <form-field id-prefix="qs-" type="number" name="passingScorePercentage" label="@L["Cur_PassMark"]" hint="@L["Cur_PassMarkHint"]" input-class="input--sm input--mono" dir="ltr" required min="1" max="100" inputmode="numeric" />
+                    <form-field id-prefix="qs-" type="number" name="cooldownSeconds" label="@L["Cur_QuizCooldown"]" hint="@L["Cur_QuizCooldownHint"]" input-class="input--sm input--mono" dir="ltr" min="0" max="86400" inputmode="numeric" />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary btn--sm">@L["Cur_SaveQuizSettings"]</button>
+                    <button type="button" class="btn btn--quiet btn--sm" data-close>@L["Dialog_Cancel"]</button>
+                </div>
+            </form>
+        </template>
+
+        <template id="tpl-file">
+            <form class="ol-form" method="post">
+                @Html.AntiForgeryToken()
+                <p class="ol-form__title">@L["Cur_FormAttach"]</p>
+                <div data-form-errors role="alert" tabindex="-1" hidden></div>
+                <div class="form-grid">
+                    <form-field id-prefix="att-" name="titleEn" label="@L["Cur_NameEn"]" input-class="input--sm" dir="ltr" required maxlength="200" />
+                    <form-field id-prefix="att-" name="titleAr" label="@L["Cur_NameAr"]" input-class="input--sm" dir="rtl" required maxlength="200" />
+                    <form-field id-prefix="att-" type="url" name="fileUrl" label="@L["Cur_FileLink"]" field-class="span-all" input-class="input--sm input--mono" dir="ltr" required maxlength="500" placeholder="https://github.com/" />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn--primary btn--sm">@L["Cur_AttachBtn"]</button>
+                    <button type="button" class="btn btn--quiet btn--sm" data-close>@L["Dialog_Cancel"]</button>
+                </div>
+            </form>
+        </template>
+    }
+</div>

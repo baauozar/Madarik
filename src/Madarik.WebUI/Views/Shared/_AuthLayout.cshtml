@@ -1,0 +1,67 @@
+@* Account pages (sign in, register, reset, 2FA, status): full-height split screen. Form column on one side, the notebook-lines panel
+   on the other (hidden below 900px). Pages set ViewData["AuthKicker"], ["AuthHeadline"], ["AuthLede"]; the rest is the page body.
+   Layout only: the page bodies keep their own form markup. *@
+@using System.Globalization
+@{
+    Layout = "_Layout";
+    ViewData["BareShell"] = true;
+    // Sign-in, sign-up, reset, 2FA and status pages have no value in search results.
+    ViewData["NoIndex"] = true;
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    var kicker = ViewData["AuthKicker"] as string ?? (L["AuthLayout_Account"].Value);
+    var headline = ViewData["AuthHeadline"] as string ?? ViewData["Title"] as string ?? string.Empty;
+    var lede = ViewData["AuthLede"] as string;
+}
+
+<div class="auth">
+    <div class="auth__form-side">
+        <header class="auth__top">
+            <a asp-area="" asp-controller="Home" asp-action="Index" class="logo">
+                <partial name="Components/_Logo" />
+            </a>
+            <div class="auth__tools">
+                <partial name="Components/_LangThemeTools" model="true" />
+            </div>
+        </header>
+
+        <div class="auth__form">
+            <div class="auth__head">
+                <p class="eyebrow">@kicker</p>
+                <h1>@headline</h1>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(lede))
+            {
+                <p class="auth__lead">@lede</p>
+            }
+            <div class="auth__body">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    <aside class="auth__side" aria-label="@L["AuthSide_Label"]">
+        <p class="eyebrow">@L["AuthLayout_MadarikAcademy"]</p>
+        <div>
+            <p class="auth__quote">@L["AuthSide_Quote"]</p>
+            <div class="auth__mini" aria-hidden="true">
+                <div class="note">
+                    <div class="note__meta"><span class="stamp">07:32</span><span>@L["AuthSide_NoteLecture"]</span></div>
+                    <p>@L["AuthSide_NoteText"]</p>
+                </div>
+                <div class="auth__progress">
+                    <div><span>@L["AuthSide_Course"]</span><b>38%</b></div>
+                    <div class="bar" style="--p: .38"><i></i></div>
+                </div>
+            </div>
+        </div>
+        <ul class="auth__points">
+            <li><icon name="lock" /><span>@L["AuthLayout_EncryptedSessionsRateLimitedSign"]</span></li>
+            <li><icon name="shield-check" /><span>@L["AuthLayout_AuthenticatorApp2FAForEvery"]</span></li>
+            <li><icon name="qr-code" /><span>@L["AuthLayout_CertificatesVerifiableAtAPermanent"]</span></li>
+        </ul>
+    </aside>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

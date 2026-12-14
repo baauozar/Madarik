@@ -1,0 +1,35 @@
+@* "Save for later". A cached page must carry no per-person state: a signed-out visitor gets a sign-in link that
+   returns here, a signed-in student gets a button whose pressed state save-courses.js fills in after load. *@
+@model Madarik.WebUI.Models.Components.SaveButtonModel
+@using Madarik.Domain.Constants
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var offered = !signedIn || User.IsInRole(AppRoles.Student) || User.IsInRole(AppRoles.Admin);
+    var saveName = string.Format(L["Wishlist_SaveNamed"].Value, Model.Title);
+    var removeName = string.Format(L["Wishlist_RemoveNamed"].Value, Model.Title);
+    var cls = Model.WithLabel ? "save-toggle" : "save-btn";
+    // The way back keeps only the query keys the cache varies by: a key outside them (?utm=..., any made-up text) is not
+    // part of the cache key, so echoing it would show the first visitor's query to everyone who gets this cached copy.
+    var keptQuery = new List<KeyValuePair<string, string?>>();
+    foreach (var key in Madarik.WebUI.Services.PublicOutputCache.QueryKeys.Append(Madarik.WebUI.Services.PublicOutputCache.CultureKey))
+    {
+        if (Context.Request.Query.TryGetValue(key, out var values) && values.Count == 1)
+            keptQuery.Add(new(key, values[0]));
+    }
+    var backTo = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Context.Request.Path.Value ?? "/", keptQuery);
+}
+@if (offered && signedIn)
+{
+    <button type="button" class="@cls" data-save="@Model.CourseId" aria-pressed="false" aria-label="@saveName"
+            data-label-save="@saveName" data-label-remove="@removeName">
+        <icon name="bookmark" class="ic--sm off" /><icon name="bookmark-check" class="ic--sm on" />
+        @if (Model.WithLabel) { <span class="lbl-off">@L["Wishlist_Save"]</span><span class="lbl-on">@L["Wishlist_Saved"]</span> }
+    </button>
+}
+else if (offered)
+{
+    <a class="@cls" href="/account/login?returnUrl=@Uri.EscapeDataString(backTo)" aria-label="@saveName" title="@L["Wishlist_SignInToSave"]">
+        <icon name="bookmark" class="ic--sm off" />
+        @if (Model.WithLabel) { <span class="lbl-off">@L["Wishlist_Save"]</span> }
+    </a>
+}

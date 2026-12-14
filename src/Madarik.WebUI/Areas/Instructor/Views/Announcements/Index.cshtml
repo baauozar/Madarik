@@ -1,0 +1,105 @@
+@model Madarik.WebUI.Areas.Instructor.Controllers.InstructorAnnouncementsPageViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["InstructorAnnouncementsIndex_CourseAnnouncementsBroadcast"].Value;
+
+    var courseOptions = Model.MyCourses
+        .Select(c => new SelectFieldOption(c.Id.ToString(), CultureFormatter.Pick(c.TitleEn, c.TitleAr)))
+        .ToList();
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["InstructorAnnouncementsIndex_BroadcastImportantAcademicUpdatesAnd"]</p>
+        </div>
+    </header>
+
+    <div class="cols cols--form-first">
+        <section class="panel" aria-labelledby="ann-new-h">
+            <div class="panel__head"><h2 id="ann-new-h">@L["InstructorAnnouncementsIndex_PublishNewAnnouncement"]</h2></div>
+            <div class="panel__body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div asp-validation-summary="All" role="alert" class="alert" tabindex="-1" data-error-summary><icon name="circle-alert" /></div>
+                    }
+                    <form-field type="select"
+                                name="courseId"
+                                label="@L["InstructorAnnouncementsIndex_TargetCourse"]"
+                                options="@(courseOptions)"
+                                required
+                                option-placeholder="@L["AdminNewCourse_Choose"]" />
+                    <form-field name="title"
+                                id="ann-title"
+                                label="@L["InstructorAnnouncementsIndex_AnnouncementTitle"]"
+                                value="@ViewData.ModelState["title"]?.AttemptedValue"
+                                required
+                                maxlength="180"
+                                placeholder="@L["InstructorAnnouncementsIndex_EGNewHandsOn"]" />
+                    <form-field type="textarea"
+                                name="content"
+                                id="ann-content"
+                                label="@L["InstructorAnnouncementsIndex_AnnouncementDetails"]"
+                                value="@ViewData.ModelState["content"]?.AttemptedValue"
+                                rows="6"
+                                data-editor="markdown"
+                                required
+                                maxlength="2000"
+                                placeholder="@L["InstructorAnnouncementsIndex_WriteFullAnnouncementDetails"]" />
+                    <form-field type="checkbox" name="isPinned" label="@L["InstructorAnnouncementsIndex_PinAnnouncementToTop"]" />
+                    <button type="submit" class="btn btn--primary btn--block">@L["InstructorAnnouncementsIndex_BroadcastAnnouncement"]</button>
+                </form>
+            </div>
+        </section>
+
+        <div class="stack">
+            @if (Model.Announcements.Count == 0)
+            {
+                <partial name="Components/_EmptyState"
+                         model='new EmptyStateViewModel(
+                             L["InstructorAnnouncementsIndex_NoAnnouncementsPublishedYet"].Value,
+                             L["InstructorAnnouncementsIndex_UseTheFormToBroadcast"].Value)' />
+            }
+            else
+            {
+                @foreach (var item in Model.Announcements)
+                {
+                    <article class="panel @(item.IsPinned ? "panel--flag" : "")">
+                        <div class="panel__head">
+                            <div class="row-actions">
+                                @if (item.IsPinned)
+                                {
+                                    <span class="badge badge--wait">@L["InstructorAnnouncementsIndex_PINNED"]</span>
+                                }
+                                <strong>@BidiText.Isolate(CultureFormatter.Pick(item.CourseTitleEn, item.CourseTitleAr))</strong>
+                            </div>
+                            <div class="row-actions">
+                                <span class="num muted">@CultureFormatter.FormatDate(item.CreatedAtUtc)</span>
+                                <button type="button" class="icon-btn" popovertarget="row-@item.Id" aria-label="@L["Row_MoreActions"] - @item.Title">
+                                    <icon name="ellipsis" />
+                                </button>
+                                <div id="row-@item.Id" popover class="menu">
+                                    <a asp-action="Edit" asp-route-announcementId="@item.Id" class="menu__item"><icon name="pencil" class="ic--sm" />@L["Dx_EditAnnouncement"]</a>
+                                    <hr class="menu__rule" />
+                                    <form asp-action="Delete" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="announcementId" value="@item.Id" />
+                                        <input type="hidden" name="courseId" value="@item.CourseId" />
+                                        <button type="submit" data-confirm-submit class="btn btn--danger menu__item"><icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="panel__body stack stack--tight">
+                            <h3 bidi>@item.Title</h3>
+                            <div class="rich muted">@RichText.ToHtml(item.Content)</div>
+                        </div>
+                    </article>
+                }
+            }
+        </div>
+    </div>
+</div>

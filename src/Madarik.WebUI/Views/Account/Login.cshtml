@@ -1,0 +1,80 @@
+@model Madarik.WebUI.Models.Account.LoginViewModel
+@using Madarik.WebUI.Models.Components
+@using Madarik.WebUI.Controllers
+@using Madarik.WebUI.Services
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = L["Auth_SubmitSignIn"].Value;
+    ViewData["AuthKicker"] = L["AccountLogin_SignIn2"].Value;
+    ViewData["AuthHeadline"] = L["AccountLogin_BackToYourDesk"].Value;
+    ViewData["AuthLede"] = L["AccountLogin_YourLecturesTimeStampedNotes"].Value;
+    var pwError = ViewData.ModelState["Password"]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+
+<h2 class="form__title">@L["AccountLogin_Credentials"]</h2>
+
+@if (!ViewData.ModelState.IsValid && ViewData["ToastCarriesReason"] is not true)
+{
+    <div asp-validation-summary="ModelOnly" role="alert" class="alert" tabindex="-1" data-error-summary><icon name="circle-alert" /></div>
+}
+
+<form asp-action="Login" method="post" class="form" x-data="submitOnce" @@submit="submitted">
+    @Html.AntiForgeryToken()
+    @* Not asp-for: it renders the raw query value from ModelState, so an external returnUrl was echoed back here.
+       Model.ReturnUrl is the sanitized one (GetSafeReturnUrl). *@
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+    <input type="text" name="WebsiteHoneypot" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+    <form-field name="Email"
+                label="@L["AccountLogin_EmailAddress"]"
+                value="@(Model.Email)"
+                type="email"
+                placeholder="name@example.com"
+                error="@(ViewData.ModelState["Email"]?.Errors.FirstOrDefault()?.ErrorMessage)"
+                inputmode="email"
+                autocomplete="username"
+                required />
+
+    <form-field name="Password"
+                label="@L["Auth_PasswordLabel"]"
+                type="password"
+                error="@pwError"
+                label-link-href="@Url.Action("ForgotPassword", "PasswordReset")"
+                label-link-text="@L["AccountLogin_ForgotIt"]"
+                autocomplete="current-password"
+                required />
+
+    <form-field asp-for="RememberMe" type="checkbox" label="@L["Auth_RememberMe"]" />
+
+    @* Only after failed attempts (the controller sets the flag); the resend form below always has its own check. *@
+    @if (ViewData[AccountController.ShowHumanCheckKey] is true)
+    {
+        <human-check action="@HumanCheckActions.SignIn" />
+        <partial name="Components/_HumanCheckNotice" />
+    }
+
+    <button type="submit"
+            class="btn btn--primary btn--block"
+            :disabled="busy"
+            :aria-busy="busy">@L["AccountLogin_SignIn"]<icon name="arrow-right" class="ic--dir" /></button>
+</form>
+
+<details id="resend" class="more">
+    <summary>@L["AccountLogin_DidnTGetTheConfirmation"]<icon name="chevron-down" class="ic--sm" /></summary>
+    <form asp-controller="Registration" asp-action="ResendConfirmation" method="post" class="form">
+        @Html.AntiForgeryToken()
+        <input type="text" name="websiteHoneypot" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <form-field name="email" id="resend-email" id-prefix="resend-" type="email" label="@L["AccountLogin_RegisteredEmail"]"
+                    placeholder="@L["AccountLogin_YourRegisteredEmail"]" autocomplete="email" maxlength="256" required />
+        <human-check action="@HumanCheckActions.ResendConfirmation" />
+        <partial name="Components/_HumanCheckNotice" />
+        <div class="field-action">
+            <button type="submit" class="btn btn--ghost">@L["AccountLogin_Resend"]</button>
+        </div>
+    </form>
+</details>
+
+<p class="auth-switch">
+    @L["AccountLogin_NewToMadarik"]
+    <a asp-controller="Registration" asp-action="Register" class="text-link">@L["AccountLogin_CreateAnAccountOrApply"]</a>
+</p>

@@ -1,0 +1,330 @@
+@layer components {
+    /* ---------- Form fields (TagHelpers/FormFieldTagHelper: <form-field>) ----------
+       One order everywhere: label row → control → below (hint, then message). The 6px steps are padding and margins,
+       not grid gaps, so an empty hint or a hidden message adds no space. */
+    /* One label-row height for every field (label text 1.6 line + 6px), so a button or checkbox beside a field can sit
+       exactly on the control's line. */
+    :root {
+        --field-label-h: 2.125rem;
+    }
+    .field {
+        display: grid;
+        grid-template-rows: auto auto auto;
+        align-content: start;
+        min-width: 0;
+    }
+    .field__label {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        column-gap: var(--s-3);
+        min-height: var(--field-label-h);
+        padding-block-end: 6px;
+        /* In a row whose neighbour's label wraps, the short label stays next to its own control. */
+        align-self: end;
+    }
+    .field__label > label {
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        line-height: 1.6;
+    }
+    .field__label--hidden {
+        padding-block-end: 0;
+        min-height: 0;
+    }
+    .field__label .text-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 1.75rem;
+        font-size: var(--fs-sm);
+    }
+    .field__control {
+        min-width: 0;
+    }
+    .field__below {
+        min-width: 0;
+    }
+    .field__below > .field__hint,
+    .field__below > .field__error {
+        margin-block-start: 6px;
+    }
+    .field--check .field__below > .field__error {
+        margin-block-start: 0;
+    }
+    /* Older hand-written fields (a label straight inside .field) keep the same label type. */
+    .field > label:not(.check) {
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        padding-block-end: 6px;
+    }
+
+    /* ---------- Rows of fields ----------
+       Every row of fields is a grid whose fields share three rows through subgrid: the labels share a row, the controls
+       share a row, the hints and messages share a row. A wrapped label, a hint or an error therefore never moves a
+       neighbour's control. Rows never align to the end or the baseline. A button in a row goes in .field-action, which
+       puts it on the controls' row. */
+    .form__row {
+        display: grid;
+        grid-template-columns: repeat(var(--row-cols, 2), minmax(0, 1fr));
+        column-gap: var(--s-4);
+        row-gap: var(--s-4);
+        align-items: start;
+    }
+    /* As many columns as fit, each at least --field-min wide (filters, short forms). */
+    .form__row--fluid {
+        grid-template-columns: repeat(auto-fit, minmax(min(var(--field-min, 12rem), 100%), 1fr));
+    }
+    .form__row--3 {
+        --row-cols: 3;
+    }
+    /* The dashboard .form-grid (structure.css) is a row of fields too and lines up the same way. */
+    .form-grid {
+        align-items: start;
+    }
+    .form__row > .field,
+    .form__row > .field-action,
+    .form-grid > .field,
+    .form-grid > .field-action {
+        grid-row: span 3;
+        display: grid;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+    }
+    /* Several buttons in one action cell sit side by side on the controls' row. */
+    .form__row > .field-action {
+        grid-auto-columns: max-content;
+        column-gap: var(--s-2);
+    }
+    .field-action {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2);
+    }
+    .form__row > .field-action > * {
+        grid-row: 2;
+        align-self: center;
+        justify-self: start;
+    }
+    /* One line of a field or two and a button (filters, quick replies, coupon): fields grow, the action keeps its size.
+       Items start at the top; the action cell is pushed down by exactly one label row, so its button sits on the
+       controls' line, and a hint or message under a field never moves it. */
+    .form__row--inline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--s-3);
+    }
+    .form__row--inline > .field,
+    .form__row--inline > .field-action {
+        grid-row: auto;
+        grid-template-rows: auto auto auto;
+    }
+    .form__row--inline > .field {
+        flex: 1 1 14rem;
+    }
+    .form__row--inline > .field--auto {
+        flex: 0 0 auto;
+    }
+    .form__row--inline > .field--fixed {
+        flex: 0 0 7rem;
+    }
+    .form__row--inline > .field-action {
+        display: flex;
+        min-height: 2.75rem;
+        margin-block-start: var(--field-label-h);
+    }
+    .form__row--inline:has(> .field > .field__label--hidden) > .field-action {
+        margin-block-start: 0;
+    }
+    /* The same row for a field whose value needs its full width (a code): the action sits under the field instead of
+       beside it, so it never wraps with a stray label-row gap. */
+    .form__row--stacked {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--s-2);
+    }
+    .form__row--stacked > .field,
+    .form__row--stacked > .field-action {
+        flex: 0 0 auto;
+    }
+    .form__row--stacked > .field-action {
+        margin-block-start: 0;
+        min-height: 0;
+        justify-content: flex-start;
+    }
+    .form__row--inline > .field--check {
+        margin-block-start: var(--field-label-h);
+        flex: 0 0 auto;
+    }
+    /* A checkbox in a row of fields sits on the controls' line, centred on a control's height. */
+    .form__row > .field--check > .field__check,
+    .form-grid > .field--check > .field__check {
+        grid-row: 2;
+    }
+    .form__row > .field--check > .field__check,
+    .form-grid > .field--check > .field__check,
+    .form__row--inline > .field--check > .field__check {
+        align-items: center;
+    }
+    .form__row > .field--check > .field__check > input,
+    .form-grid > .field--check > .field__check > input,
+    .form__row--inline > .field--check > .field__check > input {
+        margin-block-start: 0;
+    }
+    @media (max-width: 560px) {
+        .form__row:not(.form__row--keep) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        /* Stacked on a phone, the label above is gone from the layout: no label-height offset on the button or checkbox. */
+        .form__row--inline > .field-action,
+        .form__row--inline > .field--check {
+            margin-block-start: 0;
+        }
+    }
+    .field__row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--s-3);
+    }
+    .input {
+        width: 100%;
+        min-height: 2.75rem;
+        padding: var(--s-2) var(--s-3);
+        background: var(--bg);
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        transition: border-color var(--dur-1);
+    }
+    .input::placeholder {
+        color: var(--ink-muted);
+        opacity: 1;
+        font-family: inherit;
+    }
+    /* Filled by a button, never typed: surface tone instead of the page tone, text stays full contrast. */
+    .input[readonly] {
+        background: var(--surface-2);
+        cursor: default;
+    }
+    .input:focus {
+        outline: 2px solid var(--focus);
+        outline-offset: 0;
+        border-color: var(--focus);
+    }
+    /* Browser autofill paints its own blue/yellow; keep the field on the theme (inset shadow covers the UA background). */
+    .input:autofill,
+    .input:-webkit-autofill {
+        -webkit-text-fill-color: var(--ink);
+        caret-color: var(--ink);
+        box-shadow: 0 0 0 100vmax var(--bg) inset;
+    }
+    textarea.input {
+        min-height: 5.5rem;
+        resize: vertical;
+        line-height: 1.6;
+    }
+    .field__hint {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .cover-preview {
+        width: 160px;
+        aspect-ratio: 16 / 9;
+        height: auto;
+        object-fit: cover;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+    }
+    .field__error {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        font-size: var(--fs-xs);
+        color: var(--danger);
+    }
+    .field[data-invalid="true"] .input {
+        border-color: var(--danger);
+    }
+    .field[data-invalid="true"] .field__error {
+        display: flex;
+    }
+    /* A field that turns invalid: its message rises 4px and fades in (140ms). No shaking. */
+    @media (prefers-reduced-motion: no-preference) {
+        .field[data-invalid="true"] .field__error {
+            animation: field-error-in var(--dur-1) var(--ease-out) both;
+        }
+    }
+    @keyframes field-error-in {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+    }
+    .check {
+        display: flex;
+        align-items: center;
+        gap: var(--s-2);
+        font-size: var(--fs-sm);
+        cursor: pointer;
+        min-height: 2.75rem;
+    }
+    .check input {
+        width: 1.5rem;
+        height: 1.5rem;
+        flex: none;
+        accent-color: var(--btn-bg);
+        margin: 0;
+    }
+    /* A label that wraps to two lines keeps the box beside its first line. */
+    .check--top {
+        align-items: flex-start;
+    }
+    .check--top input {
+        flex: none;
+        margin-block-start: 0.2em;
+    }
+    .field[data-invalid="true"] .check input {
+        outline: 2px solid var(--danger);
+        outline-offset: 2px;
+    }
+    .alert {
+        display: flex;
+        gap: var(--s-3);
+        align-items: flex-start;
+        padding: var(--s-3) var(--s-4);
+        border: 1px solid var(--danger);
+        border-radius: var(--r-sm);
+        color: var(--ink);
+        font-size: var(--fs-sm);
+    }
+    /* The summary takes focus so it is read first; role="alert" already marks it, a focus ring would draw a second frame. */
+    [data-error-summary]:focus {
+        outline: none;
+    }
+    .alert .ic {
+        color: var(--danger);
+        margin-block-start: 3px;
+    }
+    .text-link {
+        color: var(--ink);
+        font-weight: 500;
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+    }
+    /* Links that stand alone on a form (forgot password, switch to sign up) get a 44px target; links inside a sentence stay inline. */
+    .field__row .text-link,
+    .auth-switch .text-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+    }
+    /* A link that is the whole of a table cell's second line (WCAG 2.5.8): a 24px target; links inside a sentence keep their line. */
+    .sub > .text-link:only-child {
+        display: inline-block;
+        min-block-size: 1.5rem;
+        line-height: 1.5rem;
+    }
+}

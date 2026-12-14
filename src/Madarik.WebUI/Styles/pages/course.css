@@ -1,0 +1,574 @@
+@layer components {
+    /* ---------- Spec list (definition rows) ---------- */
+    .spec {
+        border-top: 1px solid var(--line);
+    }
+    .spec > div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s-4);
+        padding-block: var(--s-3);
+        border-bottom: 1px solid var(--line);
+        font-size: var(--fs-sm);
+    }
+    .spec dt {
+        color: var(--ink-muted);
+    }
+    /* A long unbroken value (an email can be 254 characters) wraps instead of widening the page. */
+    .spec dd {
+        min-width: 0;
+        font-weight: 500;
+        text-align: end;
+        overflow-wrap: anywhere;
+    }
+    /* A spec list straight under a panel heading: the heading's rule is the only one. */
+    .panel__body > .spec:first-child {
+        border-top: 0;
+    }
+    /* One value style in the course sidebar, whatever the value holds (digits, a duration, a rating). */
+    .course-aside .spec dd,
+    .course-aside .spec dd.num {
+        font-family: var(--font-sans);
+        font-weight: 500;
+        color: var(--ink);
+    }
+
+    /* ---------- Course page ---------- */
+    .crumbs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        align-items: center;
+    }
+    .crumbs ol {
+        display: contents;
+    }
+    .crumbs li {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+    }
+    .crumbs a {
+        text-decoration: none;
+        padding-block: var(--s-1);
+    }
+    .crumbs a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+    .crumbs [aria-current] {
+        color: var(--ink);
+        /* The same block padding as the links, so the last crumb sits on the line of the others when the row wraps. */
+        padding-block: var(--s-1);
+    }
+    .course-hero {
+        padding-block: var(--s-8) var(--s-12);
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: var(--s-10);
+        align-items: center;
+    }
+    .course-hero h1 {
+        font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.625rem);
+        margin-top: var(--s-3);
+    }
+    .course-hero .cover {
+        border-radius: var(--r-md);
+        border: 1px solid var(--line);
+    }
+    /* The cover as a notebook sheet: rules come from the drawing itself, the margin line and code sit at inline-start. */
+    .course-hero .cover--paper {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        background: var(--surface);
+    }
+    .cover--paper::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 3.25rem;
+        width: 1px;
+        background: var(--accent);
+        opacity: 0.55;
+        z-index: 1;
+    }
+    .cover__stamps {
+        position: absolute;
+        inset-inline-end: var(--s-3);
+        inset-block-end: var(--s-3);
+        display: flex;
+        gap: var(--s-2);
+        z-index: 1;
+    }
+    .cover__stamps .stamp {
+        background: var(--surface);
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        padding: 2px var(--s-2);
+        font-size: var(--fs-xs);
+        color: var(--ink);
+    }
+    .course-hero__lead {
+        margin-top: var(--s-4);
+        color: var(--ink-muted);
+        font-size: var(--fs-lg);
+        max-width: 40rem;
+    }
+    .course-hero__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2) var(--s-5);
+        margin-top: var(--s-4);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .course-hero__meta li {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .course-hero__meta a {
+        color: inherit;
+        text-decoration: none;
+    }
+    .course-hero__meta a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+    }
+    /* Pointer targets are never under 24px (WCAG 2.5.8). Links inside a sentence get block padding, which an inline box
+       adds to its hit area without moving the line; the meta row and the category chip are boxes, so they take a minimum. */
+    .prose a:not(.btn),
+    .course-aside .text-link {
+        padding-block: 0.25rem;
+    }
+    .course-hero__meta a,
+    .course-hero a.chip {
+        min-block-size: 1.5rem;
+    }
+    /* Inline-block, not flex: a name with an Arabic run and a Latin <bdi> must keep the space between its runs. */
+    .course-hero__meta a {
+        display: inline-block;
+        line-height: 1.5rem;
+    }
+    /* The buy row: price, the one primary button of the first screen, (save for later). */
+    .course-hero__buy {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-3);
+        margin-top: var(--s-6);
+    }
+    /* Phones: the cover first, then the title. The price and Save share one line; Enroll takes the next one. */
+    @media (max-width: 860px) {
+        .course-hero {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .course-hero .cover--paper {
+            order: -1;
+        }
+    }
+    @media (max-width: 560px) {
+        .course-hero__price {
+            order: 1;
+            flex: 1 1 auto;
+        }
+        .course-hero__buy .save-toggle {
+            order: 2;
+        }
+        .course-hero__buy .btn--primary {
+            order: 3;
+            flex: 1 0 100%;
+            justify-content: center;
+        }
+    }
+    .course-hero__price {
+        margin-inline-end: var(--s-2);
+        font-size: 1.5rem;
+        font-weight: var(--w-head);
+    }
+    .course-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 20rem;
+        gap: var(--s-10);
+        align-items: start;
+        padding-bottom: var(--s-8);
+    }
+    .course-body__main {
+        display: grid;
+        gap: var(--s-12);
+        min-width: 0;
+    }
+    .course-aside {
+        position: sticky;
+        top: 5rem;
+        display: grid;
+        gap: var(--s-5);
+    }
+    .course-aside__row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s-3);
+    }
+    .course-aside__price {
+        font-size: 1.375rem;
+        font-weight: var(--w-head);
+        line-height: 1;
+    }
+    /* The side card's button is ghost while the hero button is on screen and turns primary once it has left (colours only). */
+    :root[data-hero-cta="out"] .side-enrol {
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        border-color: var(--btn-bg);
+    }
+    :root[data-hero-cta="out"] .side-enrol:hover {
+        background: var(--btn-bg-hover);
+    }
+    .enroll-form {
+        display: contents;
+    }
+    .cover__trailer {
+        position: absolute;
+        inset-block-start: var(--s-3);
+        /* Past the margin line of the cover sheet (3.25rem), so the button never straddles it. */
+        inset-inline-start: calc(3.25rem + var(--s-3));
+        z-index: 2;
+        background: var(--surface);
+    }
+    /* Instructor and reviews under the body, full width: nothing is left empty beside them. */
+    .course-after {
+        display: grid;
+        gap: var(--s-12);
+        padding-bottom: var(--s-16);
+    }
+    /* Phones: a bar with the price and the primary button slides in once the hero button has left (transform only). */
+    .buy-bar {
+        position: fixed;
+        z-index: 45;
+        inset-inline: 0;
+        inset-block-end: 0;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-3);
+        padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        backdrop-filter: blur(10px);
+        border-block-start: 1px solid var(--line);
+    }
+    .buy-bar__price {
+        margin: 0;
+    }
+    .buy-bar b {
+        font-weight: var(--w-head);
+    }
+    .buy-bar__sub {
+        display: block;
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    @media (max-width: 960px) {
+        .course-aside .side-enrol,
+        .course-aside .enroll-form {
+            display: none;
+        }
+        .buy-bar[data-show="true"] {
+            display: flex;
+        }
+        body:has(.buy-bar[data-show="true"]) .site-foot {
+            padding-bottom: 6rem;
+        }
+        /* Above the toast stack: toasts keep their own spot over the bar. */
+        body:has(.buy-bar[data-show="true"]) .toast-host {
+            inset-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+    }
+    @media (prefers-reduced-motion: no-preference) and (max-width: 960px) {
+        .buy-bar[data-show="true"] {
+            animation: bar-in 220ms var(--ease-out);
+        }
+        @keyframes bar-in {
+            from {
+                transform: translateY(100%);
+            }
+        }
+    }
+    /* Below 960px the price panel follows the reviews, so the page ends on the enroll button; the hero shows the price. */
+    @media (max-width: 960px) {
+        .course-body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .course-aside {
+            position: static;
+        }
+    }
+    .course-aside__hint {
+        display: grid;
+        gap: var(--s-1);
+        margin-top: calc(var(--s-2) * -1);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    /* The syllabus is a notebook index: the same paper, the section number in the margin. */
+    .syllabus {
+        --margin: 3.5rem;
+    }
+    .syllabus__n {
+        position: absolute;
+        inset-inline-start: 0;
+        width: var(--margin);
+        text-align: center;
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+        font-weight: 400;
+        unicode-bidi: isolate;
+    }
+    /* Rows are whole rules high (section two, lesson one), so the paper's rules separate them: no borders of their own. */
+    .syllabus {
+        line-height: var(--rule-gap);
+    }
+    .syllabus__mod summary {
+        position: relative;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        padding-block: calc(var(--rule-gap) / 2);
+        padding-inline: calc(var(--margin) + var(--s-4)) var(--s-5);
+        cursor: pointer;
+        font-weight: 500;
+    }
+    .syllabus__mod summary::-webkit-details-marker {
+        display: none;
+    }
+    .syllabus__mod summary:hover {
+        background: var(--surface-2);
+    }
+    /* Muted text never sits on --surface-2 (3.8:1 in dark); on a hovered row it switches to --ink. */
+    /* Muted text on a hovered --surface-2 row turns to --ink (dark muted on #393E46 is 3.79:1). */
+    .syllabus__mod summary:hover :is(.syllabus__meta, .syllabus__n),
+    details.panel > summary:hover :is(.panel__meta, .rows__body, .muted) {
+        color: var(--ink);
+    }
+    .syllabus__mod summary .ic {
+        margin-inline-start: auto;
+        transition: transform var(--dur-1) var(--ease-out);
+    }
+    .syllabus__mod[open] summary .ic {
+        transform: rotate(180deg);
+    }
+    .syllabus__meta {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+        font-weight: 400;
+        white-space: nowrap;
+    }
+    .lectures {
+        padding-block: 0 var(--rule-gap);
+        padding-inline: calc(var(--margin) + var(--s-4)) var(--s-5);
+    }
+    .lecture {
+        display: flex;
+        gap: var(--s-3);
+        align-items: center;
+        min-height: var(--rule-gap);
+        padding-block: 0;
+        font-size: var(--fs-sm);
+        line-height: var(--rule-gap);
+        border: 0;
+        text-align: start;
+    }
+    .lecture > .ic {
+        color: var(--ink-muted);
+    }
+    .lecture .num {
+        margin-inline-start: auto;
+        color: var(--ink-muted);
+    }
+    button.lecture {
+        width: 100%;
+        background: none;
+        border-inline: 0;
+        border-bottom: 0;
+        cursor: pointer;
+        font: inherit;
+        font-size: var(--fs-sm);
+        color: inherit;
+    }
+    button.lecture:hover .lecture__title {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+    .lecture__title {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    /* Phones: the title gets the whole line beside its icon; the badge and duration wrap to the next rule, so a long title never squeezes them. */
+    @media (max-width: 560px) {
+        .lecture {
+            flex-wrap: wrap;
+            row-gap: 0;
+        }
+        .lecture__title {
+            flex: 1 1 calc(100% - 2rem);
+        }
+        .lecture .badge {
+            margin-inline-start: calc(1rem + var(--s-3));
+            line-height: var(--rule-gap);
+        }
+    }
+    .person {
+        display: grid;
+        grid-template-columns: 4.5rem minmax(0, 1fr);
+        gap: var(--s-5);
+        align-items: start;
+        padding: var(--s-5);
+    }
+    .person__photo {
+        width: 4.5rem;
+        height: 4.5rem;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-2);
+    }
+    .person h3 {
+        font-size: var(--fs-lg);
+    }
+    .person__role {
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+    }
+    .rating {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 500;
+    }
+    .rating-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2);
+        color: var(--ink-muted);
+    }
+    .rating-line .rating {
+        color: var(--ink);
+    }
+    .rating-sum {
+        display: grid;
+        gap: var(--s-4);
+        padding: var(--s-5);
+    }
+    .rating-sum__big {
+        font-size: var(--fs-h1);
+        font-weight: var(--w-head);
+        line-height: 1;
+    }
+    .rating-row {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr) 2.5rem;
+        gap: var(--s-3);
+        align-items: center;
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .rating-row span:last-child {
+        text-align: end;
+    }
+    .review {
+        position: relative;
+        padding: var(--s-4) var(--s-5);
+        border-top: 1px solid var(--line);
+        margin: 0;
+    }
+    .review:first-child {
+        border-top: 0;
+    }
+    .review blockquote {
+        margin: var(--s-2) 0;
+    }
+    .review figcaption {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--s-3);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .review figcaption strong {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .stars {
+        display: inline-flex;
+        gap: 2px;
+        color: var(--ink);
+    }
+    .stars .ic {
+        width: 1rem;
+        height: 1rem;
+        fill: currentColor;
+        stroke: none;
+    }
+    .stars .is-off {
+        opacity: 0.25;
+    }
+    .review-form {
+        display: grid;
+        gap: var(--s-4);
+        padding: var(--s-5);
+    }
+    .review-form__row {
+        display: grid;
+        grid-template-columns: 8rem minmax(0, 1fr);
+        gap: var(--s-4);
+    }
+    @media (max-width: 560px) {
+        .review-form__row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    dialog.ui-dialog {
+        margin: auto;
+        padding: 0;
+        width: min(92vw, 960px);
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        box-shadow: var(--shadow-card);
+    }
+    dialog.ui-dialog::backdrop {
+        background: rgb(20 22 26 / 0.5);
+        backdrop-filter: none;
+    }
+    .dialog__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-4);
+        padding: var(--s-2) var(--s-3) var(--s-2) var(--s-5);
+        border-bottom: 1px solid var(--line);
+    }
+    :root[dir="rtl"] .dialog__head {
+        padding: var(--s-2) var(--s-5) var(--s-2) var(--s-3);
+    }
+    .dialog__head h2 {
+        font-size: var(--fs-body);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .dialog__video {
+        aspect-ratio: 16 / 9;
+        background: #000;
+    }
+    .dialog__video iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+}

@@ -1,0 +1,79 @@
+@* The course fields shared by Create and Edit. Edit passes view-data Editing = true: the cover shows its preview and the "keep current" hint. *@
+@model Madarik.WebUI.Models.Courses.CourseDetailsFormViewModel
+@{
+    var editing = ViewData["Editing"] is true;
+    var categoryOptions = Model.AvailableCategories
+        .Select(c => new SelectFieldOption(c.Id.ToString(), CultureFormatter.Pick(c.NameEn, c.NameAr), c.Id == Model.CategoryId))
+        .ToList();
+    // No category is chosen for the instructor: the first one used to be selected without them noticing.
+    if (!editing && Model.CategoryId == Guid.Empty)
+        categoryOptions.Insert(0, new SelectFieldOption("", L["Dx_ChooseCategory"].Value, true));
+
+    string? Err(string field) => ViewData.ModelState[field]?.Errors.FirstOrDefault()?.ErrorMessage;
+}
+
+<div class="form-grid">
+    <form-field name="TitleEn"
+                label="@L["Dx_CourseTitleEn"]"
+                value="@(Model.TitleEn)"
+                error="@(Err("TitleEn"))"
+                required
+                maxlength="180" />
+    <form-field name="TitleAr"
+                label="@L["Dx_CourseTitleAr"]"
+                value="@(Model.TitleAr)"
+                error="@(Err("TitleAr"))"
+                required
+                maxlength="180" />
+</div>
+
+<div class="form-grid form-grid--3">
+    <form-field type="select"
+                name="CategoryId"
+                label="@L["AdminDashboardIndex_Category"]"
+                options="@(categoryOptions)"
+                error="@(Err("CategoryId"))"
+                required />
+    <form-field name="Price"
+                label="@L["Dx_PriceUsd"]"
+                value="@(Model.Price?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                type="number"
+                error="@(Err("Price"))"
+                required />
+</div>
+
+<div class="form-grid">
+    <form-field type="file" name="ThumbnailFile" id="file-ThumbnailFile" label="@L["Dx_CoverImage"]"
+                hint="@(editing ? L["Dx_CoverImageKeepHint"].Value : null)" error="@(Err("ThumbnailFile"))"
+                accept=".png,.jpg,.jpeg,.webp">@if (editing && !string.IsNullOrWhiteSpace(Model.ThumbnailUrl))
+        {
+            <img src="@Model.ThumbnailUrl" asp-append-version="true" alt="" width="160" height="90" class="cover-preview" loading="lazy" />
+        }</form-field>
+    <form-field name="PromoVideoEmbedUrl"
+                label="@L["Dx_PromoVideoEmbed"]"
+                value="@(Model.PromoVideoEmbedUrl)"
+                type="url"
+                placeholder="@(editing ? null : "https://player.vimeo.com/video/...")"
+                error="@(Err("PromoVideoEmbedUrl"))"
+                required />
+</div>
+
+<form-field type="textarea"
+            name="DescriptionEn"
+            label="@L["Dx_DescEn"]"
+            value="@(Model.DescriptionEn)"
+            rows="8"
+            error="@(Err("DescriptionEn"))"
+            required
+            data-editor="markdown"
+            maxlength="4000" />
+<form-field type="textarea"
+                                                                                                                     name="DescriptionAr"
+                                                                                                                     label="@L["Dx_DescAr"]"
+                                                                                                                     value="@(Model.DescriptionAr)"
+                                                                                                                     rows="8"
+                                                                                                                     error="@(Err("DescriptionAr"))"
+                                                                                                                     required
+                                                                                                                     data-editor="markdown"
+                                                                                                                     maxlength="4000"
+                                                                                                                     dir="rtl" />

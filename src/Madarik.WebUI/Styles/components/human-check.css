@@ -1,0 +1,29 @@
+/* The human-check widget (Scripts/human-check.js). Cloudflare's flexible widget is 65px tall: the space is reserved up
+   front so the form does not move when it appears. */
+[data-human-check] {
+    min-block-size: 65px; /* Cloudflare's widget height, not ours to tokenise */
+    inline-size: 100%;
+}
+
+[data-human-check].human-check--blocked {
+    min-block-size: 0;
+}
+
+[data-human-check] iframe {
+    max-inline-size: 100%;
+}
+
+/* Shown when Cloudflare's script is blocked (hidden until Scripts/human-check.js says so) and as the no-JavaScript line. */
+.human-check__note {
+    margin: 0;
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-size: var(--fs-sm);
+    line-height: 1.7;
+    color: var(--ink-muted);
+}
+
+.human-check__note[hidden] {
+    display: none;
+}

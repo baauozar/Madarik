@@ -1,0 +1,73 @@
+@* Terms of service: one H1, the "last updated" line, then fourteen sections. *@
+@{
+    ViewData["Title"] = L["HomeTerms_TermsOfServiceAcademicIntegrity"].Value;
+    ViewData["Description"] = L["Meta_Terms"].Value;
+    var updated = SiteOptions.Value.LegalLastUpdated;
+}
+
+<div class="wrap">
+    <header class="page-head">
+        <h1 bidi>@ViewData["Title"]</h1>
+        @if (updated is { } day)
+        {
+            <p class="page-head__lead">@L["HomeTerms_Updated", CultureFormatter.FormatDate(day.ToDateTime(TimeOnly.MinValue))]</p>
+        }
+    </header>
+    <article class="prose pb-8">
+        <h2>@L["HomeTerms_About_Title"]</h2>
+        <p>@L["HomeTerms_About_P1"]</p>
+        <p>@L["HomeTerms_About_P2"]</p>
+
+        <h2>@L["HomeTerms_Who_Title"]</h2>
+        <p>@L["HomeTerms_Who_P1"]</p>
+
+        <h2>@L["HomeTerms_Access_Title"]</h2>
+        <p>@L["HomeTerms_Access_P1"]</p>
+        <p>@L["HomeTerms_Access_P2"]</p>
+
+        <h2>@L["HomeTerms_Pay_Title"]</h2>
+        <p>@L["HomeTerms_Pay_P1"]</p>
+        <p>@L["HomeTerms_Pay_P2"]</p>
+
+        <h2>@L["HomeTerms_Refund_Title"]</h2>
+        <p>@L["HomeTerms_Refund_P1"]</p>
+        <p>@L["HomeTerms_Refund_P2"]</p>
+
+        <h2>@L["HomeTerms_Cert_Title"]</h2>
+        <p>@L["HomeTerms_Cert_P1"]</p>
+        <p>@L["HomeTerms_Cert_P2"]</p>
+
+        <h2>@L["HomeTerms_Rules_Title"]</h2>
+        <p>@L["HomeTerms_Rules_Intro"]</p>
+        <ul>
+            <li>@L["HomeTerms_Rules_Item1"]</li>
+            <li>@L["HomeTerms_Rules_Item2"]</li>
+            <li>@L["HomeTerms_Rules_Item3"]</li>
+            <li>@L["HomeTerms_Rules_Item4"]</li>
+        </ul>
+
+        <h2>@L["HomeTerms_Content_Title"]</h2>
+        <p>@L["HomeTerms_Content_P1"]</p>
+        <p>@L["HomeTerms_Content_P2"]</p>
+
+        <h2>@L["HomeTerms_Material_Title"]</h2>
+        <p>@L["HomeTerms_Material_P1"]</p>
+
+        <h2>@L["HomeTerms_Instructors_Title"]</h2>
+        <p>@L["HomeTerms_Instructors_P1"]</p>
+        <p>@L["HomeTerms_Instructors_P2"]</p>
+
+        <h2>@L["HomeTerms_Accounts_Title"]</h2>
+        <p>@L["HomeTerms_Accounts_P1"]</p>
+
+        <h2>@L["HomeTerms_Liability_Title"]</h2>
+        <p>@L["HomeTerms_Liability_P1"]</p>
+
+        <h2>@L["HomeTerms_Contact_Title"]</h2>
+        <p>@L["HomeTerms_Contact_P1"]</p>
+        <p><a asp-area="" asp-controller="Contact" asp-action="Index">@L["HomeTerms_Contact_Link"]</a></p>
+
+        <h2>@L["HomeTerms_Changes_Title"]</h2>
+        <p>@L["HomeTerms_Changes_P1"]</p>
+    </article>
+</div>

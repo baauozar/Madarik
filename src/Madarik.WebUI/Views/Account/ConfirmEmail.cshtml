@@ -1,0 +1,32 @@
+@* Opened from the account activation link. The link only shows this page; the button activates the account, because mail scanners open links on their own.
+   The sign-up password is asked as well: anyone can sign up with another person's address, so pressing the button alone
+   must never activate a stranger's password on the owner's email. *@
+@model Madarik.WebUI.Controllers.ConfirmEmailViewModel
+@{
+    ViewData["Title"] = L["AccountConfirm_Title"].Value;
+    ViewData["NoIndex"] = true;
+}
+
+<section class="wrap status">
+    <div class="status__sheet">
+        <p class="status__badge"><icon name="mail" /></p>
+        <h1>@L["AccountConfirm_Title"]</h1>
+        <p class="status__lead">@L["AccountConfirm_Body"]</p>
+        <form action="/account/confirm-email" method="post" class="form" x-data="submitOnce" @@submit="submitted">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="userId" value="@Model.UserId" />
+            <input type="hidden" name="code" value="@Model.Code" />
+            <form-field name="password"
+                        label="@L["Auth_PasswordLabel"]"
+                        type="password"
+                        hint="@L["AccountConfirm_PasswordHint"]"
+                        error="@(ViewData.ModelState["password"]?.Errors.FirstOrDefault()?.ErrorMessage)"
+                        autocomplete="current-password"
+                        maxlength="@Madarik.Domain.Constants.PasswordRules.MaxLength"
+                        required />
+            <div class="status__actions">
+                <button type="submit" class="btn btn--primary" :disabled="busy" :aria-busy="busy">@L["AccountConfirm_Button"]</button>
+            </div>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,180 @@
+@model IReadOnlyList<Madarik.Application.Features.Admin.AdminTestimonialDto>
+@using System.Globalization
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    ViewData["Title"] = L["AdminTestimonialsIndex_Testimonials"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["AdminTestimonialsIndex_ShownOnTheHomePage"]</p>
+        </div>
+        <div class="app-head__actions">
+            <button type="button" data-dialog-open="dlgNewTestimonial" class="btn btn--primary">
+                <icon name="plus" />@L["AdminTestimonialsIndex_AddTestimonial"]
+            </button>
+        </div>
+    </header>
+
+    @if (Model.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(L["AdminTestimonialsIndex_NoTestimonialsYet"].Value, L["AdminTestimonialsIndex_AddTheFirstOneWith"].Value)' />
+    }
+    else
+    {
+        <div class="stack stack--tight">
+            @foreach (var t in Model)
+            {
+                <details class="panel disclose">
+                    <summary class="panel__head">
+                        <avatar src="@t.AvatarUrl"
+                                name="@(isRtl ? t.StudentNameAr : t.StudentNameEn)"
+                                class="row-avatar"
+                                width="32"
+                                height="32"
+                                loading="lazy" />
+                        <span class="rows__main">
+                            <strong class="rows__title">@(isRtl ? t.StudentNameAr : t.StudentNameEn)</strong>
+                            <span class="rows__body">“@(isRtl ? t.QuoteAr : t.QuoteEn)”</span>
+                        </span>
+                        <span class="row-actions">
+                            <span class="num muted">#@t.DisplayOrder</span>
+                            <span class="btn btn--ghost btn--sm" aria-hidden="true">
+                                @L["AdminTestimonialsIndex_Edit"]<icon name="chevron-down" class="ic--sm ic--chev" />
+                            </span>
+                        </span>
+                    </summary>
+                    <div class="panel__body stack">
+                        <form action="/admin/testimonials/update" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="testimonialId" value="@t.Id" />
+                            <input type="hidden"
+                                   name="rowVersion"
+                                   value="@(t.RowVersion is { Length: > 0 } rv ? Convert.ToBase64String(rv) : "")" />
+                            <div class="form-grid">
+                                <form-field name="studentNameEn"
+                                            id="t-en-@t.Id"
+                                            label="@L["Dx_NameEn"]"
+                                            value="@t.StudentNameEn"
+                                            maxlength="120"
+                                            required />
+                                <form-field name="studentNameAr"
+                                            id="t-ar-@t.Id"
+                                            label="@L["Dx_NameAr"]"
+                                            value="@t.StudentNameAr"
+                                            maxlength="120"
+                                            required
+                                            dir="rtl" />
+                                <form-field type="textarea"
+                                            name="quoteEn"
+                                            id="t-qen-@t.Id"
+                                            label="@L["Dx_QuoteEn"]"
+                                            value="@t.QuoteEn"
+                                            rows="3"
+                                            maxlength="1000"
+                                            required />
+                                <form-field type="textarea"
+                                            name="quoteAr"
+                                            id="t-qar-@t.Id"
+                                            label="@L["Dx_QuoteAr"]"
+                                            value="@t.QuoteAr"
+                                            rows="3"
+                                            maxlength="1000"
+                                            required
+                                            dir="rtl" />
+                                <form-field name="avatarUrl"
+                                            id="t-av-@t.Id"
+                                            label="@L["Dx_AvatarUrl"]"
+                                            value="@t.AvatarUrl"
+                                            input-class="input--mono"
+                                            maxlength="500"
+                                            dir="ltr" />
+                                <form-field type="number"
+                                            name="displayOrder"
+                                            id="t-ord-@t.Id"
+                                            label="@L["Dx_Order"]"
+                                            value="@t.DisplayOrder"
+                                            min="0" />
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn--primary btn--sm">@L["AdminTestimonialsIndex_Save"]</button>
+                            </div>
+                        </form>
+                        <form action="/admin/testimonials/delete" method="post" class="disclose__danger">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="testimonialId" value="@t.Id" />
+                            <div>
+                                <button type="submit" data-confirm-submit class="btn btn--danger btn--sm">
+                                    <icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </details>
+            }
+        </div>
+    }
+</div>
+
+<dialog id="dlgNewTestimonial" class="ui-dialog ui-dialog--form" aria-labelledby="newTestimonialTitle">
+    <div class="dialog__head">
+        <h2 id="newTestimonialTitle" class="dialog__title">@L["AdminTestimonialsIndex_NewTestimonial"]</h2>
+        <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Dialog_Close"]">
+            <icon name="x" />
+        </button>
+    </div>
+    <div class="dialog__body">
+        <form action="/admin/testimonials/create" method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-grid">
+                <form-field name="studentNameEn"
+                            id="nt-en"
+                            label="@L["Dx_NameEn"]"
+                            maxlength="120"
+                            required />
+                <form-field name="studentNameAr"
+                            id="nt-ar"
+                            label="@L["Dx_NameAr"]"
+                            maxlength="120"
+                            required
+                            dir="rtl" />
+                <form-field type="textarea"
+                            name="quoteEn"
+                            id="nt-qen"
+                            label="@L["Dx_QuoteEn"]"
+                            rows="3"
+                            maxlength="1000"
+                            required />
+                <form-field type="textarea"
+                            name="quoteAr"
+                            id="nt-qar"
+                            label="@L["Dx_QuoteAr"]"
+                            rows="3"
+                            maxlength="1000"
+                            required
+                            dir="rtl" />
+                <form-field name="avatarUrl"
+                            id="nt-av"
+                            label="@L["Dx_AvatarUrl"]"
+                            input-class="input--mono"
+                            maxlength="500"
+                            dir="ltr"
+                            placeholder="/uploads/..." />
+                <form-field type="number"
+                            name="displayOrder"
+                            id="nt-ord"
+                            label="@L["Dx_Order"]"
+                            value="@(Model.Count + 1)"
+                            min="0" />
+            </div>
+            <div class="dialog__foot">
+                <button type="button" data-dialog-close class="btn btn--ghost">@L["Dialog_Cancel"]</button>
+                <button type="submit" class="btn btn--primary">@L["AdminTestimonialsIndex_Add"]</button>
+            </div>
+        </form>
+    </div>
+</dialog>

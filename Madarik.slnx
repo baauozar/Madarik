@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Madarik.Application/Madarik.Application.csproj" />
+    <Project Path="src/Madarik.Domain/Madarik.Domain.csproj" />
+    <Project Path="src/Madarik.Infrastructure/Madarik.Infrastructure.csproj" />
+    <Project Path="src/Madarik.WebUI/Madarik.WebUI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Madarik.IntegrationTests/Madarik.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,40 @@
+@* Localized strings for the dashboard scripts (Scripts/editor.js, Scripts/realtime.js, Scripts/shell.js), so no UI text lives in JS.
+   JSON in data-* attributes: the CSP allows no inline script, and Razor attribute-encodes the value. The { key, value }
+   form adds each entry, so a repeated key fails the page instead of silently replacing the first value. *@
+@using System.Text.Json
+@{
+    var editor = new Dictionary<string, string>
+    {
+        { "bold", L["Editor_Bold"].Value }, { "italic", L["Editor_Italic"].Value }, { "h", L["Editor_Heading"].Value },
+        { "list", L["Editor_BulletList"].Value }, { "ol", L["Editor_NumberedList"].Value }, { "quote", L["Editor_Quote"].Value },
+        { "code", L["Editor_Code"].Value }, { "link", L["Editor_Link"].Value }, { "write", L["Editor_Write"].Value },
+        { "preview", L["Editor_Preview"].Value }, { "url", L["Editor_LinkUrl"].Value }, { "empty", L["Editor_Empty"].Value },
+        { "toolbar", L["Editor_Toolbar"].Value }, { "text", L["Editor_Text"].Value },
+        { "item", L["Editor_ItemSample"].Value }, { "quoteSample", L["Editor_QuoteSample"].Value }, { "codeSample", L["Editor_CodeSample"].Value }
+    };
+    var notify = new Dictionary<string, string>
+    {
+        { "CourseAnnouncement", L["Notify_CourseAnnouncement"].Value },
+        { "QuestionAnswered", L["Notify_QuestionAnswered"].Value },
+        { "ProjectReviewed", L["Notify_ProjectReviewed"].Value },
+        { "CourseStatusChanged", L["Notify_CourseStatusChanged"].Value },
+        { "CourseSubmittedForReview", L["Notify_CourseSubmittedForReview"].Value },
+        { "TeachingApplication", L["Notify_TeachingApplication"].Value },
+        { "default", L["Notify_Default"].Value }
+    };
+    // Live-connection states (Scripts/hub-connection.js, lounge.js): offline = the browser has no network, error = server or connection problem.
+    var connection = new Dictionary<string, string>
+    {
+        { "connecting", L["StudentClassroomCourseChatLoungePartial_Connecting"].Value },
+        { "connected", L["StudentClassroomCourseChatLoungePartial_LiveConnected"].Value },
+        { "offline", L["StudentClassroomCourseChatLoungePartial_Offline"].Value },
+        { "error", L["Conn_Error"].Value }
+    };
+}
+<div id="uiStrings"
+     hidden
+     data-editor="@JsonSerializer.Serialize(editor)"
+     data-notify="@JsonSerializer.Serialize(notify)"
+     data-connection="@JsonSerializer.Serialize(connection)"
+     data-code-generate-failed="@L["AdminCouponsAndOutboxIndex_GenerateCodeFailed"].Value"
+     data-table-region="@L["Table_ScrollRegion"].Value"></div>

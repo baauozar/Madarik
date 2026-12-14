@@ -1,0 +1,85 @@
+@layer components {
+    /* ---------- Toast (type: success | error | info | warning, icon + text) ---------- */
+    .toast-host {
+        position: fixed;
+        inset-inline-end: var(--s-5);
+        bottom: var(--s-5);
+        z-index: 80;
+        display: grid;
+        gap: var(--s-2);
+        width: min(24rem, calc(100vw - 2 * var(--s-5)));
+        pointer-events: none;
+    }
+    .toast-host--top {
+        bottom: auto;
+        top: 4.75rem;
+    }
+    .toast {
+        pointer-events: auto;
+        display: flex;
+        align-items: flex-start;
+        gap: var(--s-3);
+        padding: var(--s-3) var(--s-4);
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-md);
+        box-shadow: var(--shadow-card);
+        font-size: var(--fs-sm);
+        transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+    }
+    .toast__ic {
+        margin-top: 2px;
+    }
+    .toast[data-type="success"] .toast__ic {
+        color: var(--success);
+    }
+    .toast[data-type="error"] {
+        border-color: var(--danger);
+    }
+    .toast[data-type="error"] .toast__ic {
+        color: var(--danger);
+    }
+    .toast[data-type="warning"] {
+        border-color: var(--pending);
+    }
+    .toast[data-type="warning"] .toast__ic {
+        color: var(--pending);
+    }
+    .toast[data-type="info"] .toast__ic {
+        color: var(--ink);
+    }
+    .toast__body {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .toast__title {
+        display: block;
+        font-weight: 500;
+    }
+    .toast__msg {
+        color: var(--ink-muted);
+    }
+    .toast__close {
+        width: 2rem;
+        height: 2rem;
+        margin-block: -0.25rem;
+        margin-inline-end: -0.5rem;
+    }
+    .toast.is-leaving {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .toast {
+            animation: toast-in var(--dur-2) var(--ease-out) both;
+        }
+    }
+    @keyframes toast-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+    }
+}

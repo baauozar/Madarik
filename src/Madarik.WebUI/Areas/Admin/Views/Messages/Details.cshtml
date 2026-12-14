@@ -1,0 +1,162 @@
+@* One contact message for the admin: the text, the order it is about (read live), the replies sent so far, and the three things an
+   admin can do with it: reply (the composer), refund (when the order allows) and close. Every subject, name and text is encoded by
+   Razor; BodyHtml of a reply is already rendered by OfficialMailMarkup, which encodes what it is given, so it is the only Html.Raw. *@
+@model Madarik.Application.Features.Admin.AdminMessageDetailsDto
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminMessageDetails_Title"].Value;
+    var order = Model.Order;
+    var closed = Model.Status == ContactMessageStatus.Closed;
+    var course = order is null ? string.Empty : CultureFormatter.Pick(order.CourseTitleEn, order.CourseTitleAr);
+    var rowVersion = Convert.ToBase64String(Model.RowVersion);
+    // FSI/PDI keep a Latin name or title from reordering the Arabic sentence the dialog puts it in.
+    static string Iso(string text) => "\u2068" + text + "\u2069";
+}
+
+<div class="page thread">
+    <a asp-action="Index" class="back-link"><icon name="arrow-right" class="ic--sm ic--back" />@L["Dash_Messages"]</a>
+
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p class="meta-line">
+                <partial name="~/Areas/Admin/Views/Shared/_MessageStatusBadge.cshtml" model="Model.Status" />
+                <span class="muted">@L[ContactMessageLabels.TopicKey(Model.Topic)]</span>
+                <span class="muted">@L[Model.IsFromStudent ? "Message_Sender_Student" : "Message_Sender_Visitor"]</span>
+                <span class="muted num num--words">@CultureFormatter.FormatDateTime(Model.CreatedAtUtc)</span>
+            </p>
+        </div>
+        <div class="app-head__actions">
+            @if (!closed)
+            {
+                <a asp-controller="Mail" asp-action="Compose" asp-route-messageId="@Model.Id" class="btn btn--primary">
+                    <icon name="reply" class="ic--sm ic--dir" />@L["AdminMessageDetails_Reply"]
+                </a>
+                <form asp-action="Close" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="messageId" value="@Model.Id" />
+                    <input type="hidden" name="rowVersion" value="@rowVersion" />
+                    <button type="submit" class="btn btn--ghost"
+                            data-confirm-submit
+                            data-confirm-title="@L["AdminMessageDetails_CloseConfirmTitle", Iso(Model.FullName)]"
+                            data-confirm-body="@L["AdminMessageDetails_CloseConfirmBody"]"
+                            data-confirm-label="@L["AdminMessageDetails_CloseConfirmButton"]">
+                        <icon name="lock" class="ic--sm" />@L["AdminMessageDetails_Close"]
+                    </button>
+                </form>
+            }
+        </div>
+    </header>
+
+    @if (closed)
+    {
+        <p class="notice" role="status"><icon name="lock" class="ic--sm" /><span>@L["Ctl_AdminMessages_Closed"]</span></p>
+    }
+
+    <section class="panel" aria-labelledby="msg-subject">
+        <div class="panel__body thread__sent">
+            <dl class="facts msg-from">
+                <div>
+                    <dt>@L["AdminMessageDetails_From"]</dt>
+                    <dd class="facts__text"><bdi>@Model.FullName</bdi></dd>
+                </div>
+                <div>
+                    <dt>@L["Field_Email"]</dt>
+                    <dd><bdi dir="ltr">@Model.Email</bdi></dd>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.Phone))
+                {
+                    <div>
+                        <dt>@L["Field_Phone"]</dt>
+                        <dd><bdi dir="ltr">@Model.Phone</bdi></dd>
+                    </div>
+                }
+            </dl>
+            <h2 id="msg-subject" dir="auto" bidi>@Model.Subject</h2>
+            <p class="thread__text" dir="auto" bidi aria-label="@L["AdminMessageDetails_Text"]">@Model.Message</p>
+        </div>
+    </section>
+
+    @if (order is not null)
+    {
+        <section class="panel" aria-labelledby="order-h">
+            <div class="panel__head"><h2 id="order-h">@L["AdminMessageDetails_OrderTitle"]</h2></div>
+            <div class="panel__body stack">
+                <dl class="facts">
+                    <div>
+                        <dt>@L["AdminMessageDetails_Course"]</dt>
+                        <dd class="facts__text"><bdi>@course</bdi></dd>
+                    </div>
+                    <div>
+                        <dt>@L["AdminMessageDetails_PaidOn"]</dt>
+                        <dd class="num num--words">@CultureFormatter.FormatDate(order.PaidAtUtc)</dd>
+                    </div>
+                    <div>
+                        <dt>@L["AdminMessageDetails_Age"]</dt>
+                        <dd class="num num--words">@CountedText.Of(L, "Count_Days").For(order.AgeDays)</dd>
+                    </div>
+                    <div>
+                        <dt>@L["AdminMessageDetails_Completion"]</dt>
+                        <dd class="num">@order.CompletionPercent%</dd>
+                    </div>
+                    <div>
+                        <dt>@L["Field_Price"]</dt>
+                        <dd class="num">@if (order.Amount <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(order.Amount) }</dd>
+                    </div>
+                </dl>
+
+                @if (order.RefundedAtUtc is not null || !order.CanRefund)
+                {
+                    <p class="notice notice--ok" role="status"><icon name="circle-check" class="ic--sm" /><span>@L["AdminMessageDetails_Refunded"]</span></p>
+                }
+                else
+                {
+                    <p class="notice @(order.IsOutsidePolicy ? "notice--wait" : "")" id="policy-note" role="status">
+                        <icon name="@(order.IsOutsidePolicy ? "triangle-alert" : "info")" class="ic--sm" />
+                        <span>@L[order.IsOutsidePolicy ? "AdminMessageDetails_OutsidePolicy" : "AdminMessageDetails_InPolicy"]</span>
+                    </p>
+                    @* In its own div: a form straight under .panel__body is a one-column grid (structure.css), not the inline field row. *@
+                    <div>
+                        <form asp-action="Refund" method="post" class="form__row form__row--inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="messageId" value="@Model.Id" />
+                            <input type="hidden" name="rowVersion" value="@rowVersion" />
+                            <form-field name="reason" id="refund-reason" label="@L["AdminAuditAndFinanceIndex_Reason"]" label-hidden
+                                        maxlength="500" placeholder="@L["AdminAuditAndFinanceIndex_Reason"]" />
+                            <div class="field-action">
+                                <button type="submit" class="btn btn--danger"
+                                        aria-describedby="policy-note"
+                                        data-confirm-submit
+                                        data-confirm-title="@L["AdminMessageDetails_RefundConfirmTitle"]"
+                                        data-confirm-body="@L["AdminMessageDetails_RefundConfirmBody", Iso(Model.FullName), Iso(course)]"
+                                        data-confirm-label="@L["AdminMessageDetails_RefundConfirmButton"]">
+                                    <icon name="rotate-ccw" class="ic--sm" />@L["AdminMessageDetails_Refund"]
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    @foreach (var reply in Model.Replies)
+    {
+        <article class="panel thread__reply" aria-labelledby="reply-@reply.Id">
+            <div class="panel__head">
+                <h2 id="reply-@reply.Id">@L["AdminMessageDetails_ReplyTitle"]</h2>
+                <span class="muted num num--words">@CultureFormatter.FormatDateTime(reply.SentAtUtc)</span>
+            </div>
+            <div class="panel__body">
+                <p class="meta-line">
+                    <partial name="~/Areas/Admin/Views/Shared/_EmailStatusBadge.cshtml" model="reply.Status" />
+                    <span class="muted"><bdi dir="ltr">@reply.ToEmail</bdi></span>
+                </p>
+                <p class="thread__subject" dir="auto" bidi>@reply.Subject</p>
+                @* BodyHtml is the server's own escaped markup render, which already isolates Latin runs; a bidi tag helper would re-wrap its tags *@
+                <div class="mail-body" dir="auto"><div>@Html.Raw(reply.BodyHtml)</div></div>
+            </div>
+        </article>
+    }
+</div>

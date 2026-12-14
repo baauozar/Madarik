@@ -1,0 +1,43 @@
+@* One section quiz. The page puts ViewData["CourseSlug"] and ViewData["ActiveLectureId"] for the submit form. *@
+@model Madarik.Application.Features.Classroom.DTOs.ClassroomQuizDto
+@{
+    var quiz = Model;
+}
+
+<div class="quiz">
+    <div class="quiz__head">
+        <strong>@L["StudentClassroomIndex_Quiz"] @CultureFormatter.Pick(quiz.TitleEn, quiz.TitleAr)</strong>
+        @if (quiz.BestScorePercentage.HasValue)
+        {
+            <span class="@(quiz.IsPassed ? "badge badge--ok" : "badge badge--wait") num">@quiz.BestScorePercentage% (@quiz.AttemptsUsed/@quiz.MaxAttempts)</span>
+        }
+    </div>
+
+    @if (quiz.AttemptsUsed < quiz.MaxAttempts)
+    {
+        <form asp-action="SubmitQuiz" method="post" class="form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="courseQuizId" value="@quiz.Id" />
+            <input type="hidden" name="courseSlug" value="@ViewData["CourseSlug"]" />
+            <input type="hidden" name="activeLectureId" value="@ViewData["ActiveLectureId"]" />
+
+            @foreach (var q in quiz.Questions)
+            {
+                <fieldset>
+                    <legend>@BidiText.Isolate(CultureFormatter.Pick(q.QuestionTextEn, q.QuestionTextAr))</legend>
+                    <label class="check"><input type="radio" name="answers[@q.Id]" value="0" required /> @q.OptionA</label>
+                    <label class="check"><input type="radio" name="answers[@q.Id]" value="1" /> @q.OptionB</label>
+                    <label class="check"><input type="radio" name="answers[@q.Id]" value="2" /> @q.OptionC</label>
+                    <label class="check"><input type="radio" name="answers[@q.Id]" value="3" /> @q.OptionD</label>
+                </fieldset>
+            }
+
+            <button type="submit" class="btn btn--primary btn--sm btn--block">@L["StudentClassroomIndex_SubmitQuizAnswers"]</button>
+        </form>
+    }
+    else if (quiz.NextAttemptAtUtc is { } nextAttempt)
+    {
+        var hoursLeft = Math.Max(1, (int)Math.Ceiling((nextAttempt - Clock.GetUtcNow().UtcDateTime).TotalHours));
+        <p class="muted" role="status">@L["StudentClassroomIndex_QuizAttemptsUsedUp", quiz.MaxAttempts, DurationFormatter.Format(hoursLeft * 60, (k, a) => L[k, a].Value)]</p>
+    }
+</div>

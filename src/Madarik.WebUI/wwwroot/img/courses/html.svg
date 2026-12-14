@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" width="640" height="320" fill="none" stroke="#948979" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Course cover"><!-- Notebook line art: an element's opening and closing brackets around a page outline. -->
+  <g stroke-width="1" opacity=".18"><path d="M0 40h320M0 80h320M0 120h320"/></g>
+  <path d="M112 52l-28 28 28 28M208 52l28 28-28 28" stroke-width="1.8"/>
+  <path d="M172 46l-24 68" stroke-width="1.6"/>
+  <rect x="128" y="36" width="64" height="88" rx="6" stroke-width="1" opacity=".35"/>
+  <circle cx="160" cy="80" r="2.5" fill="#948979" stroke="none"/>
+</svg>

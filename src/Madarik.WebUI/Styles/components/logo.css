@@ -1,0 +1,30 @@
+@layer components {
+    /* ---------- Logo ---------- */
+    .logo {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        text-decoration: none;
+        color: var(--ink);
+    }
+    .logo__mark {
+        width: 1.75rem;
+        height: 1.75rem;
+        color: var(--ink);
+        flex: none;
+    }
+    .logo__word {
+        font-weight: 600;
+        font-size: 1.375rem;
+        line-height: 1;
+        letter-spacing: 0;
+    }
+    .logo__latin {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+        font-weight: 500;
+        padding-inline-start: var(--s-2);
+        border-inline-start: 1px solid var(--line);
+        line-height: 1;
+    }
+}

@@ -1,0 +1,244 @@
+@model Madarik.WebUI.Areas.Admin.Controllers.AdminAuditAndFinancePageViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Nav_Admin_AuditAndFinance"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["AdminAuditAndFinanceIndex_RealTimeActiveSessionsRevenue"]</p>
+        </div>
+        <div class="app-head__actions">
+            <a href="/healthz"
+               target="_blank"
+               rel="noopener"
+               class="btn btn--ghost btn--sm"
+               title="/healthz"><icon name="activity" class="ic--sm" />@L["Dx_ServerStatus"]</a>
+            <a href="/sitemap.xml"
+               target="_blank"
+               rel="noopener"
+               class="btn btn--ghost btn--sm"
+               title="/sitemap.xml"><icon name="map" class="ic--sm" />@L["Dx_Sitemap"]</a>
+            @* A POST: the export is audited, and a GET that writes could be triggered by a link on another site. *@
+            <form action="/admin/maintenance/export-snapshot" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn--ghost btn--sm"><icon name="package" class="ic--sm" />@L["Dx_SnapshotJson"]</button>
+            </form>
+            <a href="/admin/auditandfinance/export-csv"
+               class="btn btn--primary btn--sm"><icon name="download" class="ic--sm" />@L["AdminAuditAndFinanceIndex_ExportPlatformCSV"]</a>
+        </div>
+    </header>
+
+    <section class="panel" aria-labelledby="ledger-h">
+        <div class="panel__head"><h2 id="ledger-h">@L["Dx_RevenueSplit"]</h2></div>
+        <dl class="spec spec--panel">
+            <div><dt>@L["AdminAuditAndFinanceIndex_TotalGrossRevenue"]</dt><dd class="num">@CultureFormatter.PriceHtml(Model.FinancialLedger.GrossRevenue)</dd></div>
+            <div><dt>@L["AdminAuditAndFinanceIndex_PlatformNetCommission20"]</dt><dd class="num">@CultureFormatter.PriceHtml(Model.FinancialLedger.PlatformFeeTotal)</dd></div>
+            <div><dt>@L["AdminAuditAndFinanceIndex_InstructorsPayoutShare80"]</dt><dd class="num">@CultureFormatter.PriceHtml(Model.FinancialLedger.InstructorNetPayoutTotal)</dd></div>
+        </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="orders-h">
+        <div class="panel__head">
+            <h2 id="orders-h">@L["AdminAuditAndFinanceIndex_PaidOrdersLedgerRefundManagement"]</h2>
+            <span class="panel__meta num">@CountedText.Of(L, "Count_Transactions").For(Model.FinancialLedger.RecentOrders.Count)</span>
+        </div>
+        @if (Model.FinancialLedger.RecentOrders.Count == 0)
+        {
+            <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["AdminAuditAndFinanceIndex_NoPaidTransactionsRecordedYet"].Value, L["Admin_NoOrdersHint"].Value, null, null, "chart") { Compact = true }' />
+        }
+        else
+        {
+            @* The refund policy only warns: the admin still decides every refund (RefundPolicy). *@
+            <p class="panel__lede"><icon name="info" class="ic--sm" /><span>@L["AdminAuditAndFinanceIndex_PolicyReminder"]</span></p>
+            <div class="table-wrap">
+                <table class="table table--sticky-head table--ledger">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Dx_Reference"]</th>
+                            <th scope="col">@L["VerifyCertificateVerify_Course"]</th>
+                            <th scope="col">@L["Dx_GrossSplit"]</th>
+                            <th scope="col">@L["AdminAuditAndFinanceIndex_PaidDate"]</th>
+                            <th scope="col">@L["AdminAuditAndFinanceIndex_Progress"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminAuditAndFinanceIndex_RefundAction"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ord in Model.FinancialLedger.RecentOrders)
+                        {
+                            var warnId = $"refund-warn-{ord.OrderId:N}";
+                            var shortRef = ord.PaymentReference.Length > 13 ? ord.PaymentReference[..13] : ord.PaymentReference;
+                            <tr data-outside-policy="@(ord.IsOutsidePolicy ? "true" : "false")">
+                                <td class="cell-main"><bdi class="num" dir="ltr" title="@ord.PaymentReference">@shortRef</bdi></td>
+                                <td class="cell-title" data-label="@L["VerifyCertificateVerify_Course"]">@BidiText.Isolate(CultureFormatter.Pick(ord.CourseTitleEn, ord.CourseTitleAr))</td>
+                                <td data-label="@L["Dx_GrossSplit"]">
+                                    <div>
+                                        <span class="num">@if (ord.GrossAmount <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(ord.GrossAmount) }</span>
+                                        <p class="sub">@L["Dx_Platform"] @CultureFormatter.PriceHtml(ord.PlatformShare)
+                                            · @L["Dx_Instructor"] @CultureFormatter.PriceHtml(ord.InstructorNetShare)</p>
+                                    </div>
+                                </td>
+                                <td data-label="@L["AdminAuditAndFinanceIndex_PaidDate"]">
+                                    <bdi class="num num--words">@CultureFormatter.FormatDate(ord.PaidAtUtc)</bdi>
+                                    <p class="sub">@L["AdminAuditAndFinanceIndex_DaysSinceOrder", ord.OrderAgeDays]</p>
+                                </td>
+                                <td class="cell-self">
+                                    <div class="refund-progress">
+                                        <span>@L["AdminAuditAndFinanceIndex_Completed", ord.CompletionPercent]</span>
+                                        <div class="bar"
+                                             style="--p: @((Math.Clamp(ord.CompletionPercent, 0, 100) / 100m).ToString("0.##", CultureInfo.InvariantCulture))"
+                                             aria-hidden="true"><i></i></div>
+                                        @if (ord.IsOutsidePolicy)
+                                        {
+                                            <p class="policy-warn"><span class="badge badge--wait">@L["AdminAuditAndFinanceIndex_OutsidePolicyShort"]</span></p>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <button type="button" class="icon-btn" popovertarget="row-@ord.OrderId" aria-label="@L["Row_MoreActions"] - @(ord.PaymentReference)">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                        <div id="row-@ord.OrderId" popover class="menu">
+                                            <button type="button" class="menu__item" data-copy="@ord.PaymentReference" data-copied-label="@L["Error_Copied"]">
+                                                <icon name="copy" class="ic--sm" /><span data-copy-label>@L["AdminAuditAndFinanceIndex_CopyReference"]</span>
+                                            </button>
+                                            <hr class="menu__rule" />
+                                            @if (ord.IsOutsidePolicy)
+                                            {
+                                                <p class="menu__note policy-warn" id="@warnId"><icon name="triangle-alert" class="ic--sm" /><span>@L["AdminAuditAndFinanceIndex_OutsidePolicyWarning"]</span></p>
+                                            }
+                                            <form asp-action="RefundOrder" method="post" class="menu__form">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="orderId" value="@ord.OrderId" />
+                                                <form-field name="reason" id="reason-@ord.OrderId" label="@L["AdminAuditAndFinanceIndex_Reason"]" label-hidden
+                                                            input-class="input--sm" maxlength="500" placeholder="@L["AdminAuditAndFinanceIndex_Reason"]" />
+                                                <button type="submit"
+                                                        data-confirm-submit
+                                                        class="btn btn--danger menu__item"
+                                                        aria-describedby="@(ord.IsOutsidePolicy ? warnId : null)"><icon name="rotate-ccw" class="ic--sm" />@L["AdminAuditAndFinanceIndex_RefundRevoke"]</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="sessions-h">
+        <div class="panel__head">
+            <h2 id="sessions-h">@(L["View_AdminAuditAndFinanceIndex_ActiveUserSessions", Model.ActiveSessions.Count].Value)</h2>
+            <span class="panel__meta">@L["AdminAuditAndFinanceIndex_Last60MinsWindow"]</span>
+        </div>
+        @if (Model.ActiveSessions.Count == 0)
+        {
+            <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["AdminAuditAndFinanceIndex_NoActiveAuthenticatedSessionsRecorded"].Value, L["Admin_NoSessionsHint"].Value, null, null, "notes") { Compact = true }' />
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminUsersIndex_User"]</th>
+                            <th scope="col">@L["AdminAuditAndFinanceIndex_Role"]</th>
+                            <th scope="col">@L["AdminAuditAndFinanceIndex_CurrentPath"]</th>
+                            <th scope="col">@L["Dx_IpClient"]</th>
+                            <th scope="col" class="is-num">@L["AdminAuditAndFinanceIndex_LastSeen"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.ActiveSessions)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    @{ var sessionName = Model.Names.GetValueOrDefault(s.UserId) is { } n ? PersonName.Pick(n.FullNameEn, n.FullNameAr, CultureFormatter.IsRtl) : null; }
+                                    <span class="dot @(s.IsOnlineAt(Clock.GetUtcNow().UtcDateTime) ? "dot--ok" : "dot--wait")" aria-hidden="true"></span><b class="session-name">@(sessionName ?? s.UserEmail)</b>
+                                    @if (sessionName is not null)
+                                    {
+                                        <p class="sub sub--email"><bdi dir="ltr">@s.UserEmail</bdi></p>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge badge--muted">@L["Dx_Role" + s.RoleBadge]</span>
+                                </td>
+                                <td><bdi class="num" dir="ltr">@s.LastPath</bdi></td>
+                                <td>
+                                    <bdi class="num" dir="ltr">@s.IpAddress</bdi>
+                                    <p class="sub"><bdi dir="ltr">@s.UserAgentShort</bdi></p>
+                                </td>
+                                <td class="is-num"><bdi class="num" dir="ltr">@s.LastActivityUtc.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) UTC</bdi></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="audit-h">
+        <div class="panel__head">
+            <h2 id="audit-h">@L["AdminAuditAndFinanceIndex_SecurityOperationsAuditTrail"]</h2>
+            <a asp-area="Admin"
+               asp-controller="Activity"
+               asp-action="Index"
+               class="link-arrow">@L["Dx_AllActivity"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+        </div>
+        @if (Model.AuditLogs.Count == 0)
+        {
+            <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["AdminAuditAndFinanceIndex_NoAdministrativeAuditLogsRecorded"].Value, L["Admin_NoAuditHint"].Value, null, null, "notes") { Compact = true }' />
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Dx_Actor"]</th>
+                            <th scope="col">@L["AdminActivityIndex_Action"]</th>
+                            <th scope="col">@L["AdminActivityIndex_Entity"]</th>
+                            <th scope="col">@L["Dx_Summary"]</th>
+                            <th scope="col" class="is-num">@L["Dx_Timestamp"] (UTC)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model.AuditLogs)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    @{ var logName = PersonName.Pick(log.ActorNameEn, log.ActorNameAr, CultureFormatter.IsRtl); }
+                                    @(logName ?? log.ActorEmail)
+                                    <p class="sub"><bdi dir="ltr">@(logName is null ? log.IpAddress : log.ActorEmail)</bdi></p>
+                                </td>
+                                <td><span class="@AuditDisplay.Tone(log.ActionName)" title="@log.ActionName">@AuditDisplay.Action(log.ActionName, L)</span></td>
+                                <td class="@(AuditDisplay.IsOwnAccount(log.EntityName, log.EntityId, log.ActorUserId) ? "cell-none" : null)">
+                                    @if (!AuditDisplay.IsOwnAccount(log.EntityName, log.EntityId, log.ActorUserId))
+                                    {
+                                        <span title="@log.EntityId">@AuditDisplay.Entity(log.EntityName, L)</span>
+                                    }
+                                </td>
+                                @{ var logSignIn = AuditDisplay.SignIn(log.DetailsSummary); }
+                                @if (logSignIn is not null)
+                                {
+                                    <td title="@log.DetailsSummary">@logSignIn</td>
+                                }
+                                else
+                                {
+                                    var logDetails = AuditDisplay.Details(log.DetailsSummary, L);
+                                    <td class="cell-clip" title="@(logDetails is null ? null : log.DetailsSummary)"><bdi dir="auto" bidi>@(logDetails ?? log.DetailsSummary)</bdi></td>
+                                }
+                                <td class="is-num"><bdi class="num" dir="ltr">@log.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</bdi></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

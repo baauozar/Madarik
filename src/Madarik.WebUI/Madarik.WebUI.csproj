@@ -1,0 +1,56 @@
+<!-- Path: src/Madarik.WebUI/Madarik.WebUI.csproj -->
+<Project Sdk="Microsoft.NET.Sdk.Web">
+	<PropertyGroup>
+		<UserSecretsId>madarik-enterprise-web-secrets-v1</UserSecretsId>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Madarik.Application\Madarik.Application.csproj" />
+		<ProjectReference Include="..\Madarik.Infrastructure\Madarik.Infrastructure.csproj" />
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="Madarik.IntegrationTests" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Mediator.SourceGenerator">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.AspNetCore.OutputCaching.StackExchangeRedis" />
+		<PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.SqlClient" />
+		<PackageReference Include="Serilog.AspNetCore" />
+		<PackageReference Include="Serilog.Formatting.Compact" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="wwwroot\img\" />
+	</ItemGroup>
+	<!-- Read by WebApplicationFactory tests (environment "Testing", content root = this folder); never shipped. -->
+	<ItemGroup>
+		<Content Update="appsettings.Testing.json" CopyToPublishDirectory="Never" />
+	</ItemGroup>
+
+	<!-- Frontend assets (C3-F1). Runs before the compile (BeforeBuild, not after it), reinstalls packages when
+	     package-lock.json is newer than the installed tree, and is skipped when no source changed since the last build,
+	     so dotnet test / dotnet ef do not rebuild the CSS and JS every time. -SkipAssets=true skips both. -->
+	<ItemGroup>
+		<FrontendSource Include="Styles/**/*;Scripts/**/*;Views/**/*.cshtml;Areas/**/*.cshtml;package.json;package-lock.json" />
+	</ItemGroup>
+	<Target Name="InstallFrontendPackages" Condition="'$(SkipAssets)' != 'true'"
+	        Inputs="package-lock.json" Outputs="node_modules/.package-lock.json">
+		<Exec Command="npm ci" WorkingDirectory="$(MSBuildProjectDirectory)" />
+	</Target>
+	<Target Name="BuildFrontendAssets" BeforeTargets="BeforeBuild" DependsOnTargets="InstallFrontendPackages"
+	        Condition="'$(SkipAssets)' != 'true'"
+	        Inputs="@(FrontendSource)" Outputs="wwwroot/css/app.css;wwwroot/js/main.js">
+		<Exec Command="npm run build" WorkingDirectory="$(MSBuildProjectDirectory)" />
+	</Target>
+</Project>

@@ -1,0 +1,615 @@
+@layer components {
+    /* ---------- Student: certificates ---------- */
+    .credentials {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-5);
+    }
+    @media (max-width: 860px) {
+        .credentials {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .credentials > li {
+        min-inline-size: 0;
+    }
+    .credential {
+        display: grid;
+        /* One column that may shrink: with the default auto track a long title or the button label set the card's width. */
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--s-4);
+        align-content: space-between;
+        padding: var(--s-5);
+    }
+    .credential__top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--s-2) var(--s-4);
+        align-items: center;
+    }
+    .credential h2 {
+        font-size: var(--fs-lg);
+        overflow-wrap: anywhere;
+    }
+    /* The long verification label wraps inside the button on a narrow phone instead of running out of it. */
+    .credential .btn {
+        white-space: normal;
+        text-align: center;
+        padding-block: var(--s-2);
+    }
+    .credential dl {
+        display: grid;
+        gap: var(--s-2);
+        padding: var(--s-3) var(--s-4);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+    }
+    .credential dl > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--s-1) var(--s-4);
+        font-size: var(--fs-xs);
+    }
+    .credential dt {
+        color: var(--ink-muted);
+    }
+    .credential dd {
+        font-family: var(--font-mono);
+        direction: ltr;
+        user-select: all;
+        overflow-wrap: anywhere;
+    }
+
+    /* ---------- Student: classroom ---------- */
+    .classroom {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 22rem;
+        gap: var(--s-6);
+        align-items: start;
+    }
+    .classroom--theater {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .classroom--theater .classroom__aside {
+        display: none;
+    }
+    @media (max-width: 1100px) {
+        .classroom {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .classroom__aside {
+        position: sticky;
+        top: 5rem;
+        max-height: calc(100dvh - 6rem);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        display: grid;
+        gap: var(--s-6);
+    }
+    @media (max-width: 1100px) {
+        .classroom__aside {
+            position: static;
+            max-height: none;
+        }
+    }
+    /* One column: video, then notes / questions / lounge, then the lesson list (it used to sit between them, which left the notes
+       ~1,400px down). Previous / next links under the video cover moving on. The primary column dissolves into the grid so its
+       panels and the aside can be ordered. */
+    @media (max-width: 1100px) {
+        .classroom:not(.classroom--theater) .classroom__main {
+            display: contents;
+        }
+        .classroom:not(.classroom--theater) .classroom__main > * {
+            order: 2;
+        }
+        .classroom:not(.classroom--theater) .classroom__main > :first-child {
+            order: 1;
+        }
+        .classroom:not(.classroom--theater) .classroom__aside {
+            order: 3;
+        }
+    }
+    .player {
+        aspect-ratio: 16 / 9;
+        background: #000;
+        position: relative;
+    }
+    .player iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+    }
+    /* classroom.js: set while the pointer is on the lesson bar, so a click there never lands in the video frame. */
+    .player--inert iframe {
+        pointer-events: none;
+    }
+    .player__empty {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: var(--s-2);
+        padding: var(--s-6);
+        text-align: center;
+        color: var(--sand-100);
+    }
+    .player__bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-4);
+        padding: var(--s-4) var(--s-5);
+    }
+    /* The "watch 80%" hint keeps its line when hidden: the button must not move under the pointer as it unlocks. */
+    .player__bar .field__hint[hidden] {
+        display: block;
+        visibility: hidden;
+    }
+    /* Previous / next lesson under the player. The arrow icon points to the reading end (flipped in RTL by .ic--dir),
+       so the "previous" one is mirrored back. */
+    .lesson-nav {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--s-3);
+        padding: 0 var(--s-5) var(--s-4);
+    }
+    .lesson-nav__next {
+        margin-inline-start: auto;
+    }
+    .lesson-nav__prev .ic--dir {
+        transform: scaleX(-1);
+    }
+    :root[dir="rtl"] .lesson-nav__prev .ic--dir {
+        transform: none;
+    }
+    .player__bar h2 {
+        font-size: var(--fs-lg);
+        overflow-wrap: anywhere;
+    }
+    .lessons > details {
+        border-top: 1px solid var(--line);
+    }
+    .lessons > details:first-child {
+        border-top: 0;
+    }
+    .lessons summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-3);
+        padding: var(--s-3) var(--s-4);
+        cursor: pointer;
+        font-weight: 500;
+    }
+    .lessons summary::-webkit-details-marker {
+        display: none;
+    }
+    .lessons summary > :first-child {
+        min-width: 0;
+    }
+    .lessons summary > :last-child {
+        flex: none;
+        white-space: nowrap;
+        font-weight: 400;
+    }
+    .lessons summary:hover {
+        background: var(--surface-2);
+    }
+    .lesson {
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        padding: var(--s-2) var(--s-4);
+        text-decoration: none;
+        font-size: var(--fs-sm);
+        border-inline-start: 2px solid transparent;
+    }
+    .lesson:hover {
+        background: var(--surface-2);
+    }
+    /* The current lesson carries the notebook margin line (the same 2px sand rule as the sidebar's current item). */
+    .lesson[aria-current="page"] {
+        background: var(--surface-2);
+        border-inline-start-color: var(--accent);
+        font-weight: 500;
+    }
+    .lesson[data-landed] {
+        background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    }
+    .lesson .ic.ic--done,
+    .lesson:hover .ic.ic--done {
+        color: var(--success);
+    }
+    .syllabus__progress {
+        padding: var(--s-4) var(--s-5);
+        border-bottom: 1px solid var(--line);
+    }
+    .lesson .ic {
+        color: var(--ink-muted);
+    }
+    .lesson[aria-current="page"] .ic,
+    .lesson:hover .ic {
+        color: var(--ink);
+    }
+    .lesson .num {
+        margin-inline-start: auto;
+        color: var(--ink-muted);
+    }
+    .lesson:hover .num,
+    .lesson[aria-current="page"] .num {
+        color: var(--ink);
+    }
+    .lesson__title {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .lesson--locked {
+        color: var(--ink-muted);
+        cursor: not-allowed;
+    }
+    .lesson--locked:hover {
+        background: none;
+    }
+    .lesson--locked:hover .ic,
+    .lesson--locked:hover .num {
+        color: var(--ink-muted);
+    }
+    .quiz {
+        display: grid;
+        gap: var(--s-3);
+        padding: var(--s-4);
+        background: var(--bg);
+        border-top: 1px solid var(--line);
+        font-size: var(--fs-sm);
+    }
+    .quiz fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: var(--s-2);
+        min-width: 0;
+    }
+    .quiz legend {
+        font-weight: 500;
+        padding: 0;
+        margin-bottom: var(--s-1);
+    }
+    .quiz__head {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--s-3);
+        align-items: baseline;
+    }
+    .lounge__box {
+        height: 16rem;
+        max-height: 16rem;
+        overflow-y: auto;
+        display: grid;
+        gap: var(--s-2);
+        align-content: start;
+        padding: var(--s-3);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        font-size: var(--fs-sm);
+    }
+    .lounge__hint {
+        text-align: center;
+        color: var(--ink-muted);
+        padding-block: var(--s-8);
+    }
+    /* No messages yet: a short box with its one line, not a tall empty well; it grows to 16rem with the first message. */
+    .lounge__box:has(> .lounge__hint:not([hidden])) {
+        height: auto;
+        min-height: 6rem;
+        align-content: center;
+    }
+    .lounge__box:has(> .lounge__hint:not([hidden])) .lounge__hint {
+        padding-block: 0;
+    }
+    .lounge__msg {
+        padding: var(--s-2) var(--s-3);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        display: grid;
+        gap: 2px;
+    }
+    .lounge__meta {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--s-3);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .lounge__meta strong {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .lounge__report {
+        margin-block: -0.5rem;
+        margin-inline-end: -0.5rem;
+    }
+    .lounge__hidden {
+        font-style: normal;
+    }
+    .lounge__tag {
+        font-size: var(--fs-xs);
+        font-weight: 500;
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        padding: 0 6px;
+        margin-inline-start: var(--s-2);
+    }
+    .lounge__form {
+        display: flex;
+        gap: var(--s-2);
+    }
+    .lounge__form .input {
+        flex: 1;
+        min-width: 0;
+    }
+    /* ---------- Classroom: tabs under the player ---------- */
+    .tabs--panel {
+        flex-wrap: nowrap;
+        gap: 0;
+        padding-inline: var(--s-3);
+        border-bottom: 1px solid var(--line);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .tabs--panel[hidden] {
+        display: none;
+    }
+    .tabs--panel [role="tab"] {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        min-height: 3rem;
+        padding-inline: var(--s-4);
+        border: 0;
+        border-block-end: 2px solid transparent;
+        margin-block-end: -1px;
+        background: transparent;
+        color: var(--ink-muted);
+        font: inherit;
+        font-size: var(--fs-sm);
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color var(--dur-1), border-color var(--dur-1);
+    }
+    .tabs--panel [role="tab"]:hover {
+        color: var(--ink);
+        border-block-end-color: var(--line-field);
+    }
+    .tabs--panel [role="tab"][aria-selected="true"],
+    .tabs--panel [role="tab"][aria-selected="true"]:hover {
+        color: var(--ink);
+        font-weight: 500;
+        border-block-end-color: var(--accent);
+    }
+    @media (max-width: 560px) {
+        /* Three equal tabs that fit a 360px phone. */
+        .tabs--panel [role="tab"] {
+            flex: 1 1 0;
+            min-width: 0;
+            justify-content: center;
+            padding-inline: var(--s-2);
+        }
+    }
+    .tabs__n {
+        min-width: 1.5rem;
+        padding-inline: 6px;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+        font-size: var(--fs-xs);
+        text-align: center;
+    }
+    .tabs-panel > [role="tabpanel"] {
+        min-width: 0;
+    }
+    [role="tabpanel"][hidden] {
+        display: none;
+    }
+    [role="tabpanel"]:focus-visible {
+        outline-offset: -2px;
+    }
+    .tabpanel__tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-2) var(--s-4);
+        padding: var(--s-3) var(--s-5);
+        font-size: var(--fs-sm);
+    }
+    .chips-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2) var(--s-4);
+    }
+    .chips-row__label {
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        color: var(--ink-muted);
+    }
+    .chips-row__list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2);
+    }
+    /* The complete button opens: one small pop (look only; the gate itself is script and server). */
+    @media (prefers-reduced-motion: no-preference) {
+        #completeButton[data-pop] {
+            animation: complete-pop var(--dur-2) var(--ease-out);
+        }
+        @keyframes complete-pop {
+            from {
+                transform: scale(0.94);
+            }
+        }
+    }
+    .status-line {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+
+    /* ---------- Student home, second column: this week, the certificate in reach, the last note ---------- */
+    .week {
+        padding: var(--s-4) var(--s-5);
+        display: grid;
+        gap: var(--s-3);
+    }
+    .week__line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s-3);
+    }
+    .week__line b {
+        font-family: var(--font-mono);
+        font-weight: 500;
+        font-size: 1.375rem;
+    }
+    /* «0 من 3» holds an Arabic word: the body face, digits stay Western and aligned. */
+    :root[lang="ar"] .week__line b {
+        font-family: var(--font-sans);
+        font-variant-numeric: tabular-nums;
+    }
+    .week__line > span {
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    /* Seven cells for the last seven days, oldest first (the row reads in the page direction). */
+    .days {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: var(--s-1);
+    }
+    .day {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .day i {
+        display: block;
+        inline-size: 100%;
+        block-size: 1.75rem;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--line);
+        background: repeating-linear-gradient(to bottom, transparent 0 7px, var(--rule) 7px 8px);
+    }
+    .day[data-done="true"] i {
+        background: var(--progress);
+        border-color: var(--progress);
+    }
+    .day[data-today="true"] {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .day[data-today="true"] i {
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+    }
+    .week__foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-1) var(--s-3);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        border-block-start: 1px solid var(--line);
+        padding-block-start: var(--s-3);
+    }
+    .goal-pick {
+        display: grid;
+        gap: var(--s-1);
+        padding: var(--s-2);
+    }
+    .goal-pick label {
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        min-height: 2.5rem;
+        padding-inline: var(--s-3);
+        border-radius: var(--r-sm);
+        font-size: var(--fs-sm);
+        cursor: pointer;
+    }
+    .goal-pick label:hover {
+        background: var(--surface-2);
+    }
+    .goal-pick input {
+        accent-color: var(--btn-bg);
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+        margin: 0;
+    }
+    .goal-pick .btn {
+        margin-block-start: var(--s-1);
+    }
+    .reach {
+        padding: var(--s-4) var(--s-5);
+        display: grid;
+        gap: var(--s-2);
+    }
+    .reach h3 {
+        font-size: var(--fs-app);
+        font-weight: 500;
+    }
+    .reach p {
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .reach .link-arrow {
+        padding-block: 0;
+    }
+    .last-note {
+        padding: var(--s-4) var(--s-5);
+    }
+    .last-note .note {
+        padding: 0;
+        padding-inline-start: var(--s-4);
+        border: 0;
+    }
+    .last-note .note::before {
+        inset-inline-start: 0;
+        inset-block: 2px;
+    }
+    .last-note .note p:last-child {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* At least a 24px target (WCAG 2.5.8): "Video not playing?" sits in a 14px hint line. */
+    button.link-quiet {
+        min-block-size: 1.5rem;
+        min-inline-size: 1.5rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        color: var(--ink-muted);
+        text-decoration: underline;
+        cursor: pointer;
+    }
+}

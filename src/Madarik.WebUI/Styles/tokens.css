@@ -1,0 +1,161 @@
+/* ---------- Theme-independent tokens ---------- */
+:root {
+    --graphite-900: #222831;
+    --graphite-850: #2a3039;
+    --graphite-800: #393e46;
+    --sand-500: #948979;
+    --sand-400: #a39886; /* text on a graphite slide, 5.2:1; same in both themes */
+    --sand-200: #dfd0b8;
+    --sand-100: #ede6da;
+    --paper-100: #f4efe6;
+    --paper-50: #fbf8f3;
+    --paper-200: #eae3d6;
+
+    --font-sans: "Madarik Sans", system-ui, sans-serif;
+    --font-mono: "Madarik Mono", ui-monospace, monospace;
+
+    /* type scale: nothing below 14px, in either language */
+    --fs-xs: 0.875rem;
+    --fs-sm: 0.875rem;
+    --fs-body: 1rem;
+    --fs-app: 0.875rem;
+    --fs-lg: 1.125rem;
+    --fs-h3: 1.25rem;
+    --fs-h2: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+    --fs-h1: clamp(2rem, 1.45rem + 2.2vw, 3.25rem);
+    --lh-body: 1.6;
+    --lh-ar: 1.8;
+    --lh-head: 1.15;
+    --tracking-head: -0.025em;
+    --w-head: 600;
+    --w-body: 400;
+
+    --s-1: 0.25rem;
+    --s-2: 0.5rem;
+    --s-3: 0.75rem;
+    --s-4: 1rem;
+    --s-5: 1.25rem;
+    --s-6: 1.5rem;
+    --s-8: 2rem;
+    --s-10: 2.5rem;
+    --s-12: 3rem;
+    --s-16: 4rem;
+    --gutter: clamp(1rem, 4vw, 2.5rem);
+    --container: 74rem;
+    --r-sm: 6px;
+    --r-md: 12px;
+    --rule-gap: 2rem;
+    --sidebar-w: 15.5rem;
+    --sidebar-w-collapsed: 4rem;
+
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* cross-fades: theme switch, tabs, theatre mode */
+    --dur-1: 140ms;
+    --dur-2: 220ms;
+    --dur-3: 480ms;
+    --dur-4: 720ms; /* heading lines, ruled-in sheets */
+    --dir: 1;
+}
+
+/* Arabic: bigger body, no tracking, softer weights */
+:root[lang="ar"] {
+    --fs-xs: 0.875rem;
+    --fs-sm: 0.9375rem;
+    --fs-body: 1.0625rem;
+    --fs-app: 0.9375rem;
+    --fs-lg: 1.1875rem;
+    --lh-body: var(--lh-ar);
+    --lh-head: 1.4;
+    --tracking-head: 0;
+    --w-head: 500;
+    --w-body: 350;
+}
+
+:root[dir="rtl"] {
+    --dir: -1;
+}
+
+/* ---------- Light theme (default) ---------- */
+:root {
+    color-scheme: light;
+    --bg: var(--paper-100);
+    --surface: var(--paper-50);
+    --surface-2: var(--paper-200);
+    --ink: var(--graphite-900);
+    --ink-muted: #675e50;
+    --line: #e2d9ca;
+    --line-field: #8a7f6e;
+    --accent: var(--sand-500); /* decorative only, never small text */
+    --btn-bg: var(--graphite-900);
+    --btn-ink: var(--paper-100);
+    --btn-bg-hover: var(--graphite-800);
+    --focus: var(--graphite-900);
+    --progress: var(--graphite-800);
+    --danger: #a2402f;
+    --success: #3f6b45;
+    --pending: #7a5a1c;
+    --rule: rgb(148 137 121 / 0.16);
+    --shadow-card: 0 1px 2px rgb(34 40 49 / 0.06), 0 12px 32px -16px rgb(34 40 49 / 0.22);
+}
+
+/* ---------- Dark theme: explicit choice, or the system when nothing is saved ---------- */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: var(--graphite-900);
+    --surface: var(--graphite-850);
+    --surface-2: var(--graphite-800);
+    --ink: var(--sand-100);
+    --ink-muted: #b5aa98;
+    --line: var(--graphite-800);
+    --line-field: var(--sand-500);
+    --accent: var(--sand-500);
+    --btn-bg: var(--sand-200);
+    --btn-ink: var(--graphite-900);
+    --btn-bg-hover: var(--sand-100);
+    --focus: var(--sand-200);
+    --progress: var(--sand-200);
+    --danger: #e8a196;
+    --success: #a9c7a0;
+    --pending: #e0c48e;
+    --rule: rgb(223 208 184 / 0.07);
+    --shadow-card: 0 1px 0 rgb(237 230 218 / 0.04) inset, 0 16px 40px -20px rgb(0 0 0 / 0.6);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: var(--graphite-900);
+        --surface: var(--graphite-850);
+        --surface-2: var(--graphite-800);
+        --ink: var(--sand-100);
+        --ink-muted: #b5aa98;
+        --line: var(--graphite-800);
+        --line-field: var(--sand-500);
+        --accent: var(--sand-500);
+        --btn-bg: var(--sand-200);
+        --btn-ink: var(--graphite-900);
+        --btn-bg-hover: var(--sand-100);
+        --focus: var(--sand-200);
+        --progress: var(--sand-200);
+        --danger: #e8a196;
+        --success: #a9c7a0;
+        --pending: #e0c48e;
+        --rule: rgb(223 208 184 / 0.07);
+        --shadow-card: 0 1px 0 rgb(237 230 218 / 0.04) inset, 0 16px 40px -20px rgb(0 0 0 / 0.6);
+    }
+}
+
+@theme inline {
+    --color-bg: var(--bg);
+    --color-ink: var(--ink);
+    --color-line: var(--line);
+}
+
+@theme {
+    --font-sans: "Madarik Sans", system-ui, sans-serif;
+    --font-mono: "Madarik Mono", ui-monospace, monospace;
+    --text-xs: 0.875rem;
+    --text-xs--line-height: 1.5;
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --shadow-card: 0 1px 2px rgb(34 40 49 / 0.06), 0 12px 32px -16px rgb(34 40 49 / 0.22);
+}

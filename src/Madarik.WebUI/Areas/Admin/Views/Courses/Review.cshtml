@@ -1,0 +1,164 @@
+@* The admin's review page: the course as a student would meet it, then the decision. The actions stay in view while reading. *@
+@model Madarik.Application.Features.Courses.Queries.GetCourseForReview.CourseForReviewDto
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    var title = CultureFormatter.Pick(Model.TitleEn, Model.TitleAr);
+    ViewData["Title"] = L["Rev_Title"];
+    var inReview = Model.Status == CourseStatus.PendingReview;
+    var lessonCount = Model.Sections.Sum(s => s.Lessons.Count);
+    var firstVideo = Model.Sections.SelectMany(s => s.Lessons).Select(l => l.VideoEmbedUrl).FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
+    var questions = CountedText.Of(L, "Count_Questions");
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <a href="/admin/courses" class="back-link"><icon name="arrow-right" class="ic--sm ic--back" />@L["Dx_BackToCourses"]</a>
+            <h1 bidi>@title</h1>
+            <p><partial name="Components/_StatusBadge" model="Model.Status" /> @if (Model.SubmittedAtUtc is { } submittedAt) { <span class="num--words">@string.Format(L["Rev_SubmittedOn"].Value, CultureFormatter.FormatDate(submittedAt))</span> }</p>
+        </div>
+    </header>
+
+    @* Sticky decision bar: Publish and Reject (the same reject dialog as the courses list, with a required reason). *@
+    @if (Model.Status != CourseStatus.Published)
+    {
+        <div class="review-bar" role="region" aria-label="@L["Rev_Actions"]">
+            @if (Model.CanPublish)
+            {
+                <form asp-area="Admin" asp-controller="Courses" asp-action="Publish" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="courseId" value="@Model.Id" />
+                    <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(Model.RowVersion!)" />
+                    <button type="submit" class="btn btn--primary btn--sm"><icon name="check" class="ic--sm" />@L["AdminDashboardIndex_Publish"]</button>
+                </form>
+            }
+            else
+            {
+                @* A course without a lesson cannot be published (Course.SetStatus refuses it); say why instead of offering the button. *@
+                <button type="button" class="btn btn--primary btn--sm" disabled aria-describedby="publish-reason"><icon name="check" class="ic--sm" />@L["AdminDashboardIndex_Publish"]</button>
+                <p class="sub review-bar__note" id="publish-reason">@L["Rev_PublishNeedsLessons"]</p>
+            }
+            @if (inReview)
+            {
+                <button type="button" class="btn btn--ghost btn--sm" data-dialog-open="reject-review"><icon name="circle-x" class="ic--sm" />@L["Dx_Reject"]</button>
+            }
+        </div>
+    }
+
+    <div class="cols">
+        <div class="stack">
+            <section class="panel" aria-labelledby="rev-about">
+                <div class="panel__head"><h2 id="rev-about">@L["Rev_Details"]</h2></div>
+                <div class="review-about">
+                    @if (!string.IsNullOrWhiteSpace(Model.ThumbnailUrl))
+                    {
+                        <img class="review-cover" src="@Model.ThumbnailUrl" asp-append-version="true" alt="" width="480" height="300" decoding="async" />
+                    }
+                    <dl class="facts">
+                        <div><dt>@L["Course_Instructor"]</dt><dd bidi>@CultureFormatter.Pick(Model.InstructorNameEn, Model.InstructorNameAr)</dd></div>
+                        <div><dt>@L["AdminDashboardIndex_Category"]</dt><dd bidi>@CultureFormatter.Pick(Model.CategoryNameEn, Model.CategoryNameAr)</dd></div>
+                        <div><dt>@L["Dx_Tuition"]</dt><dd>@if (Model.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(Model.Price) }</dd></div>
+                        <div><dt>@L["Cur_Lessons"]</dt><dd class="num">@lessonCount</dd></div>
+                    </dl>
+                    <p bidi class="review-text">@CultureFormatter.Pick(Model.DescriptionEn, Model.DescriptionAr)</p>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="rev-content">
+                <div class="panel__head"><h2 id="rev-content">@L["StudentClassroomIndex_CourseSyllabusQuizzes"]</h2></div>
+                <ol class="review-sections">
+                    @foreach (var sec in Model.Sections)
+                    {
+                        <li>
+                            <h3 bidi>@CultureFormatter.Pick(sec.TitleEn, sec.TitleAr)@if (sec.ChangedSinceLastReview) { <text> </text><span class="badge badge--wait">@L["Rev_Changed"]</span> }</h3>
+                            @if (sec.Lessons.Count == 0)
+                            {
+                                <p class="muted">@L["Rev_NoLessons"]</p>
+                            }
+                            else
+                            {
+                                <ul class="review-lessons">
+                                    @foreach (var lec in sec.Lessons)
+                                    {
+                                        <li>
+                                            <span bidi>@CultureFormatter.Pick(lec.TitleEn, lec.TitleAr)</span>
+                                            <span class="review-lessons__meta">
+                                                @if (lec.ChangedSinceLastReview) { <span class="badge badge--wait">@L["Rev_Changed"]</span> }
+                                                @if (lec.IsFreePreview) { <span class="badge badge--ok">@L["Dx_FreePreview"]</span> }
+                                                @if (string.IsNullOrWhiteSpace(lec.VideoEmbedUrl)) { <span class="badge badge--wait">@L["Dx_NoVideo"]</span> }
+                                                else { <a href="@lec.VideoEmbedUrl" target="_blank" rel="noopener noreferrer" class="link-quiet num" dir="ltr">@lec.VideoEmbedUrl</a> }
+                                                <span class="num">@lec.DurationFormatted</span>
+                                            </span>
+                                            @if (lec.Attachments.Count > 0)
+                                            {
+                                                <span class="review-lessons__files">@L["Rev_Files"]: @foreach (var a in lec.Attachments) { <bdi class="review-chip">@BidiText.Isolate(CultureFormatter.Pick(a.TitleEn, a.TitleAr))</bdi> }</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            @if (sec.Quiz is { QuestionCount: > 0 } quiz)
+                            {
+                                <details class="ol-quiz">
+                                    <summary>@L["Cur_SectionQuiz"] <span class="muted">@questions.For(quiz.QuestionCount)</span>@if (quiz.ChangedSinceLastReview) { <text> </text><span class="badge badge--wait">@L["Rev_Changed"]</span> }</summary>
+                                    <ol>@foreach (var q in quiz.Questions) { <li bidi>@CultureFormatter.Pick(q.QuestionTextEn, q.QuestionTextAr)</li> }</ol>
+                                </details>
+                            }
+                        </li>
+                    }
+                </ol>
+            </section>
+
+            @if (Model.CapstoneEnabled)
+            {
+                <section class="panel" aria-labelledby="rev-final">
+                    <div class="panel__head"><h2 id="rev-final">@L["AuditEntity_FinalProject"]</h2></div>
+                    <div class="review-about"><p bidi class="review-text">@CultureFormatter.Pick(Model.CapstoneBriefEn ?? "", Model.CapstoneBriefAr ?? "")</p></div>
+                </section>
+            }
+        </div>
+
+        <div class="stack">
+            @if (!string.IsNullOrWhiteSpace(firstVideo))
+            {
+                <section class="panel" aria-labelledby="rev-video">
+                    <div class="panel__head"><h2 id="rev-video">@L["Rev_VideoPreview"]</h2></div>
+                    <div class="review-video"><iframe src="@firstVideo" title="@L["Rev_VideoPreview"]" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                </section>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.LastRejectionReason))
+            {
+                <section class="panel" aria-labelledby="rev-note">
+                    <div class="panel__head"><h2 id="rev-note">@L["Dx_ReviewFeedback"]</h2></div>
+                    <div class="review-about"><p bidi class="review-text">@Model.LastRejectionReason</p></div>
+                </section>
+            }
+        </div>
+    </div>
+
+    @if (inReview)
+    {
+        <dialog id="reject-review" class="ui-dialog ui-dialog--form" data-dialog-reopen="@(Context.Request.Query.ContainsKey("reject") ? "true" : "false")" aria-labelledby="reject-review-t">
+            <div class="dialog__head">
+                <h2 id="reject-review-t" class="dialog__title">@L["Dx_Reject"]: @title</h2>
+                <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Dialog_Close"]"><icon name="x" /></button>
+            </div>
+            <div class="dialog__body">
+                <form asp-area="Admin" asp-controller="Courses" asp-action="RejectToDraft" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="courseId" value="@Model.Id" />
+                    <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(Model.RowVersion!)" />
+                    <input type="hidden" name="fromReview" value="true" />
+                    <form-field type="textarea" name="reviewNotes" id="rej-review" label="@L["Dx_RejectionReason"]" rows="3" dir="auto" required
+                                minlength="@Madarik.Application.Features.Courses.Commands.ChangeStatus.ChangeCourseStatusCommandValidator.MinRejectionReasonLength"
+                                maxlength="2000" />
+                    <div class="dialog__foot">
+                        <button type="button" data-dialog-close class="btn btn--ghost btn--sm">@L["Dialog_Cancel"]</button>
+                        <button type="submit" class="btn btn--danger btn--sm">@L["Dx_ConfirmReject"]</button>
+                    </div>
+                </form>
+            </div>
+        </dialog>
+    }
+</div>

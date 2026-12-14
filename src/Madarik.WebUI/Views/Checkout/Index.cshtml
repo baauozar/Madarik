@@ -1,0 +1,89 @@
+@* Enrollment page: the course, a promo code, and a receipt. Demo mode takes no payment: the fake card fields were removed
+   (they invited people to type real card data into a page that does not need it). *@
+@model Madarik.Application.Features.Checkout.CheckoutPreviewDto
+@{
+    ViewData["Title"] = L["CheckoutIndex_Checkout"].Value;
+    ViewData["NoIndex"] = true;
+    var title = CultureFormatter.Pick(Model.CourseTitleEn, Model.CourseTitleAr);
+    var couponRejected = Model.CouponAttempted && !Model.IsCouponValid;
+    var isFree = Model.OriginalPrice <= 0m; // nothing to discount or refund: no promo code, no refund note
+}
+
+<div class="wrap">
+    <header class="page-head">
+        <p class="eyebrow"><a href="@SeoLinks.CoursePath(Model.CourseSlug, Model.CourseSlugAr)" class="text-link">@BidiText.Isolate(title)</a> &middot; @L["CheckoutIndex_Enrollment"]</p>
+        <h1>@L["CheckoutIndex_OneLastStep"]</h1>
+    </header>
+
+    <p class="notice notice--wait mb-8" role="status">
+        <icon name="info" />
+        <span><strong>@L["Checkout_DemoBanner"]</strong> <span class="muted">@L["Checkout_DemoCardHint"]</span></span>
+    </p>
+
+    <div class="course-body">
+        <div class="course-body__main">
+            <div class="flex gap-5 items-start">
+                <div class="cover w-32 sm:w-44 shrink-0 rounded-sm border border-line"><img src="@Model.ThumbnailUrl" asp-append-version="true" alt="" width="352" height="176" decoding="async" /></div>
+                <div class="min-w-0">
+                    <h2 class="text-xl">@BidiText.Isolate(title)</h2>
+                    <p class="muted mt-1">@BidiText.Isolate(CultureFormatter.Pick(Model.InstructorNameEn, Model.InstructorNameAr))</p>
+                </div>
+            </div>
+
+            @if (!isFree)
+            {
+            <form action="/checkout/@Model.CourseId" method="get" class="form">
+                <div class="form__row form__row--inline">
+                    <form-field name="couponCode" id="couponCodeInput" label="@L["CheckoutIndex_GrantOrPromoCode"]"
+                                value="@(Model.AppliedCouponCode ?? Model.AttemptedCouponCode ?? "")" input-class="font-mono uppercase"
+                                autocomplete="off" spellcheck="false" dir="ltr" maxlength="64"
+                                error="@(couponRejected ? L["Checkout_CouponInvalid"].Value : null)"
+                                aria-describedby="@(Model.IsCouponValid ? "couponStatus" : null)" />
+                    <div class="field-action">
+                        <button type="submit" class="btn btn--ghost">@L["CheckoutIndex_Apply"]</button>
+                    </div>
+                </div>
+                @if (Model.IsCouponValid)
+                {
+                    <p id="couponStatus" class="notice notice--ok" role="status">
+                        <icon name="circle-check" />@L["Checkout_CouponApplied", Model.AppliedCouponCode ?? string.Empty, Model.DiscountPercentage].Value
+                    </p>
+                }
+            </form>
+            }
+        </div>
+
+        <aside class="course-aside" aria-label="@L["CheckoutIndex_Receipt"]">
+            <div class="panel">
+                <div class="panel__head"><h2>@L["CheckoutIndex_Receipt"]</h2></div>
+                <div class="panel__body grid gap-4">
+                    <dl class="spec">
+                        <div><dt>@L["Course_TuitionFee"]</dt><dd class="num">@if (Model.OriginalPrice <= 0m) { @L["Course_Free"]
+                            } else { @CultureFormatter.PriceHtml(Model.OriginalPrice) }</dd></div>
+                        @if (Model.DiscountPercentage > 0)
+                        {
+                            <div><dt>@(L["View_CheckoutIndex_Grant", Model.DiscountPercentage].Value)</dt><dd class="num" dir="ltr">-@CultureFormatter.PriceHtml(Model.OriginalPrice - Model.FinalPrice)</dd></div>
+                        }
+                        <div><dt class="font-medium">@L["CheckoutIndex_Total"]</dt><dd class="num text-xl">@if (Model.FinalPrice <= 0m)
+                            { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(Model.FinalPrice) }</dd></div>
+                    </dl>
+                    <p class="muted text-sm">@L["Checkout_PricesInUsd"]</p>
+
+                    <form action="/checkout/pay" method="post" x-data="submitOnce" @@submit="submitted">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="courseId" value="@Model.CourseId" />
+                        <input type="hidden" name="couponCode" value="@Model.AppliedCouponCode" />
+                        <button type="submit"
+                                class="btn btn--primary btn--block"
+                                :disabled="busy"
+                                :aria-busy="busy">@L["CheckoutIndex_ConfirmEnrollment"]<icon name="arrow-right" class="ic--dir" /></button>
+                    </form>
+                    @if (!isFree)
+                    {
+                        <p class="muted text-sm">@L["CheckoutIndex_AdministrationCanRefundAndRevoke"]</p>
+                    }
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>

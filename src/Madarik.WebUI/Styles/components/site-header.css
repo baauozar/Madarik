@@ -1,0 +1,143 @@
+@layer components {
+    /* ---------- Public header ---------- */
+    .site-head {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: color-mix(in srgb, var(--bg) 86%, transparent);
+        -webkit-backdrop-filter: saturate(1.2) blur(12px);
+        backdrop-filter: saturate(1.2) blur(12px);
+        border-bottom: 1px solid var(--line);
+    }
+    /* Scroll behaviour comes from site-header.js: the line shows after 8px, the bar leaves on the way down and returns on the
+       way up. Without the script the bar is simply sticky with its line. */
+    .js .site-head {
+        border-bottom-color: transparent;
+        transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+    }
+    .js .site-head.is-scrolled {
+        border-bottom-color: var(--line);
+    }
+    .js .site-head.is-away:not(:focus-within) {
+        transform: translateY(-100%);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .js .site-head.is-away:not(:focus-within) {
+            transform: none;
+        }
+    }
+    .site-head__row {
+        display: flex;
+        align-items: center;
+        gap: var(--s-6);
+        min-height: 4rem;
+    }
+    .site-nav {
+        display: flex;
+        gap: var(--s-1);
+        margin-inline-start: var(--s-4);
+    }
+    .site-nav a {
+        padding: var(--s-2) var(--s-3);
+        border-radius: var(--r-sm);
+        text-decoration: none;
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        transition: color var(--dur-1), background-color var(--dur-1);
+    }
+    .site-nav a:hover,
+    .site-nav a[aria-current="page"] {
+        color: var(--ink);
+        background: var(--surface-2);
+    }
+    /* One shared highlight (site-header.js) replaces the per-link ground. Its position is measured in physical pixels, so it is
+       anchored with physical left/top on purpose. */
+    .site-nav {
+        position: relative;
+        isolation: isolate;
+    }
+    .site-nav__ink {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: -1;
+        width: 96px;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+        transform-origin: 0 0;
+        opacity: 0;
+        pointer-events: none;
+        transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+    }
+    .site-nav.has-ink a:hover,
+    .site-nav.has-ink a[aria-current="page"] {
+        background: none;
+    }
+    .site-head__tools {
+        display: flex;
+        align-items: center;
+        gap: var(--s-1);
+        margin-inline-start: auto;
+    }
+    .site-head__bell:empty {
+        display: none;
+    }
+    .site-head__auth {
+        display: flex;
+        align-items: center;
+        gap: var(--s-2);
+    }
+    .nav-toggle {
+        display: none;
+    }
+    @media (max-width: 860px) {
+        .site-nav,
+        .site-head__auth {
+            display: none;
+        }
+        .nav-toggle {
+            display: inline-grid;
+        }
+    }
+    /* A signed-in header carries more (bell, desk link, sign out): the menu moves into the drawer earlier so nothing overflows. */
+    @media (max-width: 1180px) {
+        .site-head--in .site-nav,
+        .site-head--in .site-head__auth {
+            display: none;
+        }
+        .site-head--in .nav-toggle {
+            display: inline-grid;
+        }
+    }
+    @media (max-width: 480px) {
+        .icon-btn__text {
+            display: none;
+        }
+        .icon-btn--label {
+            padding-inline: 0;
+            width: 2.5rem;
+            justify-content: center;
+        }
+    }
+    @media (max-width: 400px) {
+        .logo__latin {
+            display: none;
+        }
+        .site-head__row {
+            gap: var(--s-1);
+        }
+        .site-head__tools {
+            gap: 0;
+        }
+    }
+    @media (min-width: 861px) {
+        .site-head:not(.site-head--in) + .drawer--site {
+            display: none;
+        }
+    }
+    @media (min-width: 1181px) {
+        .site-head--in + .drawer--site {
+            display: none;
+        }
+    }
+}

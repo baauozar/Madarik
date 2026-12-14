@@ -1,0 +1,86 @@
+@* Privacy policy: one H1, the "last updated" line, then eleven sections. *@
+@{
+    ViewData["Title"] = L["HomePrivacy_PrivacyPolicy"].Value;
+    ViewData["Description"] = L["Meta_Privacy"].Value;
+    var updated = SiteOptions.Value.LegalLastUpdated;
+}
+
+<div class="wrap">
+    <header class="page-head">
+        <h1 bidi>@ViewData["Title"]</h1>
+        @if (updated is { } day)
+        {
+            <p class="page-head__lead">@L["HomePrivacy_Updated", CultureFormatter.FormatDate(day.ToDateTime(TimeOnly.MinValue))]</p>
+        }
+    </header>
+    <article class="prose pb-8">
+        <h2>@L["HomePrivacy_About_Title"]</h2>
+        <p>@L["HomePrivacy_About_P1"]</p>
+        <p>@L["HomePrivacy_About_P2"]</p>
+
+        <h2>@L["HomePrivacy_Data_Title"]</h2>
+        <p>@L["HomePrivacy_Data_Intro"]</p>
+        <ul>
+            <li>@L["HomePrivacy_Data_Item1"]</li>
+            <li>@L["HomePrivacy_Data_Item2"]</li>
+            <li>@L["HomePrivacy_Data_Item3"]</li>
+            <li>@L["HomePrivacy_Data_Item4"]</li>
+            <li>@L["HomePrivacy_Data_Item5"]</li>
+            <li>@L["HomePrivacy_Data_Item6"]</li>
+        </ul>
+
+        <h2>@L["HomePrivacy_Use_Title"]</h2>
+        <p>@L["HomePrivacy_Use_P1"]</p>
+        <p>@L["HomePrivacy_Use_P2"]</p>
+
+        <h2>@L["HomePrivacy_Visible_Title"]</h2>
+        <p>@L["HomePrivacy_Visible_P1"]</p>
+
+        <h2>@L["HomePrivacy_Cookies_Title"]</h2>
+        <p>@L["HomePrivacy_Cookies_P1"]</p>
+        <p>@L["HomePrivacy_Cookies_P2"]</p>
+        <p>@L["HomePrivacy_Cookies_P3"]</p>
+
+        <h2>@L["HomePrivacy_Third_Title"]</h2>
+        <ul>
+            <li>@L["HomePrivacy_Third_Item1"]</li>
+            <li>@L["HomePrivacy_Third_Item2"]</li>
+            <li>@L["HomePrivacy_Third_Item3"]</li>
+            <li>@L["HomePrivacy_Third_Item4"]</li>
+        </ul>
+        <p><a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">@L["HomePrivacy_Third_Link"]</a></p>
+        <p>@L["HomePrivacy_Third_P1"]</p>
+
+        <h2>@L["HomePrivacy_Keep_Title"]</h2>
+        <p>@L["HomePrivacy_Keep_Intro"]</p>
+        <ul>
+            <li>@L["HomePrivacy_Keep_Item1"]</li>
+            <li>@L["HomePrivacy_Keep_Item2"]</li>
+            <li>@L["HomePrivacy_Keep_Item3"]</li>
+            <li>@L["HomePrivacy_Keep_Item4"]</li>
+            <li>@L["HomePrivacy_Keep_Item5"]</li>
+            <li>@L["HomePrivacy_Keep_Item6"]</li>
+            <li>@L["HomePrivacy_Keep_Item7"]</li>
+        </ul>
+
+        <h2>@L["HomePrivacy_Rights_Title"]</h2>
+        <p>@L["HomePrivacy_Rights_P1"]</p>
+        <p>@L["HomePrivacy_Rights_P2"]</p>
+        <p>@L["HomePrivacy_Rights_P3"]</p>
+        <p>@L["HomePrivacy_Rights_P4"]</p>
+
+        <h2>@L["HomePrivacy_Safe_Title"]</h2>
+        <p>@L["HomePrivacy_Safe_P1", PasswordRules.MinLength]</p>
+        <p>@L["HomePrivacy_Safe_P2"]</p>
+
+        <h2>@L["HomePrivacy_Age_Title"]</h2>
+        <p>@L["HomePrivacy_Age_P1"]</p>
+
+        <h2>@L["HomePrivacy_Contact_Title"]</h2>
+        <p>@L["HomePrivacy_Contact_P1"]</p>
+        <p><a asp-area="" asp-controller="Contact" asp-action="Index">@L["HomePrivacy_Contact_Link"]</a></p>
+
+        <h2>@L["HomePrivacy_Changes_Title"]</h2>
+        <p>@L["HomePrivacy_Changes_P1"]</p>
+    </article>
+</div>

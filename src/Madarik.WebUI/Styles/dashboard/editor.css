@@ -1,0 +1,116 @@
+@layer components {
+    /* ---------- Rich editor (Scripts/editor.js) ---------- */
+    .editor {
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        background: var(--bg);
+        overflow: hidden;
+        transition: border-color var(--dur-1);
+    }
+    .editor:focus-within {
+        outline: 2px solid var(--focus);
+        border-color: var(--focus);
+    }
+    .editor__bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px;
+        padding: 4px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+    }
+    .editor__btn {
+        display: inline-grid;
+        place-items: center;
+        min-width: 2.25rem;
+        height: 2.25rem;
+        padding: 0 6px;
+        border: 1px solid transparent;
+        border-radius: var(--r-sm);
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+    }
+    .editor__btn:hover:not(:disabled) {
+        background: var(--surface-2);
+    }
+    .editor__btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    .editor__sep {
+        width: 1px;
+        height: 1.25rem;
+        margin-inline: 4px;
+        background: var(--line);
+    }
+    .editor__tabs {
+        margin-inline-start: auto;
+        display: inline-flex;
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        overflow: hidden;
+    }
+    .editor__tabs button {
+        min-height: 2.25rem;
+        padding-inline: var(--s-3);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        color: var(--ink-muted);
+        background: transparent;
+        cursor: pointer;
+    }
+    .editor__tabs button:hover {
+        color: var(--ink);
+    }
+    .editor__tabs button.is-active {
+        background: var(--surface-2);
+        color: var(--ink);
+    }
+    .editor .editor__input {
+        display: block;
+        width: 100%;
+        min-height: 8rem;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        padding: var(--s-3) var(--s-4);
+        resize: vertical;
+        line-height: 1.6;
+    }
+    .editor .editor__input:focus {
+        outline: none;
+    }
+    .editor__preview {
+        min-height: 8rem;
+        padding: var(--s-3) var(--s-4);
+    }
+    .editor__foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--s-1) var(--s-4);
+        padding: var(--s-1) var(--s-3);
+        border-top: 1px solid var(--line);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .editor__hint {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-1) var(--s-3);
+    }
+    /* "286 / 4000" stays on one line. In a narrow editor (a two-column form) the hint keeps its own row whole and the
+       counter takes the next one at the end, instead of the hint breaking into three ragged lines beside it. */
+    .editor__foot > :last-child {
+        flex: none;
+        margin-inline-start: auto;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .editor__foot .is-near {
+        color: var(--pending);
+        font-weight: 600;
+    }
+}

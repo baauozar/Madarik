@@ -1,0 +1,142 @@
+@using System.Globalization
+@using System.Text.Json
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider Versions
+@{
+    var culture = CultureInfo.CurrentUICulture;
+    var lang = culture.TwoLetterISOLanguageName;
+    var isRtl = culture.TextInfo.IsRightToLeft;
+    var dir = isRtl ? "rtl" : "ltr";
+    // _AuthLayout sets this: the account pages are a full-height split screen with their own logo and tools, no site header/footer.
+    var bare = ViewData["BareShell"] is true;
+
+    var siteName = L["Site_Name"].Value;
+    var pageTitle = ViewData["Title"]?.ToString() ?? siteName;
+    // A blank description (an instructor without a bio summary) falls back to the site's own.
+    var pageDesc = SeoText.Description(ViewData["Description"]?.ToString() is { } d && !string.IsNullOrWhiteSpace(d) ? d : L["Site_DefaultDescription"].Value);
+    // App:PublicBaseUrl, never the Host header; the path is lower-cased and encoded (SeoLinks). Course pages pass their own
+    // paths (the Arabic one carries SlugAr).
+    var baseUrl = SeoLinks.BaseUrl(SiteOptions.Value.PublicBaseUrl);
+    var seo = SeoLinks.Build(baseUrl, ViewData["SeoPaths"] as SeoPaths ?? SeoLinks.ForPath(Context.Request.Path.Value), isRtl);
+    var canonicalUrl = seo.Canonical;
+    var ogImage = ViewData["OgImage"]?.ToString() ?? $"{baseUrl}/img/og-default.png";
+    // Site images carry the same ?v= content hash as the other assets, so a changed share image is fetched again.
+    if (ogImage.StartsWith(baseUrl + "/img/", StringComparison.Ordinal))
+    {
+        ogImage = baseUrl + Versions.AddFileVersionToPath(Context.Request.PathBase, ogImage[baseUrl.Length..]);
+    }
+
+    var orgSchema = StructuredData.Organization(siteName, baseUrl);
+}
+<!DOCTYPE html>
+<html lang="@lang" dir="@dir">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@SeoText.Title(pageTitle, siteName)</title>
+    <meta name="description" content="@pageDesc" />
+    @if (ViewData["NoIndex"] is true)
+    {
+        @* A page kept out of the index names no canonical (the two signals disagree). *@
+        <meta name="robots" content="noindex, nofollow" />
+    }
+    else
+    {
+        @if (ViewData["NoIndexFollow"] is true)
+        {
+            @* A variant of an indexed page (a sorted catalogue): out of the index, its links followed, the canonical names the page. *@
+            <meta name="robots" content="noindex, follow" />
+        }
+        <link rel="canonical" href="@canonicalUrl" />
+    }
+    <link rel="alternate" hreflang="ar" href="@seo.Arabic" />
+    <link rel="alternate" hreflang="en" href="@seo.English" />
+    <link rel="alternate" hreflang="x-default" href="@seo.XDefault" />
+    <link rel="alternate" type="application/atom+xml" title="@L["Feed_Title"]" href="@SeoLinks.Build(baseUrl, SeoLinks.ForPath(AtomFeed.Path), isRtl).Canonical" />
+    <link rel="icon" href="~/favicon.ico" sizes="48x48" asp-append-version="true" />
+    <link rel="icon" href="~/img/favicon.svg" type="image/svg+xml" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" asp-append-version="true" />
+    <link rel="manifest" href="~/manifest.webmanifest" asp-append-version="true" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="@siteName" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@pageDesc" />
+    <meta property="og:url" content="@canonicalUrl" />
+    <meta property="og:image" content="@ogImage" />
+    @if (ViewData["OgImageSize"] is "1200x630")
+    {
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+    }
+    @if (ViewData["OgImageAlt"] is string ogImageAlt && !string.IsNullOrWhiteSpace(ogImageAlt))
+    {
+        <meta property="og:image:alt" content="@ogImageAlt" />
+    }
+    <meta property="og:locale" content="@seo.OgLocale" />
+    <meta property="og:locale:alternate" content="@seo.OgLocaleAlternate" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@pageTitle" />
+    <meta name="twitter:description" content="@pageDesc" />
+    <meta name="twitter:image" content="@ogImage" />
+    @if (ViewData["OgImageAlt"] is string twitterImageAlt && !string.IsNullOrWhiteSpace(twitterImageAlt))
+    {
+        <meta name="twitter:image:alt" content="@twitterImageAlt" />
+    }
+    @* theme-color needs literal colours (no CSS variables): these two hexes mirror --paper-100 and --graphite-900 in Styles/tokens.css. *@
+    <meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#222831" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="expect" href="#main" blocking="render" />
+    @* The Arabic face is only needed on Arabic pages; English pages preload just Geist. *@
+    @if (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar")
+    {
+        <link rel="preload" href="~/fonts/ReadexPro-Arabic.woff2" as="font" type="font/woff2" crossorigin asp-append-version="true" />
+    }
+    <link rel="preload" href="~/fonts/Geist-Latin.woff2" as="font" type="font/woff2" crossorigin asp-append-version="true" />
+
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    @if (!bare)
+    {
+        <link rel="stylesheet" href="~/css/view-transitions.css" asp-append-version="true" />
+    }
+    <script src="~/js/boot.js" asp-append-version="true"></script>
+    @* «!» keeps tag helpers off the data block, so the type is written as typed (they encoded «+» as &#x2B;). *@
+    <!script type="application/ld+json">@Html.Raw(orgSchema)</!script>
+    @if (ViewData["JsonLd"] is string pageSchema)
+    {
+        @* Page-specific structured data (Course / Article / Person / BreadcrumbList): built with JsonSerializer so it is escaped automatically *@
+        <!script type="application/ld+json">@Html.Raw(pageSchema)</!script>
+    }
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="min-h-screen flex flex-col bg-bg text-ink antialiased" data-smooth="@(ViewData["Smooth"] is true ? "true" : null)">
+    <a href="#main" class="skip-link">@L["Nav_SkipToContent"]</a>
+
+    @if (!bare)
+    {
+        <partial name="_Header" />
+    }
+
+    <main id="main" class="flex-1">
+        @RenderBody()
+    </main>
+
+    @if (!bare)
+    {
+        <partial name="_Footer" />
+    }
+    <partial name="Components/_Toast" />
+    @* Only a signed-in visitor has something to delete (own review), so the cached anonymous page stays without it. *@
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <partial name="Components/_ConfirmDialog" />
+    }
+
+    <partial name="_ValidationStrings" />
+    <script type="module" src="~/js/main.js" asp-append-version="true"></script>
+    @if (!bare)
+    {
+        <script type="module" src="~/js/site.js" asp-append-version="true"></script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

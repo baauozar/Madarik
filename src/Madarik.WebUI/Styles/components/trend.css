@@ -1,0 +1,190 @@
+@layer components {
+    /* ---------- Trend chart: one series, bars from --p (0..1), readout in the top corner on hover ---------- */
+    .trend__body {
+        padding: var(--s-4) var(--s-5);
+        display: grid;
+        gap: var(--s-3);
+    }
+    .trend__total {
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+    }
+    .trend__total b {
+        color: var(--ink);
+    }
+    .trend__summary {
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+        margin: 0;
+    }
+    /* The plot: value labels at the inline-start, three gridlines, then the day columns over them. */
+    .trend__plot {
+        --axis-w: 2.25rem;
+        position: relative;
+        block-size: 12rem;
+        margin-block-start: var(--s-2);
+    }
+    .trend__grid {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .trend__line {
+        position: relative;
+        block-size: 0;
+        border-block-start: 1px dashed var(--line);
+        margin-inline-start: var(--axis-w);
+    }
+    .trend__line:last-child {
+        border-block-start: 1px solid var(--line);
+    }
+    .trend__line b {
+        position: absolute;
+        inset-inline-end: calc(100% + var(--s-2));
+        inset-block-start: 50%;
+        translate: 0 -50%;
+        color: var(--ink-muted);
+        font-size: var(--fs-xs);
+        font-weight: 400;
+    }
+    .trend__bars {
+        position: absolute;
+        inset-block: 0;
+        inset-inline: var(--axis-w) 0;
+        display: flex;
+        align-items: stretch;
+        gap: 3px;
+    }
+    .trend__col {
+        flex: 1 1 0;
+        display: flex;
+        align-items: flex-end;
+        cursor: default;
+        border-radius: var(--r-sm);
+    }
+    .trend__col:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+    }
+    /* Square tops: scaleY would squash a rounded end. A day with a count always draws at least 3px (0.0157 of 12rem). */
+    .trend__bar {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: var(--accent);
+        transform-origin: 50% 100%;
+        transform: scaleY(max(var(--p, 0), 0.0157));
+        transition: background-color var(--dur-1) var(--ease-out);
+    }
+    /* Nothing happened that day: a 2px tick on the baseline, visibly different from "missing". */
+    .trend__bar.is-zero {
+        height: 2px;
+        transform: none;
+        background: var(--line);
+    }
+    .trend__col.is-today .trend__bar,
+    .trend__col:hover .trend__bar,
+    .trend__col:focus-visible .trend__bar {
+        background: var(--ink);
+    }
+    .trend__col:hover .trend__bar.is-zero,
+    .trend__col:focus-visible .trend__bar.is-zero {
+        background: var(--ink-muted);
+    }
+    /* The bars grow once from the baseline; the final height is the resting style, so reduced motion simply shows it. */
+    @media (prefers-reduced-motion: no-preference) {
+        .trend__bar:not(.is-zero) {
+            animation: trend-grow 500ms var(--ease-out) backwards;
+            animation-delay: calc(var(--i, 0) * 12ms);
+        }
+        @keyframes trend-grow {
+            from {
+                transform: scaleY(0);
+            }
+        }
+    }
+    .trend__tip {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        display: inline-flex;
+        gap: var(--s-2);
+        padding: 2px var(--s-2);
+        font-size: var(--fs-xs);
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        box-shadow: var(--shadow-card);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--dur-1) var(--ease-out);
+        z-index: 1;
+    }
+    .trend__col:hover .trend__tip,
+    .trend__col:focus-visible .trend__tip {
+        opacity: 1;
+    }
+    .trend__plot > .trend__bars {
+        z-index: 0;
+    }
+    /* Date labels every seventh day, counted back from today; every cell has the width of a day column. */
+    .trend__axis {
+        display: flex;
+        gap: 3px;
+        margin-inline-start: 2.25rem;
+        color: var(--ink-muted);
+        font-size: var(--fs-xs);
+    }
+    .trend__cell {
+        position: relative;
+        flex: 1 1 0;
+        block-size: 1.25rem;
+    }
+    .trend__tick {
+        position: absolute;
+        inset-inline-start: 50%;
+        translate: calc(-50% * var(--dir)) 0;
+        white-space: nowrap;
+    }
+    /* Today is the last cell: its label ends at the cell's edge instead of hanging over the panel border. */
+    .trend__cell:last-child .trend__tick {
+        inset-inline: auto 0;
+        translate: none;
+    }
+    @media (max-width: 560px) {
+        .trend__tick--alt {
+            display: none;
+        }
+    }
+    .trend__tick.is-today {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .trend__empty {
+        color: var(--ink-muted);
+    }
+    .trend__days {
+        display: grid;
+        gap: var(--s-1);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .trend__days li {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--s-3);
+        padding-block: var(--s-2);
+        border-block-end: 1px solid var(--line);
+    }
+    .trend__days b {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .trend__table {
+        justify-self: start;
+    }
+}

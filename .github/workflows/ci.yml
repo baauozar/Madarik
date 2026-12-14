@@ -1,0 +1,270 @@
+# CI: build + unit tests (Debug, and Release with warnings as errors) + package and format checks,
+# then E2E tests (Playwright) against a real copy of the site with SQL Server in a container, then a quick smoke test of the site in Production mode.
+name: CI
+
+on:
+  push:
+    branches: [ master, fixes ]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege: the workflow only reads the repository. Without this block the GITHUB_TOKEN gets the repo's default scope.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Real Redis for the multi-server tests (RedisFact); they are skipped where REDIS_TEST_CONNECTION is not set.
+    services:
+      redis:
+        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            src/Madarik.WebUI/package-lock.json
+            tests/e2e/package-lock.json
+
+      - name: Frontend (install, build, class check)
+        working-directory: src/Madarik.WebUI
+        run: |
+          npm ci
+          npm run verify
+
+      # Supply chain (S3-F3): npm advisories of high severity or worse fail the build, in both npm projects.
+      - name: npm audit
+        run: |
+          (cd src/Madarik.WebUI && npm audit --audit-level=high)
+          (cd tests/e2e && npm ci --ignore-scripts && npm audit --audit-level=high)
+
+      # Restore fails on moderate+ NuGet advisories (NU1902-NU1904 are errors in Directory.Build.props).
+      - name: Restore
+        run: dotnet restore Madarik.slnx
+
+      - name: Formatting (dotnet format)
+        run: dotnet format Madarik.slnx --verify-no-changes --no-restore
+
+      - name: Build (Debug, shows every error)
+        run: dotnet build Madarik.slnx --no-restore -c Debug -p:SkipAssets=true
+
+      - name: Unit & integration tests
+        env:
+          REDIS_TEST_CONNECTION: localhost:6379
+        run: dotnet test Madarik.slnx --no-build -c Debug --logger "trx;LogFileName=results.trx"
+
+      - name: Build (Release, warnings are errors)
+        run: dotnet build Madarik.slnx --no-restore -c Release -p:SkipAssets=true
+
+      - name: Vulnerable packages (fails the build if any)
+        run: |
+          dotnet list Madarik.slnx package --vulnerable --include-transitive | tee vuln.txt
+          if grep -q "has the following vulnerable packages" vuln.txt; then exit 1; fi
+
+      # Deprecated direct packages fail the build, except the allowlist below. xunit 2.x is "Legacy" (replaced by
+      # xunit.v3, which needs the Microsoft Testing Platform runner for dotnet test on .NET 10): a planned migration.
+      - name: Deprecated packages
+        run: |
+          dotnet list Madarik.slnx package --deprecated | tee deprecated.txt
+          if grep -E '^\s+>' deprecated.txt | grep -vE '^\s+>\s+(xunit)\s' ; then
+            echo "Deprecated packages found (see above)."; exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results
+          path: "**/TestResults/*.trx"
+          retention-days: 7
+
+  # The image must keep building (restore needs every root props file, the assets stage the hand-written wwwroot files).
+  # Built only, never pushed.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Docker build (no push)
+        run: docker build --pull -t madarik:ci .
+      - name: Hand-written static files reached the image
+        run: |
+          docker run --rm --entrypoint ls madarik:ci /app/wwwroot/css/view-transitions.css /app/wwwroot/js/boot.js /app/wwwroot/css/app.css
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: https://localhost:7150
+      Seed__DemoData: "true"
+      Seed__AdminEmail: "admin.e2e@madarik.local"
+      Seed__InstructorEmail: "instructor.e2e@madarik.local"
+      Seed__StudentEmail: "learner.e2e@madarik.local"
+      App__PublicBaseUrl: "https://localhost:7150"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            src/Madarik.WebUI/package-lock.json
+            tests/e2e/package-lock.json
+
+      # S3-F5: no credentials in the repository. Every run generates its own SA password, signing key and demo-account
+      # passwords, masks them in the log, and passes them on through GITHUB_ENV.
+      - name: Generate run secrets
+        run: |
+          gen() { echo "$1$(openssl rand -hex 16)"; }
+          SA="Sa!$(openssl rand -hex 12)Q"
+          ADMIN="$(gen 'Ad!9x')"; TEACH="$(gen 'In!9x')"; LEARN="$(gen 'St!9x')"; KEY="$(openssl rand -hex 32)"
+          for v in "$SA" "$ADMIN" "$TEACH" "$LEARN" "$KEY"; do echo "::add-mask::$v"; done
+          {
+            echo "SA_PASSWORD=$SA"
+            echo "ConnectionStrings__DefaultConnection=Server=localhost,1433;Database=MadarikE2E;User Id=sa;Password=$SA;Encrypt=True;TrustServerCertificate=True"
+            echo "Security__AttachmentSigningKey=$KEY"
+            echo "Seed__AdminPassword=$ADMIN"
+            echo "Seed__InstructorPassword=$TEACH"
+            echo "Seed__StudentPassword=$LEARN"
+          } >> "$GITHUB_ENV"
+
+      # Started here rather than as a service container: services start before any step, so they cannot use the generated password.
+      - name: Start SQL Server
+        run: |
+          docker run -d --name sql -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PASSWORD" \
+            mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
+          for i in $(seq 1 40); do
+            if docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -Q "SELECT 1" > /dev/null 2>&1; then echo "sql is up"; exit 0; fi
+            sleep 3
+          done
+          echo "sql did not start"; docker logs sql | tail -50; exit 1
+
+      # Production never migrates: it runs the idempotent script. The site below migrates itself, so nothing else
+      # runs that script. Run it twice on an empty database of its own: a statement naming a column added in the same
+      # migration fails there ("Invalid column name"; use DeferredSql.Exec), and the second run must change nothing.
+      - name: Idempotent migration script
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.16
+          dotnet build src/Madarik.WebUI -c Release -p:SkipAssets=true
+          dotnet ef migrations script --idempotent -p src/Madarik.Infrastructure -s src/Madarik.WebUI \
+            --configuration Release --no-build -o migrate.sql
+          docker cp migrate.sql sql:/tmp/migrate.sql
+          sqlcmd() { docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" -b -I "$@"; }
+          sqlcmd -Q "CREATE DATABASE [MigrationScriptCheck]"
+          sqlcmd -d MigrationScriptCheck -i /tmp/migrate.sql
+          sqlcmd -d MigrationScriptCheck -i /tmp/migrate.sql
+          sqlcmd -Q "DROP DATABASE [MigrationScriptCheck]"
+
+      - name: Trust dev certificate
+        run: dotnet dev-certs https --trust || dotnet dev-certs https
+
+      # Assets once here (cached npm); dotnet run then skips the frontend target instead of reinstalling and rebuilding.
+      - name: Build frontend assets
+        working-directory: src/Madarik.WebUI
+        run: |
+          npm ci
+          npm run build
+
+      - name: Start the site
+        run: |
+          dotnet run --project src/Madarik.WebUI -c Debug -p:SkipAssets=true > site.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -ksf https://localhost:7150/health/ready > /dev/null; then echo "site is up"; exit 0; fi
+            sleep 3
+          done
+          echo "site did not start"; tail -100 site.log; exit 1
+
+      - name: Playwright
+        working-directory: tests/e2e
+        env:
+          BASE_URL: https://localhost:7150
+          E2E_ADMIN_EMAIL: admin.e2e@madarik.local
+          E2E_STUDENT_EMAIL: learner.e2e@madarik.local
+          E2E_INSTRUCTOR_EMAIL: instructor.e2e@madarik.local
+        run: |
+          export E2E_ADMIN_PASSWORD="$Seed__AdminPassword" E2E_STUDENT_PASSWORD="$Seed__StudentPassword" E2E_INSTRUCTOR_PASSWORD="$Seed__InstructorPassword"
+          npm ci
+          npx playwright install --with-deps chromium firefox
+          npx playwright test
+
+      # S3-F7: the Development run never exercises Production-only code (host filtering, proxy guard, HSTS, startup checks).
+      # Same database (already migrated above; Production never migrates), plain HTTP on another port.
+      - name: Production smoke test
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          ASPNETCORE_URLS: http://localhost:8080
+          # localhost for the curl checks below; the public base URL's host too, or startup refuses (EnsureRequiredSettings).
+          AllowedHosts: localhost;madarik.invalid
+          App__NoReverseProxy: "true"
+          # Production requires an absolute https, non-loopback address (canonical, sitemap, email links); never fetched here.
+          App__PublicBaseUrl: https://madarik.invalid
+          # A live deployment refuses to start without its mail settings; these are placeholders, nothing is sent.
+          Email__Smtp__User: smoke@smtp-brevo.invalid
+          Email__Smtp__Password: not-a-real-key
+          Email__Smtp__FromAddress: noreply@madarik.invalid
+          # Throwaway database: no PFX to encrypt the Data Protection keys. Real deployments must set DataProtection__CertificatePath.
+          DataProtection__AllowUnprotectedKeys: "true"
+          # The SQL Server container has a self-signed certificate; a live deployment otherwise refuses TrustServerCertificate.
+          Database__AllowUntrustedServerCertificate: "true"
+          # No Turnstile keys in CI: a live deployment refuses to start without them unless the check is off on purpose.
+          Security__Turnstile__Enabled: "false"
+          Storage__UploadsPath: ${{ runner.temp }}/uploads
+          # The multi-server path (Redis cache, backplane, output cache, session radar); /health/ready also checks Redis.
+          ConnectionStrings__Redis: localhost:6379
+        run: |
+          docker run -d --name redis -p 6379:6379 redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+          dotnet build src/Madarik.WebUI -c Release -p:SkipAssets=true
+          dotnet run --project src/Madarik.WebUI -c Release --no-build --no-launch-profile > prod.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/health/live > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf http://localhost:8080/health/live > /dev/null || { echo "Production did not start"; tail -100 prod.log; exit 1; }
+          curl -sf http://localhost:8080/health/ready > /dev/null || { echo "/health/ready failed"; tail -100 prod.log; exit 1; }
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/robots.txt)
+          [ "$code" -lt 500 ] || { echo "robots.txt returned $code"; tail -100 prod.log; exit 1; }
+          curl -sf http://localhost:8080/ > /dev/null || { echo "home page failed"; tail -100 prod.log; exit 1; }
+          [ "$(docker exec redis redis-cli --scan --pattern 'madarik:*' | wc -l)" -gt 0 ] || { echo "nothing reached Redis"; tail -100 prod.log; exit 1; }
+          echo "Production smoke test passed"
+
+      # S3-F6: failure artifacts are public in a public repository. No Playwright traces in CI (config), dev email links and
+      # cookies stripped from the logs, and kept 3 days instead of 90.
+      - name: Sanitize logs
+        if: failure()
+        run: |
+          for f in site.log prod.log; do
+            [ -f "$f" ] && sed -i -E '/DEV EMAIL LINK/d; s/(Cookie|Set-Cookie|RequestVerificationToken)[^"]*/\1: [removed]/Ig' "$f"
+          done
+          true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-report
+          retention-days: 3
+          path: |
+            tests/e2e/playwright-report
+            site.log
+            prod.log

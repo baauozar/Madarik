@@ -1,0 +1,15 @@
+# Path: docker-compose.observability.yml
+# لوحة Aspire لعرض التتبع والمقاييس محلياً (تطوير فقط، بدون تسجيل دخول).
+#   docker compose -f docker-compose.observability.yml up -d
+#   ثم شغّل الموقع مع OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 وافتح http://localhost:18888
+services:
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.0
+    container_name: madarik-aspire-dashboard
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 فقط: اللوحة بلا تسجيل دخول، فربطها بكل الواجهات يكشف الـ traces (روابط، معرّفات، SQL) لأي أحد على الشبكة
+      - "127.0.0.1:18888:18888"   # الواجهة
+      - "127.0.0.1:4317:18889"    # OTLP/gRPC (الافتراضي في OpenTelemetry .NET)
+    environment:
+      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"

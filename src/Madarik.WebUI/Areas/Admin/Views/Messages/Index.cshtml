@@ -1,0 +1,129 @@
+@model Madarik.Application.Features.Dashboards.DTOs.PagedResultDto<Madarik.Application.Features.Dashboards.DTOs.ContactMessageItemDto>
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Messages"];
+    var searchQ = ViewData["Search"] as string;
+    var flagOn = ViewData["Unread"] is true;
+    var status = ViewData["Status"] as Madarik.Domain.Enums.ContactMessageStatus?;
+    var filtered = status is not null || flagOn || !string.IsNullOrWhiteSpace(searchQ);
+}
+
+<div class="page">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+        <div class="app-head__actions">
+            <a asp-controller="Mail" asp-action="Compose" class="btn btn--ghost"><icon name="pencil" class="ic--sm" />@L["AdminMail_Title"]</a>
+        </div>
+    </header>
+
+    <form method="get" class="form__row form__row--inline filters" role="search">
+        <form-field type="search"
+                    name="q"
+                    id="msg-q"
+                    maxlength="100"
+                    label="@L["CoursesIndex_Search"]"
+                    value="@searchQ"
+                    placeholder="@L["Dx_MessageSearchPlaceholder"]" />
+        <form-field type="select" name="status" id="msg-status" label="@L["AdminMessages_FilterLabel"]">
+            <option value="">@L["AdminMessages_FilterAll"]</option>
+            @foreach (var option in Enum.GetValues<Madarik.Domain.Enums.ContactMessageStatus>())
+            {
+                <option value="@option" selected="@(status == option)">@L[ContactMessageLabels.StatusKey(option)]</option>
+            }
+        </form-field>
+        <form-field type="checkbox" name="unread" id="msg-unread" label="@L["Dx_UnreadOnly"]" checked="@flagOn" />
+        <div class="field-action">
+            <button type="submit" class="btn btn--ghost">@L["Dx_Filter"]</button>
+            <span class="filters__count num">@(Model.TotalCount == 0 ? L["Filters_NoResults"].Value : CountedText.Of(L, "Count_Results").For(Model.TotalCount))</span>
+        </div>
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='filtered
+                     ? new EmptyStateViewModel(L["AdminMessages_EmptyFiltered"].Value, string.Empty)
+                     : new EmptyStateViewModel(L["Dx_NoInquiries"].Value, L["Dx_NoInquiriesHint"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Dx_Sender"]</th>
+                            <th scope="col">@L["Dx_SubjectAndMessage"]</th>
+                            <th scope="col">@L["AdminMessages_FilterLabel"]</th>
+                            <th scope="col"><span class="sr-only">@L["Dx_View"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var msg in Model.Items)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    <bdi>@msg.FullName</bdi>
+                                    <p class="sub"><bdi dir="ltr">@msg.Email</bdi></p>
+                                </td>
+                                <td class="cell-clip">
+                                    <strong dir="auto" bidi>@msg.Subject</strong>
+                                    <p class="sub" dir="auto" bidi>@msg.Message</p>
+                                </td>
+                                <td>
+                                    <div class="stack stack--tight">
+                                        <span class="meta-line">
+                                            <partial name="~/Areas/Admin/Views/Shared/_MessageStatusBadge.cshtml" model="msg.Status" />
+                                            @if (msg.IsRead)
+                                            {
+                                                <span class="badge badge--muted">@L["Dx_Read"]</span>
+                                            }
+                                        </span>
+                                        <span class="sub">
+                                            @L[msg.IsFromStudent ? "Message_Sender_Student" : "Message_Sender_Visitor"]
+                                            <span aria-hidden="true">&middot;</span> @L[ContactMessageLabels.TopicKey(msg.Topic)]
+                                            @if (msg.HasOrder)
+                                            {
+                                                <span aria-hidden="true">&middot;</span> @L["AdminMessageDetails_OrderTitle"]
+                                            }
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <a asp-action="Details" asp-route-id="@msg.Id" class="btn btn--ghost btn--sm">
+                                            <icon name="eye" class="ic--sm" />@L["Dx_View"]
+                                        </a>
+                                        <button type="button" class="icon-btn" popovertarget="row-@msg.Id" aria-label="@L["Row_MoreActions"] - @(msg.Subject)">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                        <div id="row-@msg.Id" popover class="menu">
+                                            @if (!msg.IsRead)
+                                            {
+                                                <form asp-action="MarkRead" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="messageId" value="@msg.Id" />
+                                                    <button type="submit" class="menu__item"><icon name="circle-check" class="ic--sm" />@L["Dx_MarkRead"]</button>
+                                                </form>
+                                                <hr class="menu__rule" />
+                                            }
+                                            <form asp-action="Delete" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="messageId" value="@msg.Id" />
+                                                <button type="submit" data-confirm-submit class="btn btn--danger menu__item">
+                                                    <icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    <partial name="Components/_Pagination"
+             model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/messages/index", new Dictionary<string, string?> { ["q"] = searchQ, ["unread"] = flagOn ? "true" : null, ["status"] = status?.ToString() })' />
+</div>

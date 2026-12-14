@@ -1,0 +1,146 @@
+@* The admin's decision on one instructor profile edit: each field side by side (public now, proposed), the changed ones marked,
+   and the decision bar kept in view while reading. Text is drawn in the field's own language and direction. *@
+@model Madarik.WebUI.Areas.Admin.Models.AdminProfileChangeReviewViewModel
+@using Madarik.Application.Features.Instructors.ProfileChanges
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminProfileChanges_ReviewTitle"];
+    var c = Model.Change;
+    var name = CultureFormatter.Pick(c.Live.FullNameEn, c.Live.FullNameAr);
+    // Label, language of the text (ar draws right to left), public text, proposed text.
+    (string Label, string Lang, string Live, string Proposed)[] rows =
+    [
+        (L["Dx_FullNameEn"].Value, "en", c.Live.FullNameEn, c.Proposed.FullNameEn),
+        (L["Dx_FullNameAr"].Value, "ar", c.Live.FullNameAr, c.Proposed.FullNameAr),
+        (L["Dx_TitleEnShort"].Value, "en", c.Live.TitleEn, c.Proposed.TitleEn),
+        (L["Dx_TitleArShort"].Value, "ar", c.Live.TitleAr, c.Proposed.TitleAr),
+        (L["Dx_ShortBioEn"].Value, "en", c.Live.BioSummaryEn, c.Proposed.BioSummaryEn),
+        (L["Dx_ShortBioAr"].Value, "ar", c.Live.BioSummaryAr, c.Proposed.BioSummaryAr),
+        (L["Dx_FullBioEn"].Value, "en", c.Live.BioFullEn, c.Proposed.BioFullEn),
+        (L["Dx_FullBioAr"].Value, "ar", c.Live.BioFullAr, c.Proposed.BioFullAr)
+    ];
+    // A field is drawn by its own language, not the page's: an English field is one left-to-right run, an Arabic field
+    // isolates its Latin runs (C#, .NET) so they are not drawn backwards.
+    Microsoft.AspNetCore.Html.IHtmlContent Field(string lang, string text)
+        => lang == "ar" ? BidiText.IsolateArabicField(text) : BidiText.IsolateEnglishField(text);
+    var changedCount = rows.Count(r => !string.Equals(r.Live, r.Proposed, StringComparison.Ordinal));
+    var statusBadge = c.Status switch
+    {
+        ProfileChangeStatus.Approved => "badge badge--ok",
+        ProfileChangeStatus.Rejected => "badge badge--bad",
+        _ => "badge badge--wait"
+    };
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <a href="/admin/profile-changes" class="back-link"><icon name="arrow-right" class="ic--sm ic--back" />@L["AdminProfileChanges_Back"]</a>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["AdminProfileChanges_ReviewLead"]</p>
+            <ul class="summary summary--words">
+                <li><span>@L["Course_Instructor"]</span> <b><bdi>@BidiText.Isolate(name)</bdi></b></li>
+                <li><span>@L["AccountSecurityIndex_Status"]</span> <b><span class="@statusBadge">@L["Status_" + c.Status]</span></b></li>
+                <li><span>@L["AdminProfileChanges_SubmittedAt"]</span> <b><bdi>@CultureFormatter.FormatDate(c.SubmittedAtUtc)</bdi></b></li>
+                @if (changedCount > 0)
+                {
+                    <li><b>@CountedText.Of(L, "Count_FieldsChanged").For(changedCount)</b></li>
+                }
+            </ul>
+        </div>
+    </header>
+
+    @if (c.IsPending)
+    {
+        <div class="review-bar" role="region" aria-label="@L["Rev_Actions"]">
+            <form asp-action="Approve" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="requestId" value="@c.RequestId" />
+                <input type="hidden" name="requestRowVersion" value="@Convert.ToBase64String(c.RequestRowVersion)" />
+                <input type="hidden" name="profileRowVersion" value="@Convert.ToBase64String(c.ProfileRowVersion)" />
+                <button type="submit" class="btn btn--primary btn--sm"><icon name="check" class="ic--sm" />@L["Dx_Approve"]</button>
+            </form>
+            <button type="button" class="btn btn--ghost btn--sm" data-dialog-open="reject-change"><icon name="circle-x" class="ic--sm" />@L["Dx_Reject"]</button>
+            <p class="sub review-bar__note">@L["AdminProfileChanges_DecisionNote"]</p>
+        </div>
+    }
+    else
+    {
+        <p class="notice @(c.Status == ProfileChangeStatus.Rejected ? "notice--bad" : "notice--ok")" role="status">
+            <icon name="@(c.Status == ProfileChangeStatus.Rejected ? "circle-x" : "circle-check")" />
+            <span>
+                @L["AdminProfileChanges_AlreadyDecided"]
+                @if (!string.IsNullOrWhiteSpace(c.RejectionReason))
+                {
+                    <br />
+                    <span>@L["Dx_Reason"]: <bdi dir="auto">@BidiText.Isolate(c.RejectionReason)</bdi></span>
+                }
+            </span>
+        </p>
+    }
+
+    <section class="panel" aria-label="@ViewData["Title"]">
+        <ol class="diff">
+            @foreach (var row in rows)
+            {
+                var changed = !string.Equals(row.Live, row.Proposed, StringComparison.Ordinal);
+                var dir = row.Lang == "ar" ? "rtl" : "ltr";
+                <li class="diff__item@(changed ? " diff__item--changed" : "")">
+                    <div class="diff__head">
+                        <h2 class="diff__label">@row.Label</h2>
+                        <span class="badge @(changed ? "badge--wait" : "badge--muted")">@L[changed ? "AdminProfileChanges_Changed" : "AdminProfileChanges_Unchanged"]</span>
+                    </div>
+                    @if (changed)
+                    {
+                        <div class="diff__cols">
+                            <div class="diff__col">
+                                <p class="diff__tag">@L["AdminProfileChanges_Live"]</p>
+                                <p class="diff__text" dir="@dir" lang="@row.Lang">@Field(row.Lang, row.Live)</p>
+                            </div>
+                            <div class="diff__col diff__col--new">
+                                <p class="diff__tag">@L["AdminProfileChanges_Proposed"]</p>
+                                <p class="diff__text" dir="@dir" lang="@row.Lang">@Field(row.Lang, row.Proposed)</p>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="diff__text diff__text--same" dir="@dir" lang="@row.Lang">@Field(row.Lang, row.Live)</p>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+
+    @if (c.IsPending)
+    {
+        <dialog id="reject-change" class="ui-dialog ui-dialog--form" data-dialog-reopen="@(Model.OpenReject ? "true" : "false")" aria-labelledby="reject-change-t">
+            <div class="dialog__head">
+                <h2 id="reject-change-t" class="dialog__title">@L["Dx_Reject"]: <bdi>@BidiText.Isolate(name)</bdi></h2>
+                <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Dialog_Close"]"><icon name="x" /></button>
+            </div>
+            <div class="dialog__body">
+                @* The reason form is its own confirmation step (the same rule as the course reject form). *@
+                <form asp-action="Reject" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="RequestId" value="@c.RequestId" />
+                    <input type="hidden" name="RequestRowVersion" value="@Convert.ToBase64String(c.RequestRowVersion)" />
+                    <form-field type="textarea"
+                                name="Reason"
+                                id="reject-change-reason"
+                                label="@L["Dx_RejectionReason"]"
+                                rows="4"
+                                dir="auto"
+                                required
+                                minlength="@(RejectInstructorProfileChangeCommandValidator.MinReasonLength)"
+                                maxlength="@(RejectInstructorProfileChangeCommandValidator.MaxReasonLength)" />
+                    <div class="dialog__foot">
+                        <button type="button" data-dialog-close class="btn btn--ghost btn--sm">@L["Dialog_Cancel"]</button>
+                        <button type="submit" class="btn btn--danger btn--sm">@L["Dx_ConfirmReject"]</button>
+                    </div>
+                </form>
+            </div>
+        </dialog>
+    }
+</div>

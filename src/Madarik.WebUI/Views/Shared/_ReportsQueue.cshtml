@@ -1,0 +1,100 @@
+@* The moderation queue: one dense row per reported item. The one visible action is "Dismiss"; removing the content
+   is a danger item in More actions, confirmed. Shared by the admin and the instructor (the query already scopes the rows). *@
+@model Madarik.WebUI.Models.ReportsQueueModel
+@using Madarik.Domain.Enums
+@{
+    var page = Model.Page;
+    var reasons = CountedText.Of(L, "Count_Reports");
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1>@L["Reports_Title"]</h1>
+            <p>@L[Model.IsAdmin ? "Reports_Lead" : "Reports_LeadInstructor"]</p>
+        </div>
+    </header>
+
+    @if (page.Items.Count == 0)
+    {
+        <section class="panel">
+            <partial name="Components/_EmptyState"
+                     model='new EmptyStateViewModel(L["Reports_EmptyTitle"].Value, L["Reports_EmptyHint"].Value)' />
+        </section>
+    }
+    else
+    {
+        <section class="panel" aria-labelledby="reports-h">
+            <div class="panel__head"><h2 id="reports-h">@reasons.For(page.TotalCount)</h2></div>
+            <div class="table-wrap">
+                <table class="table table--dense">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Reports_ColContent"]</th>
+                            <th scope="col">@L["Report_ReasonLabel"]</th>
+                            <th scope="col">@L["Reports_ColReports"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in page.Items)
+                        {
+                            var id = $"{r.Target}-{r.TargetId:N}";
+                            var isLesson = r.Target == ReportTarget.Lesson;
+                            var source = L[isLesson ? "Reports_SourceLesson" : r.Target == ReportTarget.BlogComment ? "Reports_SourceComment" : "Reports_SourceMessage"].Value;
+                            var place = CultureFormatter.Pick(r.PlaceEn, r.PlaceAr);
+                            var excerpt = isLesson ? CultureFormatter.Pick(r.LessonTitleEn ?? r.Excerpt, r.LessonTitleAr ?? r.Excerpt) : r.Excerpt;
+                            var label = string.IsNullOrWhiteSpace(excerpt) ? source : excerpt;
+                            var doneKey = isLesson ? "Reports_Resolve" : "Reports_Dismiss";
+                            var doneAction = isLesson ? "resolve" : "dismiss";
+                            <tr>
+                                <td class="cell-main">
+                                    <div class="cell-clip-1">
+                                        <b bidi>@(string.IsNullOrWhiteSpace(excerpt) ? "-" : excerpt)</b>
+                                        <p class="sub"><span>@source</span>@if (!string.IsNullOrWhiteSpace(r.AuthorName)) { <text> · </text><span bidi>@r.AuthorName</span> }<text> · </text><span bidi>@place</span></p>
+                                    </div>
+                                </td>
+                                <td data-label="@L["Report_ReasonLabel"]">@L["Report_Reason" + (r.TopReason == ReportReason.DoesNotPlay ? "NoPlay" : r.TopReason.ToString())]</td>
+                                <td data-label="@L["Reports_ColReports"]"><span class="num">@r.ReporterCount</span> · <span class="num num--words">@CultureFormatter.FormatDate(r.LatestReportedAtUtc)</span></td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <form method="post" action="@Model.BasePath/@doneAction" class="only-wide">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="target" value="@r.Target" />
+                                            <input type="hidden" name="targetId" value="@r.TargetId" />
+                                            <button type="submit" class="btn btn--ghost btn--sm">@L[doneKey]</button>
+                                        </form>
+                                        <button type="button" class="icon-btn" popovertarget="rep-@id" aria-label="@L["Row_MoreActions"] - @label"><icon name="ellipsis" /></button>
+                                        <div id="rep-@id" popover class="menu">
+                                            <form method="post" action="@Model.BasePath/@doneAction" class="only-stacked">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="target" value="@r.Target" />
+                                                <input type="hidden" name="targetId" value="@r.TargetId" />
+                                                <button type="submit" class="menu__item"><icon name="x" class="ic--sm" />@L[doneKey]</button>
+                                            </form>
+                                            @if (!string.IsNullOrWhiteSpace(r.PlaceLink))
+                                            {
+                                                <a class="menu__item" href="@r.PlaceLink"><icon name="external-link" class="ic--sm" />@L["Reports_OpenPlace"]</a>
+                                            }
+                                            @if (!r.ItemGone && !isLesson)
+                                            {
+                                                <hr class="menu__rule" />
+                                                <form method="post" action="@Model.BasePath/hide">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="target" value="@r.Target" />
+                                                    <input type="hidden" name="targetId" value="@r.TargetId" />
+                                                    <button type="submit" class="btn btn--danger menu__item" data-confirm-submit><icon name="eye-off" class="ic--sm" />@L["Reports_Remove"]</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <partial name="Components/_Pagination" model='new PaginationViewModel(page.CurrentPage, page.TotalPages, Model.BasePath, new Dictionary<string, string?>())' />
+    }
+</div>

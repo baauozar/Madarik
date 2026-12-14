@@ -1,0 +1,76 @@
+@model Madarik.WebUI.Models.Courses.CourseDetailsFormViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dx_EditCourse"].Value;
+}
+
+<div class="page page--narrow">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+        <a asp-action="Index" class="back-link">
+            <icon name="arrow-right" class="ic--sm ic--back" />@L["Dx_BackToCourses"]
+        </a>
+    </header>
+
+    <form asp-action="Edit"
+          asp-route-id="@Model.CourseId"
+          method="post"
+          enctype="multipart/form-data"
+          class="panel">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="CourseId" />
+        <input type="hidden" asp-for="ThumbnailUrl" />
+        <input type="hidden"
+               name="RowVersion"
+               value="@(Model.RowVersion is { Length: > 0 } version ? Convert.ToBase64String(version) : "")" />
+        <input type="hidden" asp-for="SavingReturnsToReview" />
+        <div class="panel__body stack">
+            <div asp-validation-summary="ModelOnly" class="alert"></div>
+            @if (Model.SavingReturnsToReview)
+            {
+                <div class="alert" role="note">
+                    <icon name="circle-alert" class="ic--sm" />
+                    <div>
+                        <strong>@L["InstructorCourseEdit_ReReviewTitle"]</strong>
+                        <p class="sub">@L["InstructorCourseEdit_ReReviewBody"]</p>
+                    </div>
+                </div>
+            }
+
+            <partial name="_CourseFields"
+                     model="Model"
+                     view-data='new ViewDataDictionary(ViewData) { ["Editing"] = true }' />
+
+            <section class="stack stack--tight" aria-labelledby="rules-h">
+                <h2 id="rules-h" class="eyebrow">@L["InstructorCourseEdit_LearningRules"]</h2>
+                <form-field type="checkbox" name="SequentialLectures" label="@L["InstructorCourseEdit_SequentialLectures"]"
+                            hint="@L["InstructorCourseEdit_SequentialLecturesHint"]" checked="@Model.SequentialLectures" />
+                <form-field type="checkbox" name="CapstoneEnabled" label="@L["InstructorCourseEdit_CapstoneEnabled"]"
+                            hint="@L["InstructorCourseEdit_CapstoneEnabledHint"]" checked="@Model.CapstoneEnabled" />
+                <input type="hidden" name="SequentialLectures" value="false" />
+                <input type="hidden" name="CapstoneEnabled" value="false" />
+                <div class="form-grid">
+                    <form-field type="textarea"
+                                name="CapstoneBriefEn"
+                                label="@L["Field_CapstoneBriefEn"]"
+                                value="@(Model.CapstoneBriefEn ?? "")"
+                                rows="4"
+                                error="@(ViewData.ModelState["CapstoneBriefEn"]?.Errors.FirstOrDefault()?.ErrorMessage)"
+                                maxlength="2000"
+                                dir="ltr" />
+                    <form-field type="textarea"
+                                name="CapstoneBriefAr"
+                                label="@L["Field_CapstoneBriefAr"]"
+                                value="@(Model.CapstoneBriefAr ?? "")"
+                                rows="4"
+                                error="@(ViewData.ModelState["CapstoneBriefAr"]?.Errors.FirstOrDefault()?.ErrorMessage)"
+                                maxlength="2000"
+                                dir="rtl" />
+                </div>
+            </section>
+        </div>
+        <div class="panel__foot">
+            <button type="submit" class="btn btn--primary">@L["Dx_SaveChanges"]</button>
+        </div>
+    </form>
+</div>

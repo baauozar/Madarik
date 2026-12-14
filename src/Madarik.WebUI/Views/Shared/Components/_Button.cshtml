@@ -1,0 +1,36 @@
+@* Variants map to complete static class strings (never concatenated). *@
+@model Madarik.WebUI.Models.Components.ButtonViewModel
+@using Madarik.WebUI.Models.Components
+@{
+    var cls = (Model.Variant, Model.Size, Model.FullWidth) switch
+    {
+        (ButtonVariant.Secondary, ButtonSize.Sm, true) => "btn btn--ghost btn--sm btn--block",
+        (ButtonVariant.Secondary, ButtonSize.Sm, false) => "btn btn--ghost btn--sm",
+        (ButtonVariant.Secondary, _, true) => "btn btn--ghost btn--block",
+        (ButtonVariant.Secondary, _, false) => "btn btn--ghost",
+        (ButtonVariant.Ghost, ButtonSize.Sm, true) => "btn btn--quiet btn--sm btn--block",
+        (ButtonVariant.Ghost, ButtonSize.Sm, false) => "btn btn--quiet btn--sm",
+        (ButtonVariant.Ghost, _, true) => "btn btn--quiet btn--block",
+        (ButtonVariant.Ghost, _, false) => "btn btn--quiet",
+        (ButtonVariant.Destructive, ButtonSize.Sm, true) => "btn btn--danger btn--sm btn--block",
+        (ButtonVariant.Destructive, ButtonSize.Sm, false) => "btn btn--danger btn--sm",
+        (ButtonVariant.Destructive, _, true) => "btn btn--danger btn--block",
+        (ButtonVariant.Destructive, _, false) => "btn btn--danger",
+        (_, ButtonSize.Sm, true) => "btn btn--primary btn--sm btn--block",
+        (_, ButtonSize.Sm, false) => "btn btn--primary btn--sm",
+        (_, _, true) => "btn btn--primary btn--block",
+        _ => "btn btn--primary"
+    };
+}
+@if (!string.IsNullOrWhiteSpace(Model.Href))
+{
+    <a href="@Model.Href" class="@cls">@Model.Text</a>
+}
+else if (!string.IsNullOrWhiteSpace(Model.DialogOpenId))
+{
+    <button type="button" class="@cls" disabled="@Model.Disabled" data-dialog-open="@Model.DialogOpenId">@Model.Text</button>
+}
+else
+{
+    <button type="@(string.IsNullOrWhiteSpace(Model.Type) ? "submit" : Model.Type)" class="@cls" disabled="@Model.Disabled">@Model.Text</button>
+}

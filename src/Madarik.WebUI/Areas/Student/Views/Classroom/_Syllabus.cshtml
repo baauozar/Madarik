@@ -1,0 +1,60 @@
+@* The side column: sections with their lessons and each section's quiz. *@
+@model Madarik.Application.Features.Classroom.DTOs.ClassroomViewDto
+@{
+    var activeLecture = Model.ActiveLecture!;
+}
+
+<section class="panel">
+    <div class="panel__head"><h2>@L["StudentClassroomIndex_CourseSyllabusQuizzes"]</h2></div>
+    @* The course progress lives here, next to the lessons it counts. *@
+    <div class="syllabus__progress">
+        <partial name="Components/_Progress"
+                 model="Model.ProgressPercentage"
+                 view-data='new ViewDataDictionary(ViewData) { ["meta"] = string.Format(L["Classroom_LessonsDone"].Value, Model.CompletedLecturesCount, CountedText.Of(L, "Count_Lessons").For(Model.TotalLecturesCount)) }' />
+    </div>
+    <div class="lessons">
+        @foreach (var sec in Model.Sections)
+        {
+            <details open>
+                <summary>
+                    <span>@BidiText.Isolate(CultureFormatter.Pick(sec.TitleEn, sec.TitleAr))</span>
+                    <span class="muted num"><bdi dir="ltr">@sec.CompletedLecturesCount / @sec.TotalLecturesCount</bdi></span>
+                </summary>
+
+                <ul>
+                    @foreach (var lec in sec.Lectures)
+                    {
+                        var isCurrent = lec.Id == activeLecture.Id;
+                        <li>
+                            @if (lec.IsLocked)
+                            {
+                                <span class="lesson lesson--locked" aria-disabled="true" title="@L["StudentClassroomIndex_LockedReason"]">
+                                    <icon name="lock" class="ic--sm" />
+                                    <span class="lesson__title">@BidiText.Isolate(CultureFormatter.Pick(lec.TitleEn, lec.TitleAr))<span class="sr-only">
+                                        (@L["StudentClassroomIndex_LectureLocked"]: @L["StudentClassroomIndex_LockedReason"])</span></span>
+                                    <span class="num">@lec.DurationFormatted</span>
+                                </span>
+                                continue;
+                            }
+                            <a asp-action="Index"
+                               asp-route-courseSlug="@Model.CourseSlug"
+                               asp-route-lectureId="@lec.Id"
+                               class="lesson"
+                               aria-current="@(isCurrent ? "page" : null)">
+                                <icon name="@(isCurrent ? "play" : (lec.IsCompleted ? "circle-check" : "circle"))" class="@(lec.IsCompleted && !isCurrent ? "ic--sm ic--done" : "ic--sm")" />
+                                <span class="lesson__title" bidi>@CultureFormatter.Pick(lec.TitleEn, lec.TitleAr)@if (lec.IsCompleted)
+                                    { <span class="sr-only"> (@L["StudentDashboardIndex_CompletedBadge"])</span> }</span>
+                                <span class="num">@lec.DurationFormatted</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+
+                @if (sec.SectionQuiz is not null && sec.SectionQuiz.Questions.Count > 0)
+                {
+                    <partial name="_Quiz" model="sec.SectionQuiz" />
+                }
+            </details>
+        }
+    </div>
+</section>

@@ -1,0 +1,347 @@
+@* The student desk: one summary line, continue where you left off, my courses with progress, projects, and the notebook. *@
+@model Madarik.Application.Features.Dashboards.DTOs.StudentDashboardDto
+@using Madarik.Application.Features.Classroom.DTOs
+@using Madarik.Application.Features.Student
+@using Madarik.Application.Features.StudyWeek
+@using Madarik.Domain.Enums
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<SharedResource> H
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Overview"];
+
+    var smartResume = ViewData["SmartResume"] as SmartResumeCourseBannerDto;
+    var recentSubmissions = ViewData["RecentSubmissions"] as IReadOnlyList<ProjectSubmissionDto>
+        ?? Array.Empty<ProjectSubmissionDto>();
+    var facultyApplication = ViewData["TeachingApplication"] as TeachingApplicationStatusDto;
+    var week = ViewData["StudyWeek"] as StudyWeekDto;
+    var lastNote = facultyApplication is null ? ViewData["LastNote"] as StudentNoteDto : null; // dropped first when the column is long
+    var inReach = Model.MyEnrollments.Where(e => !e.IsCompleted && e.ProgressPercentage >= 50).OrderByDescending(e => e.ProgressPercentage).FirstOrDefault();
+    var days = CountedText.Of(L, "Count_Days");
+    var resumeThumb = smartResume is null ? null : Model.MyEnrollments.FirstOrDefault(e => e.CourseSlug == smartResume.CourseSlug)?.ThumbnailUrl;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1>@H["View_StudentDashboardIndex_WelcomeBack", BidiText.Name(CultureFormatter.Pick(Model.StudentNameEn, Model.StudentNameAr))]</h1>
+            <p>@L["StudentDashboardIndex_TrackYourEnrolledCoursesActive"]</p>
+            <ul class="summary">
+                <li><span>@L["StudentDashboardIndex_EnrolledCourses"]</span> <b>@Model.EnrolledCoursesCount</b></li>
+                <li><span>@L["StudentDashboardIndex_InProgress"]</span> <b>@Model.InProgressCoursesCount</b></li>
+                <li><span>@L["StudentDashboardIndex_Completed"]</span> <b>@Model.CompletedCoursesCount</b></li>
+            </ul>
+        </div>
+        <div class="app-head__actions">
+            <a href="/courses" class="btn btn--ghost"><icon name="search" />@L["StudentDashboardIndex_BrowseCatalog"]</a>
+        </div>
+    </header>
+
+    <div class="cols">
+        <div class="stack">
+            @{
+                // The page's one emphasised object: where you stopped, or (no resume data) the first lesson still ahead.
+                var start = smartResume is null ? Model.StartHere : null;
+            }
+            @if (smartResume is not null || start is not null)
+            {
+                var resumeHref = smartResume is not null
+                    ? $"/student/classroom/{smartResume.CourseSlug}/{smartResume.LectureId}"
+                    : $"/student/classroom/{start!.CourseSlug}/{start.NextLessonId}";
+                var thumb = smartResume is not null ? resumeThumb : start!.ThumbnailUrl;
+                <section class="panel" aria-labelledby="resume-h">
+                    <div class="panel__head"><h2 id="resume-h">@(smartResume is not null ? L["Dx_ContinueWhereLeft"] : L["Student_StartHere"])</h2></div>
+                    <div class="resume resume--paper">
+                        @if (smartResume is not null)
+                        {
+                            if (smartResume.LessonNumber > 0)
+                            {
+                                <span class="stamp resume__stamp"><bdi dir="auto">@L["Student_LessonNumber", smartResume.LessonNumber]</bdi></span>
+                            }
+                            else
+                            {
+                                <span class="resume__stamp" aria-hidden="true"></span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="resume__stamp" aria-hidden="true"></span>
+                        }
+                        <a class="resume__thumb" href="@resumeHref" tabindex="-1" aria-hidden="true">
+                            @if (!string.IsNullOrWhiteSpace(thumb))
+                            {
+                                <img src="@thumb" asp-append-version="true" alt="" width="480" height="300" loading="lazy" decoding="async" />
+                            }
+                            <span class="resume__play"><icon name="play" class="ic--fill ic--sm" /></span>
+                        </a>
+                        <div>
+                            @if (smartResume is not null)
+                            {
+                                <p class="resume__crumb">@BidiText.Isolate(CultureFormatter.Pick(smartResume.CourseTitleEn, smartResume.CourseTitleAr))</p>
+                                <h3>@BidiText.Isolate(CultureFormatter.Pick(smartResume.LectureTitleEn, smartResume.LectureTitleAr))</h3>
+                                <partial name="Components/_Progress"
+                                         model="smartResume.CourseProgressPercentage"
+                                         view-data='new ViewDataDictionary(ViewData) { ["meta"] = L["StudentDashboardIndex_Progress"].Value }' />
+                            }
+                            else
+                            {
+                                <p class="resume__crumb">@BidiText.Isolate(CultureFormatter.Pick(start!.CourseTitleEn, start.CourseTitleAr))</p>
+                                <h3>@BidiText.Isolate(CultureFormatter.Pick(start.NextLessonTitleEn ?? "", start.NextLessonTitleAr ?? ""))</h3>
+                                <partial name="Components/_Progress"
+                                         model="start.ProgressPercentage"
+                                         view-data='new ViewDataDictionary(ViewData) { ["meta"] = L["StudentDashboardIndex_Progress"].Value }' />
+                            }
+                            <div class="resume__actions">
+                                <a class="btn btn--primary" href="@resumeHref">
+                                    <icon name="play" class="ic--fill ic--sm" />@BidiText.Isolate(smartResume is not null
+                                        ? L["View_StudentDashboardIndex_ResumeFrom", smartResume.FormattedTimestamp].Value
+                                        : L["Student_StartLesson"].Value)
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            }
+
+            <section class="panel" id="courses" aria-labelledby="courses-h">
+                <div class="panel__head">
+                    <h2 id="courses-h">@L["StudentDashboardIndex_MyEnrolledCourses"]</h2>
+                </div>
+
+                @if (Model.MyEnrollments.Count == 0)
+                {
+                    <partial name="Components/_EmptyState"
+                             model='new EmptyStateViewModel(
+                                 L["StudentDashboardIndex_YouAreNotEnrolledIn"].Value,
+                                 L["Dx_EnrollHint"].Value,
+                                 L["StudentDashboardIndex_BrowseCatalog"].Value,
+                                 "/courses", "courses") { Compact = true }' />
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var item in Model.MyEnrollments)
+                        {
+                            <li class="course-row">
+                                <span class="course-row__ic" aria-hidden="true">
+                                    <img src="@item.ThumbnailUrl" asp-append-version="true" alt="" width="128" height="128" loading="lazy" decoding="async" />
+                                </span>
+                                <div>
+                                    <h3>@BidiText.Isolate(CultureFormatter.Pick(item.CourseTitleEn, item.CourseTitleAr))</h3>
+                                    <p class="course-row__sub" bidi>
+                                        @CultureFormatter.Pick(item.InstructorNameEn, item.InstructorNameAr) · <span class="num num--words">@CultureFormatter.FormatDate(item.EnrolledAtUtc)</span>
+                                        @if (item.IsCompleted)
+                                        {
+                                            <span class="nowrap"><span aria-hidden="true">· </span><span class="badge badge--ok">@L["StudentDashboardIndex_CompletedBadge"]</span></span>
+                                        }
+                                    </p>
+                                    @if (!item.IsCompleted && item.NextLessonId is not null)
+                                    {
+                                        <p class="course-row__next" bidi>@string.Format(L["Student_NextLesson"].Value, CultureFormatter.Pick(item.NextLessonTitleEn ?? "", item.NextLessonTitleAr ?? ""))</p>
+                                    }
+                                    <partial name="Components/_Progress"
+                                             model="item.ProgressPercentage"
+                                             view-data='new ViewDataDictionary(ViewData) { ["meta"] = L["StudentDashboardIndex_Progress"].Value }' />
+                                </div>
+                                <div class="course-row__actions">
+                                    @if (item.IsCompleted && !string.IsNullOrWhiteSpace(item.CertificateVerificationCode))
+                                    {
+                                        <a href="/verify/@item.CertificateVerificationCode" class="btn btn--ghost btn--sm">
+                                            <icon name="award" class="ic--sm" />@L["StudentDashboardIndex_Certificate"]
+                                        </a>
+                                    }
+                                    <a href="/student/classroom/@item.CourseSlug" class="btn btn--ghost btn--sm">
+                                        @(item.IsCompleted ? (L["StudentDashboardIndex_ReviewCourse"].Value) : (L["StudentDashboardIndex_Continue"].Value))
+                                    </a>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            @if (recentSubmissions.Count > 0)
+            {
+                <section class="panel" aria-labelledby="projects-h">
+                    <div class="panel__head"><h2 id="projects-h">@L["StudentDashboardIndex_CapstoneProjectSubmissionsInstructorFeedback"]</h2></div>
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@L["Dx_Project"]</th>
+                                    <th scope="col">@L["AccountSecurityIndex_Status"]</th>
+                                    <th scope="col" class="is-num">@L["Dx_Updated"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var sub in recentSubmissions)
+                                {
+                                    <tr>
+                                        <td class="cell-main">
+                                            <a href="@sub.GitHubRepositoryUrl"
+                                               target="_blank"
+                                               rel="noopener noreferrer nofollow"
+                                               class="link-quiet num"
+                                               dir="ltr">@sub.GitHubRepositoryUrl</a>
+                                            <p class="sub">@BidiText.Isolate(CultureFormatter.Pick(sub.CourseTitleEn, sub.CourseTitleAr))</p>
+                                            @if (!string.IsNullOrWhiteSpace(sub.InstructorFeedback))
+                                            {
+                                                <p class="feedback"><strong>@L["StudentDashboardIndex_InstructorFeedback"]</strong> <bdi>@sub.InstructorFeedback</bdi></p>
+                                            }
+                                        </td>
+                                        <td><partial name="Components/_StatusBadge" model="sub.Status" /></td>
+                                        <td class="is-num num--words">@CultureFormatter.FormatDate(sub.SubmittedAtUtc)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        </div>
+
+        <div class="stack">
+            @if (facultyApplication is not null)
+            {
+                <section class="panel" aria-labelledby="instructor-h">
+                    <div class="panel__head">
+                        <h2 id="instructor-h">@L["StudentDashboardIndex_TeachingApplication"]</h2>
+                        <partial name="Components/_StatusBadge" model="facultyApplication.Status" />
+                    </div>
+                    <div class="panel__body stack stack--tight">
+                        @switch (facultyApplication.Status)
+                        {
+                            case InstructorApplicationStatus.Pending:
+                                <p>@L["StudentDashboardIndex_TeachingApplicationPending"]</p>
+                                break;
+                            case InstructorApplicationStatus.Approved:
+                                <p>@L["StudentDashboardIndex_TeachingApplicationApproved"]</p>
+                                <a href="/account/login" class="btn btn--primary btn--sm">@L["StudentDashboardIndex_SignInAgain"]</a>
+                                break;
+                            default:
+                                <p>@L["StudentDashboardIndex_TeachingApplicationRejected"]</p>
+                                @if (!string.IsNullOrWhiteSpace(facultyApplication.RejectionReason))
+                                {
+                                    <p class="note rows__body"><strong>@L["StudentDashboardIndex_RejectionReason"]</strong> <bdi>@facultyApplication.RejectionReason</bdi></p>
+                                }
+                                <details class="disclose">
+                                    <summary>@L["StudentDashboardIndex_ApplyAgain"]</summary>
+                                    <form action="/student/dashboard/instructor-application" method="post" class="disclose__body stack stack--tight">
+                                        @Html.AntiForgeryToken()
+                                        <form-field name="titleEn"
+                                                    label="@L["AccountRegister_AcademicTitleEN"]"
+                                                    required
+                                                    maxlength="120" />
+                                        <form-field name="titleAr"
+                                                    label="@L["AccountRegister_AcademicTitleAR"]"
+                                                    maxlength="120" />
+                                        <form-field type="textarea"
+                                                    name="bioEn"
+                                                    label="@L["AccountRegister_SummaryOfExpertisePublicationsEN"]"
+                                                    rows="3"
+                                                    required
+                                                    maxlength="500" />
+                                        <form-field type="textarea"
+                                                    name="bioAr"
+                                                    label="@L["AccountRegister_SummaryOfExpertisePublicationsAR"]"
+                                                    rows="3"
+                                                    maxlength="500"
+                                                    dir="rtl" />
+                                        <button type="submit" class="btn btn--primary btn--sm">@L["StudentDashboardIndex_SendApplication"]</button>
+                                    </form>
+                                </details>
+                                break;
+                        }
+                    </div>
+                </section>
+            }
+
+            @if (week is not null)
+            {
+                <section class="panel" aria-labelledby="week-h">
+                    <div class="panel__head">
+                        <h2 id="week-h">@L["Week_Title"]</h2>
+                        <button class="icon-btn" type="button" popovertarget="m-goal" aria-expanded="false" aria-label="@L["Week_MoreActions"]"><icon name="ellipsis" /></button>
+                        <div id="m-goal" popover class="menu">
+                            <p class="menu__label">@L["Week_GoalMenu"]</p>
+                            <form method="post" action="/student/dashboard/weekly-goal" class="goal-pick">
+                                @Html.AntiForgeryToken()
+                                @for (var g = 3; g <= 7; g++)
+                                {
+                                    <label><input type="radio" name="goalDays" value="@g" checked="@(g == week.GoalDays)" />@(g == 7 ? L["Week_GoalEvery"].Value : string.Format(L["Week_GoalOption"].Value, g))</label>
+                                }
+                                <button type="submit" class="btn btn--primary btn--sm">@L["Goal_Save"]</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="week">
+                        <p class="week__line"><b>@string.Format(L["Week_Of"].Value, Math.Min(week.StudyDays, week.GoalDays), week.GoalDays)</b><span>@L["Week_Caption"]</span></p>
+                        <ol class="days" aria-label="@L["Week_DaysLabel"]">
+                            @foreach (var d in week.Days)
+                            {
+                                var dayDate = CultureFormatter.FormatDate(d.Date.ToDateTime(TimeOnly.MinValue));
+                                <li class="day" data-done="@(d.Studied ? "true" : "false")" data-today="@(d.IsToday ? "true" : "false")"><i aria-hidden="true"></i><span class="sr-only">@string.Format(L[d.Studied ? "Week_DayStudied" : "Week_DayNone"].Value, dayDate)</span><span class="num" aria-hidden="true">@d.Date.Day</span></li>
+                            }
+                        </ol>
+                        <p class="week__foot">
+                            <span>
+                                @if (!week.HasEverStudied) { @L["Streak_StartHint"] }
+                                else if (week.GoalReached) { @L["Goal_Reached"] }
+                                else { @string.Format(L["Week_MoreToGo"].Value, days.For(week.DaysToGoal)) }
+                            </span>
+                            @if (week.DaysInARow >= 2)
+                            {
+                                <span>@string.Format(L["Week_InARow"].Value, days.For(week.DaysInARow))</span>
+                            }
+                            else if (week.HasEverStudied && !week.StudiedToday && week.DaysInARow > 0)
+                            {
+                                <span>@L["Streak_TodayPending"]</span>
+                            }
+                        </p>
+                    </div>
+                </section>
+            }
+
+            @if (inReach is not null)
+            {
+                <section class="panel" aria-labelledby="reach-h">
+                    <div class="panel__head"><h2 id="reach-h">@L["Reach_Title"]</h2></div>
+                    <div class="reach">
+                        <h3>@BidiText.Isolate(CultureFormatter.Pick(inReach.CourseTitleEn, inReach.CourseTitleAr))</h3>
+                        <p>@string.Format(L["Reach_Left"].Value, inReach.ProgressPercentage + "%")</p>
+                        <partial name="Components/_Progress" model="inReach.ProgressPercentage"
+                                 view-data='new ViewDataDictionary(ViewData) { ["meta"] = null }' />
+                        <a class="link-arrow" href="/student/classroom/@inReach.CourseSlug">@L["Reach_Finish"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+                    </div>
+                </section>
+            }
+
+            @if (lastNote is not null)
+            {
+                <section class="panel" aria-labelledby="note-h">
+                    <div class="panel__head">
+                        <h2 id="note-h">@L["Note_Last"]</h2>
+                        <a class="link-arrow" href="/student/notes">@L["Note_All"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+                    </div>
+                    <div class="last-note"><article class="note">
+                        <p class="note__meta"><span class="stamp"><span class="num">@lastNote.FormattedTimestamp</span></span><span>@BidiText.Isolate(CultureFormatter.Pick(lastNote.LectureTitleEn, lastNote.LectureTitleAr))</span></p>
+                        <p bidi>@lastNote.NoteContent</p>
+                    </article></div>
+                </section>
+            }
+
+            <section class="panel side-sticky" aria-labelledby="notes-h">
+                <div class="panel__head">
+                    <h2 id="notes-h">@L["Dx_StudyNotes"]</h2>
+                    <a href="/student/notes/export-markdown" class="link-arrow"><icon name="file-text" class="ic--sm" />@L["Dx_ExportMd"]</a>
+                </div>
+                <div class="note"><p>@L["Dx_NotesBlurb"]</p></div>
+                <div class="note-form">
+                    <div class="note-form__row">
+                        <span class="field__hint">@L["Dx_OnlyYouSeeIt"]</span>
+                        <a href="/student/notes" class="btn btn--ghost btn--sm"><icon name="notebook-pen" class="ic--sm" />@L["Dx_OpenNotebook"]</a>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

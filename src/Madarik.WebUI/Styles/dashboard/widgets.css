@@ -1,0 +1,341 @@
+@layer components {
+    /* ---------- Disclosure (inline edit forms) ---------- */
+    summary.btn {
+        list-style: none;
+    }
+    summary.btn::-webkit-details-marker {
+        display: none;
+    }
+    .disclose[open] > summary .ic--chev {
+        transform: rotate(180deg);
+    }
+    .disclose__body {
+        margin-top: var(--s-3);
+        padding: var(--s-4);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        display: grid;
+        gap: var(--s-3);
+    }
+    /* The destructive action of an open disclosure: alone at the end of a ruled foot, away from Save. */
+    .disclose__danger {
+        display: grid;
+        justify-items: end;
+        padding-block-start: var(--s-4);
+        border-block-start: 1px solid var(--line);
+    }
+    .disclose__body .form-grid {
+        gap: var(--s-3);
+    }
+
+    /* ---------- Progress ---------- */
+    .progress {
+        display: grid;
+        gap: 6px;
+        min-width: 0;
+    }
+    .progress__meta {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--s-3);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .progress__meta b {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .progress--inline {
+        width: 12rem;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .bar > i {
+            animation: bar-grow 700ms var(--ease-out) both;
+        }
+    }
+    @keyframes bar-grow {
+        from {
+            transform: scaleX(0);
+        }
+    }
+
+    /* ---------- Student: continue where you left off ---------- */
+    /* The page's one emphasised object: a ruled sheet with the timestamp in the margin and the sand margin line. */
+    .resume--paper {
+        --margin: 6rem;
+        position: relative;
+        border-radius: 0 0 var(--r-md) var(--r-md);
+        background:
+            repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule-gap) - 1px), var(--rule) calc(var(--rule-gap) - 1px) var(--rule-gap)),
+            var(--surface);
+    }
+    .resume--paper::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: calc(var(--margin) + var(--s-5));
+        inline-size: 2px;
+        background: var(--accent);
+        opacity: 0.6;
+        pointer-events: none;
+    }
+    .resume {
+        display: grid;
+        grid-template-columns: var(--margin, 0) 15rem minmax(0, 1fr);
+        gap: var(--s-5);
+        padding: var(--s-5);
+    }
+    .resume__stamp {
+        justify-self: start;
+        align-self: start;
+        white-space: nowrap;
+    }
+    .resume__thumb {
+        position: relative;
+        aspect-ratio: 16 / 10;
+        border-radius: var(--r-sm);
+        overflow: hidden;
+        background: var(--surface-2);
+        color: var(--ink);
+        display: block;
+    }
+    .resume__thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .resume__play {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+    }
+    .resume__time {
+        position: absolute;
+        inset-inline-end: var(--s-2);
+        bottom: var(--s-2);
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        background: var(--bg);
+        color: var(--ink);
+        padding: 0 6px;
+        border-radius: var(--r-sm);
+    }
+    .resume__crumb {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .resume h3 {
+        font-size: var(--fs-h3);
+        margin-top: var(--s-1);
+        overflow-wrap: anywhere;
+    }
+    .resume__course {
+        color: var(--ink-muted);
+        margin-top: var(--s-1);
+        font-size: var(--fs-sm);
+    }
+    .resume__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-3);
+        align-items: center;
+        margin-top: var(--s-4);
+    }
+    .resume .progress {
+        margin-top: var(--s-4);
+    }
+    @media (max-width: 760px) {
+        .resume {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .resume__stamp,
+        .resume--paper::after {
+            display: none;
+        }
+    }
+
+    .course-row {
+        display: grid;
+        grid-template-columns: 4rem minmax(0, 1fr) auto;
+        gap: var(--s-4);
+        align-items: center;
+        padding: var(--s-4) var(--s-5);
+        border-top: 1px solid var(--line);
+    }
+    .course-row:first-child {
+        border-top: 0;
+    }
+    .course-row__ic {
+        width: 4rem;
+        height: 4rem;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+        color: var(--ink);
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+    }
+    .course-row__ic img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .course-row h3 {
+        font-size: var(--fs-app);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+    .course-row__next {
+        font-size: var(--fs-sm);
+        margin-top: 2px;
+        overflow-wrap: anywhere;
+    }
+    .nowrap {
+        white-space: nowrap;
+    }
+    .course-row__sub {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+        margin-top: 2px;
+    }
+    .course-row .progress {
+        margin-top: var(--s-2);
+    }
+    .course-row__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2);
+        justify-content: flex-end;
+    }
+    @media (max-width: 560px) {
+        .course-row {
+            grid-template-columns: 2.5rem minmax(0, 1fr);
+        }
+        .course-row__ic {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+        .course-row__actions {
+            grid-column: 2;
+            justify-content: flex-start;
+        }
+    }
+
+    /* ---------- Admin: what needs attention ---------- */
+    .attention li {
+        display: grid;
+        grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+        transition: background-color var(--dur-1) var(--ease-out);
+        gap: var(--s-3);
+        align-items: center;
+        padding: var(--s-3) var(--s-5);
+        border-top: 1px solid var(--line);
+    }
+    .attention li:first-child {
+        border-top: 0;
+    }
+    .attention__ic {
+        width: 2.5rem;
+        height: 2.5rem;
+        display: grid;
+        place-items: center;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+    }
+    .attention__what {
+        min-width: 0;
+    }
+    /* The email under a person's name: whole on wide tables, dropped on phone cards where the name says enough. */
+    .sub--email bdi {
+        overflow-wrap: anywhere;
+    }
+    @media (max-width: 560px) {
+        .sub--email {
+            display: none;
+        }
+    }
+    .attention__what b {
+        font-weight: 500;
+        display: block;
+    }
+    .attention__what span {
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .attention__n {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: var(--fs-lg);
+        font-weight: 500;
+    }
+    /* The trailing chevron is static: in dashboards hover changes colour only. */
+    .attention li:has(.attention__go) {
+        grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
+    }
+    .attention__go {
+        color: var(--ink-muted);
+    }
+    .attention li:hover {
+        background: var(--surface-2);
+    }
+    .attention li:hover .attention__go {
+        color: var(--ink);
+    }
+    .attention a {
+        text-decoration: none;
+    }
+    .attention a:hover b {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+
+    /* ---------- Overviews: the first row pairs the chart (two thirds) with the attention list (one third) ---------- */
+    /* Admin overview: the chart spans the left two thirds beside a right column of the two short panels (attention, then
+       messages), so neither column ends early; the courses table runs the full width underneath. One column on a phone,
+       in page order: attention, chart, courses, messages. */
+    @media (min-width: 1101px) {
+        .cols--overview {
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+            grid-template-areas:
+                "chart attn"
+                "chart msgs"
+                "courses apps";
+        }
+        .cols--overview > .attn-panel { grid-area: attn; }
+        .cols--overview > .ov-chart { grid-area: chart; }
+        .cols--overview > .ov-msgs { grid-area: msgs; }
+        .cols--overview > .ov-courses { grid-area: courses; }
+        .cols--overview > .ov-apps { grid-area: apps; }
+    }
+    /* A short side column follows the scroll beside a long main column instead of ending early. */
+    @media (min-width: 1101px) {
+        .side-sticky {
+            position: sticky;
+            inset-block-start: var(--s-6);
+        }
+    }
+    /* The 40px course cover in a table row (admin overview). */
+    .thumb {
+        flex: none;
+        inline-size: 2.5rem;
+        block-size: 2.5rem;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+        overflow: hidden;
+    }
+    .thumb img {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        display: block;
+    }
+}

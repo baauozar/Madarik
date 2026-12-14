@@ -1,0 +1,28 @@
+@* Signed download links for the lecture's attachments (valid for 10 minutes). *@
+@model Madarik.Application.Features.Classroom.DTOs.ClassroomViewDto
+@using Madarik.Application.Features.Classroom.DTOs
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var engagement = (LectureEngagementBundleDto)ViewData["Engagement"]!;
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+}
+
+@if (engagement.Attachments.Count > 0)
+{
+    @* A compact row of chips: each one a signed download link. *@
+    <section class="chips-row" aria-labelledby="att-h">
+        <h2 id="att-h" class="chips-row__label">@L["StudentClassroomIndex_LectureResourcesAttachments"]</h2>
+        <ul class="chips-row__list">
+            @foreach (var att in engagement.Attachments)
+            {
+                var signedUrl = Madarik.WebUI.Helpers.SignedResourceUrlHelper.GenerateSignedAttachmentUrl(att.Id, currentUserId, Configuration, Clock.GetUtcNow());
+                <li>
+                    <a href="@signedUrl" target="_blank" rel="noopener noreferrer" class="btn btn--ghost btn--sm"
+                       title="@L["StudentClassroomIndex_DownloadProtectedResource10mLink"]">
+                        <icon name="download" class="ic--sm" />@BidiText.Isolate(CultureFormatter.Pick(att.TitleEn, att.TitleAr))
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}

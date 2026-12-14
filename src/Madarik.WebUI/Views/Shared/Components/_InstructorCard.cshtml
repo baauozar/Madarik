@@ -1,0 +1,20 @@
+@model Madarik.Application.Features.Instructors.DTOs.InstructorCardDto
+@{
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    var name = isRtl ? Model.FullNameAr : Model.FullNameEn;
+    var role = isRtl ? Model.TitleAr : Model.TitleEn;
+}
+<article class="person-card">
+    <avatar class="person-card__photo" data-vt="avatar-@Model.Id" src="@Model.PhotoUrl" name="@name" letters="2" width="160" height="160" loading="lazy" />
+    <div>
+        <h3 data-vt="name-@Model.Id"><a href="/instructors/@Model.Id">@BidiText.Isolate(name)</a></h3>
+        <p>@BidiText.Isolate(role)</p>
+        @* Arabic counted nouns change with the number: 1, 2, 3 to 10, 11 and up. No line for zero. *@
+        @if (Model.AvailableCoursesCount > 0)
+        {
+            var countKey = Madarik.WebUI.Helpers.ArabicPlural.Pick(Model.AvailableCoursesCount,
+                "InstructorCard_CoursesOne", "InstructorCard_CoursesTwo", "InstructorCard_CoursesMany", "InstructorCard_CoursesOther");
+            <p class="num num--words">@L[countKey, Model.AvailableCoursesCount]</p>
+        }
+    </div>
+</article>

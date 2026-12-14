@@ -1,0 +1,85 @@
+@* "New course" dialog for the admin dashboard and the admin courses page. One copy: the courses page used hidden
+   CategoryId/InstructorProfileId fields set to the first item, so every course went to the first category and instructor.
+   The course is created as a draft (sections and lectures come next), so the button says so. *@
+@model AdminNewCourseDialogViewModel
+@{
+    // A refused course comes back here (CoursesController.Create): reopen with what was typed.
+    var reopen = ViewData[Madarik.WebUI.Areas.Admin.Controllers.InstructorsController.ReopenDialogKey] as string == Model.DialogId;
+    string? Typed(string name) => reopen ? ViewData.ModelState[name]?.AttemptedValue : null;
+}
+<dialog id="@Model.DialogId" class="ui-dialog ui-dialog--form" aria-labelledby="@(Model.DialogId)-title" data-dialog-reopen="@(reopen ? "true" : null)">
+    <div class="dialog__head">
+        <h2 id="@(Model.DialogId)-title" class="dialog__title">@L["AdminNewCourse_Title"]</h2>
+        <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Dialog_Close"]"><icon name="x" /></button>
+    </div>
+    <div class="dialog__body">
+        <form asp-area="Admin" asp-controller="Courses" asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-grid">
+                <form-field name="TitleEn"
+                            label="@L["Dx_TitleEn"]"
+                            required
+                            maxlength="180" />
+                <form-field name="TitleAr"
+                            label="@L["Dx_TitleAr"]"
+                            required
+                            maxlength="180" />
+                <form-field name="Slug"
+                            label="@L["Dx_Slug"]"
+                            maxlength="180" />
+                <form-field name="Price"
+                            label="@L["Dx_PriceUsd"]"
+                            type="number"
+                            required />
+            </div>
+            <form-field name="PromoVideoEmbedUrl"
+                        label="@L["Dx_PromoVideoUrl"]"
+                        type="url"
+                        placeholder="https://player.vimeo.com/video/..."
+                        required />
+            <div class="form-grid">
+                <form-field type="select"
+                            name="CategoryId"
+                            id="@(Model.DialogId)-category"
+                            label="@L["AdminDashboardIndex_Category"]"
+                            required><option value="">@L["AdminNewCourse_Choose"]</option>
+                        @foreach (var cat in Model.Categories)
+                        {
+                            <option value="@cat.Id"
+                                    selected="@(Typed("CategoryId") == cat.Id.ToString())">@CultureFormatter.Pick(cat.NameEn, cat.NameAr)</option>
+                        }</form-field>
+                <form-field type="select"
+                            name="InstructorProfileId"
+                            id="@(Model.DialogId)-instructor"
+                            label="@L["Course_Instructor"]"
+                            required><option value="">@L["AdminNewCourse_Choose"]</option>
+                        @foreach (var inst in Model.Instructors)
+                        {
+                            <option value="@inst.Id"
+                                    selected="@(Typed("InstructorProfileId") == inst.Id.ToString())">@CultureFormatter.Pick(inst.FullNameEn, inst.FullNameAr)</option>
+                        }</form-field>
+            </div>
+            <form-field type="textarea"
+                        name="DescriptionEn"
+                        label="@L["Dx_DescEn"]"
+                        rows="6"
+                        required
+                        data-editor="markdown"
+                        maxlength="4000" />
+            <form-field type="textarea"
+                        name="DescriptionAr"
+                        label="@L["Dx_DescAr"]"
+                        rows="6"
+                        required
+                        data-editor="markdown"
+                        maxlength="4000"
+                        dir="rtl" />
+            @* Featured on the home page only when the admin chooses it (it used to be every admin-created course). *@
+            <form-field type="checkbox" name="isPopular" id="@(Model.DialogId)-popular" label="@L["AdminNewCourse_Popular"]" checked="@(Typed("isPopular") == "true")" />
+            <div class="dialog__foot">
+                <button type="button" data-dialog-close class="btn btn--ghost">@L["Dialog_Cancel"]</button>
+                <button type="submit" class="btn btn--primary">@L["AdminNewCourse_Submit"]</button>
+            </div>
+        </form>
+    </div>
+</dialog>

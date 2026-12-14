@@ -1,0 +1,46 @@
+@* The one report dialog, shared by blog comments and lounge messages. A menu item opens it with
+   [data-report-open] and says what is being reported through data-report-target (BlogComment | LoungeMessage), data-report-id; Scripts/report-dialog.js copies them into the hidden fields. Include it once per page,
+   for signed-in users only: a visitor's menu item is a sign-in link instead. Model: the title key ("Report_Comment" | "Report_Message"). *@
+@model string
+@{
+    // The lesson-video variant: its own dialog id and reasons. The opener names it with data-report-dialog.
+    var lesson = Model == "Lesson_VideoProblemTitle";
+    var dialogId = lesson ? "lessonReportDialog" : "reportDialog";
+}
+<dialog id="@dialogId" class="ui-dialog ui-dialog--form" data-lenis-prevent aria-labelledby="reportDialogTitle">
+    <div class="dialog__head">
+        <h2 id="reportDialogTitle">@L[Model]</h2>
+        <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Shell_Close"]"><icon name="x" /></button>
+    </div>
+    <div class="dialog__body">
+        <form method="post" action="/reports">
+            @if (lesson) { <p class="muted">@L["Lesson_VideoProblemHint"]</p> }
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="target" data-report-field="target" />
+            <input type="hidden" name="targetId" data-report-field="id" />
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            <fieldset class="reasons">
+                <legend>@L["Report_ReasonLabel"] <span class="req" aria-hidden="true">*</span></legend>
+                @if (lesson)
+                {
+                    <label><input type="radio" name="reason" value="DoesNotPlay" required />@L["Report_ReasonNoPlay"]</label>
+                    <label><input type="radio" name="reason" value="WrongVideo" required />@L["Report_ReasonWrongVideo"]</label>
+                    <label><input type="radio" name="reason" value="Other" required />@L["Report_ReasonOther"]</label>
+                }
+                else
+                {
+                    <label><input type="radio" name="reason" value="Spam" required />@L["Report_ReasonSpam"]</label>
+                    <label><input type="radio" name="reason" value="Abusive" required />@L["Report_ReasonAbusive"]</label>
+                    <label><input type="radio" name="reason" value="OffTopic" required />@L["Report_ReasonOffTopic"]</label>
+                    <label><input type="radio" name="reason" value="Other" required />@L["Report_ReasonOther"]</label>
+                }
+            </fieldset>
+            <form-field type="textarea" name="note" id="@(dialogId)-note" label="@L["Report_NoteLabel"]" hint="@L["Report_NoteHint"]"
+                        rows="3" maxlength="@Madarik.Domain.Entities.ContentReport.MaxNoteLength" dir="auto" />
+            <div class="dialog__foot">
+                <button type="button" class="btn btn--quiet" data-dialog-close>@L["Dialog_Cancel"]</button>
+                <button type="submit" class="btn btn--primary">@L["Report_Submit"]</button>
+            </div>
+        </form>
+    </div>
+</dialog>

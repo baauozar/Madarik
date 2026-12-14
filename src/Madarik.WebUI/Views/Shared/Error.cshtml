@@ -1,0 +1,50 @@
+@* Error page as a notebook sheet: the status number in the margin, one sentence, and ways out. For a 404 the missing
+   path is shown crossed out, like a struck note. Only a server error (500) shows the reference to quote to support
+   (copy button handled by main.js): a visitor who followed a dead link has nothing to report. *@
+@model Madarik.WebUI.Controllers.CustomErrorPageViewModel?
+@using System.Globalization
+@{
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    var statusCode = Model?.StatusCode ?? Context.Response.StatusCode;
+    if (statusCode < 400) { statusCode = 500; }
+
+    var requestId = Model?.RequestId ?? Context.TraceIdentifier;
+    var originalPath = Model?.OriginalPath ?? "/";
+
+    // Text per status from resx (Error_<code>_Title / _Desc); anything else uses the 500 copy.
+    var code = statusCode is 404 or 403 or 429 ? statusCode : 500;
+    var title = L[$"Error_{code}_Title"].Value;
+    var desc = L[$"Error_{code}_Desc"].Value;
+
+    ViewData["Title"] = $"{statusCode} — {title}";
+    ViewData["NoIndex"] = true;
+    var showPath = statusCode == 404 && !string.IsNullOrWhiteSpace(originalPath) && originalPath != "/";
+}
+
+<section class="wrap status">
+    <div class="status__sheet">
+        <p class="status__n num" aria-hidden="true">@statusCode</p>
+        <h1>@BidiText.Isolate(title)</h1>
+        <p class="status__lead">@desc</p>
+        @if (showPath)
+        {
+            <p class="status__struck" aria-hidden="true">@originalPath</p>
+        }
+
+        @if (code == 500)
+        {
+            <div class="trace">
+                <span class="muted">@L["Error_CorrelationTraceID"]</span>
+                <strong id="errorTraceIdValue">@requestId</strong>
+                <button type="button" id="copyTraceIdBtn" class="btn btn--ghost btn--sm" data-copy="@requestId" data-copied-label="@L["Error_Copied"]">
+                    <icon name="copy" /><span data-copy-label>@L["Error_Copy"]</span>
+                </button>
+            </div>
+        }
+
+        <div class="status__actions">
+            <a href="/" class="btn btn--primary">@L["Error_ReturnHome"]</a>
+            <a href="/courses" class="btn btn--ghost">@L["Error_BrowseCourses"]</a>
+        </div>
+    </div>
+</section>

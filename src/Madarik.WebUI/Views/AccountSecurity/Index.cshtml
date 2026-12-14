@@ -1,0 +1,235 @@
+@model Madarik.WebUI.Controllers.AccountSecurityViewModel
+@{
+    ViewData["Title"] = L["DashboardLayout_AccountSecurity"].Value;
+    ViewData["NoIndex"] = true;
+    // Opened from the dashboard sidebar of every role: it stays inside the dashboard shell, not the public site.
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+}
+<div class="page security-page">
+    <header class="app-head">
+        <div>
+            <h1>@L["DashboardLayout_AccountSecurity"]</h1>
+            <p>@L["AccountSecurityIndex_Lead"]</p>
+        </div>
+    </header>
+
+    <div class="grid gap-4 max-w-2xl mb-8">
+        @if (Model.IsRequired && !Model.IsTwoFactorEnabled)
+        {
+            <p class="notice notice--wait" role="status"><icon name="triangle-alert" /><span>@L["AccountSecurityIndex_StaffAccountsRequireTwoFactor"]</span></p>
+        }
+        @if (ViewData["SuccessMessage"] is string ok)
+        {
+            <p class="notice notice--ok" role="status"><icon name="circle-check" /><span>@ok</span></p>
+        }
+    </div>
+
+    <div class="split">
+        <div class="grid gap-5 content-start">
+            <h2 class="text-xl">@L["AccountSecurityIndex_TwoFactorAuthentication"]</h2>
+            <p class="muted">@L["AccountSecurityIndex_OnceOnSigningInAsks"]</p>
+            <dl class="spec">
+                <div>
+                    <dt>@L["AccountSecurityIndex_Status"]</dt>
+                    <dd><span class="@(Model.IsTwoFactorEnabled ? "badge badge--ok" : "badge badge--wait")">@(Model.IsTwoFactorEnabled ? (L["AccountSecurityIndex_On"].Value) : (L["AccountSecurityIndex_Off"].Value))</span></dd>
+                </div>
+                @if (Model.IsTwoFactorEnabled)
+                {
+                    <div>
+                        <dt>@L["AccountSecurityIndex_RecoveryCodesLeft"]</dt>
+                        <dd class="num">@Model.RecoveryCodesLeft</dd>
+                    </div>
+                }
+            </dl>
+        </div>
+
+        <div class="grid gap-8 content-start">
+            @if (Model.NewRecoveryCodes is { Length: > 0 })
+            {
+                <div class="panel panel__body grid gap-4">
+                    <h3 class="text-lg font-medium">@L["AccountSecurityIndex_RecoveryCodesSaveThemNow"]</h3>
+                    <p class="muted">@L["AccountSecurityIndex_EachCodeWorksOnceIf"]</p>
+                    <ol class="codes">
+                        @foreach (var c in Model.NewRecoveryCodes)
+                        {
+                            <li data-recovery-code>@c</li>
+                        }
+                    </ol>
+                </div>
+            }
+
+            @if (!Model.IsTwoFactorEnabled)
+            {
+                @* Numbered only when both steps show: a lone «01» read as an orphan, and its column narrowed this form. *@
+                <ol class="steps @(Model.SharedKey is not null || Model.HasPendingSetup ? "" : "steps--single")">
+                    <li class="step">
+                        @if (Model.SharedKey is not null)
+                        {
+                            <div>
+                                <p class="font-medium">@L["AccountSecurityIndex_ScanThisWithYourAuthenticator"]</p>
+                                <img src="@Model.QrCodeDataUri" alt="@L["AccountSecurityIndex_AuthenticatorQRCode"]" width="200" height="200" class="qr" />
+                                <p class="muted">@L["AccountSecurityIndex_OrEnterTheKeyManually"]</p>
+                                <code class="keybox" dir="ltr" data-2fa-key>@Model.SharedKey</code>
+                            </div>
+                        }
+                        else
+                        {
+                            <form action="/account/security/setup" method="post" class="grid gap-3">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="required" value="@(Model.IsRequired ? "true" : "false")" />
+                                <p class="muted">@(Model.HasPendingSetup ? L["AccountSecurityIndex_SetupPendingHelp"] : L["AccountSecurityIndex_SetupPasswordHelp"])</p>
+                                <form-field type="password"
+                                            name="currentPassword"
+                                            id="setup-password"
+                                            label="@L["StudentProfileIndex_CurrentPassword"]"
+                                            required
+                                            autocomplete="current-password"
+                                            dir="ltr" />
+                                <div><button type="submit" class="@(Model.HasPendingSetup ? "btn btn--ghost" : "btn btn--primary")">@(Model.HasPendingSetup ? L["AccountSecurityIndex_ShowNewSetupKey"] : L["AccountSecurityIndex_ShowSetupKey"])</button></div>
+                            </form>
+                        }
+                    </li>
+                    @if (Model.SharedKey is not null || Model.HasPendingSetup)
+                    {
+                        <li class="step">
+                            <form action="/account/security/enable" method="post">
+                                @Html.AntiForgeryToken()
+                                <form-field name="code"
+                                            id="enable-code"
+                                            label="@L["AccountSecurityIndex_EnterTheCodeFromThe"]"
+                                            input-class="input--otp"
+                                            required
+                                            inputmode="numeric"
+                                            autocomplete="one-time-code"
+                                            maxlength="7"
+                                            pattern="[0-9 ]{6,7}"
+                                            dir="ltr"
+                                            placeholder="000 000"
+                                            data-msg-pattern="@L["Validation_Digits"]" />
+                                <p class="muted">@L["AccountSecurityIndex_EnableEndsOtherSessions"]</p>
+                                <div><button type="submit" class="btn btn--primary">@L["AccountSecurityIndex_TurnOnTwoFactor"]</button></div>
+                            </form>
+                        </li>
+                    }
+                </ol>
+            }
+            else
+            {
+                <form action="/account/security/recovery-codes" method="post" class="grid gap-3 pb-8 border-b border-line">
+                    @Html.AntiForgeryToken()
+                    <p class="font-medium">@L["AccountSecurityIndex_GenerateNewRecoveryCodes"]</p>
+                    <div class="form__row form__row--inline">
+                        <form-field name="code"
+                                    id="regen-code"
+                                    label="@L["AccountSecurityIndex_GenerateNewRecoveryCodes"]"
+                                    label-hidden
+                                    field-class="field--auto"
+                                    input-class="w-44"
+                                    required
+                                    inputmode="numeric"
+                                    autocomplete="one-time-code"
+                                    maxlength="7"
+                                    placeholder="123456"
+                                    dir="ltr" />
+                        <div class="field-action">
+                            <button type="submit" class="btn btn--ghost">@L["AccountSecurityIndex_Generate"]</button>
+                        </div>
+                    </div>
+                </form>
+
+                <form action="/account/security/disable" method="post" class="grid gap-3">
+                    @Html.AntiForgeryToken()
+                    <p class="font-medium">@L["AccountSecurityIndex_TurnOffTwoFactor"]</p>
+                    <p class="muted">@L["AccountSecurityIndex_RequiresACurrentAppCode"]</p>
+                    <div class="form__row form__row--inline">
+                        <form-field name="code"
+                                    id="disable-code"
+                                    label="@L["AccountSecurityIndex_RequiresACurrentAppCode"]"
+                                    label-hidden
+                                    field-class="field--auto"
+                                    input-class="w-44"
+                                    required
+                                    autocomplete="one-time-code"
+                                    maxlength="20"
+                                    placeholder="123456"
+                                    dir="ltr" />
+                        <div class="field-action">
+                            <button type="submit" class="btn btn--danger">@L["AccountSecurityIndex_TurnOff"]</button>
+                        </div>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="split mt-12" id="password">
+        <div class="grid gap-5 content-start">
+            <h2 class="text-xl">@L["StudentProfileIndex_UpdatePassword"]</h2>
+            <p class="muted">@L["AccountSecurityIndex_PasswordHelp"]</p>
+        </div>
+
+        <form action="/account/security/password" method="post" class="grid gap-4 content-start">
+            @Html.AntiForgeryToken()
+            <form-field type="password"
+                        name="CurrentPassword"
+                        id="pw-current"
+                        label="@L["StudentProfileIndex_CurrentPassword"]"
+                        required
+                        autocomplete="current-password"
+                        dir="ltr" />
+            <form-field type="password"
+                        name="NewPassword"
+                        id="pw-new"
+                        label="@L["StudentProfileIndex_NewPassword"]"
+                        required
+                        minlength="@PasswordRules.MinLength"
+                        maxlength="@PasswordRules.MaxLength"
+                        autocomplete="new-password"
+                        dir="ltr" />
+            <form-field type="password"
+                        name="ConfirmNewPassword"
+                        id="pw-confirm"
+                        label="@L["Field_ConfirmNewPassword"]"
+                        required
+                        minlength="@PasswordRules.MinLength"
+                        maxlength="@PasswordRules.MaxLength"
+                        autocomplete="new-password"
+                        data-match="pw-new"
+                        dir="ltr" />
+            <div><button type="submit" class="btn btn--primary">@L["StudentProfileIndex_UpdatePassword2"]</button></div>
+        </form>
+    </div>
+
+    <div class="split mt-12">
+        <div class="grid gap-5 content-start">
+            <h2 class="text-xl">@L["AccountSecurityIndex_EmailTitle"]</h2>
+            <p class="muted">@L["AccountSecurityIndex_EmailHelp"]</p>
+            <dl class="spec">
+                <div>
+                    <dt>@L["AccountSecurityIndex_CurrentEmail"]</dt>
+                    <dd><bdi dir="ltr">@Model.Email</bdi></dd>
+                </div>
+            </dl>
+        </div>
+
+        <form action="/account/security/email" method="post" class="grid gap-4 content-start">
+            @Html.AntiForgeryToken()
+            <form-field type="email"
+                        name="newEmail"
+                        id="new-email"
+                        label="@L["AccountSecurityIndex_NewEmail"]"
+                        required
+                        maxlength="256"
+                        autocomplete="email"
+                        dir="ltr" />
+            <form-field type="password"
+                        name="currentPassword"
+                        id="email-password"
+                        label="@L["StudentProfileIndex_CurrentPassword"]"
+                        required
+                        autocomplete="current-password"
+                        dir="ltr" />
+            <div><button type="submit" class="btn btn--primary">@L["AccountSecurityIndex_SendConfirmationLink"]</button></div>
+        </form>
+    </div>
+</div>

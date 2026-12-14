@@ -1,0 +1,14 @@
+@* The three steps of the composer. The model is the current step: write, settings or preview. On the compose page mailComposer moves
+   aria-current between the first two; the preview page is always the third. *@
+@model string
+<ol class="composer-steps" aria-label="@(ViewData["Title"])">
+    <li class="composer-steps__item" data-step-mark="write" aria-current="@(Model == "write" ? "step" : null)">
+        <span class="composer-steps__no num">1</span><span>@L["AdminMail_StepWrite"]</span>
+    </li>
+    <li class="composer-steps__item" data-step-mark="settings" aria-current="@(Model == "settings" ? "step" : null)">
+        <span class="composer-steps__no num">2</span><span>@L["AdminMail_StepSettings"]</span>
+    </li>
+    <li class="composer-steps__item" data-step-mark="preview" aria-current="@(Model == "preview" ? "step" : null)">
+        <span class="composer-steps__no num">3</span><span>@L["AdminMail_StepPreview"]</span>
+    </li>
+</ol>

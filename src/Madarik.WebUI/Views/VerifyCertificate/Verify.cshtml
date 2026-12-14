@@ -1,0 +1,99 @@
+@model Madarik.Application.Common.Interfaces.CertificateVerificationDto
+@using System.Globalization
+@{
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    var hasQuery = ViewData["HasQuery"] as bool? ?? false;
+    var qr = ViewData["QrDataUri"] as string;
+    var courseTitle = isRtl ? Model.CourseTitleAr : Model.CourseTitleEn;
+    // The certificate carries both names: the page-language name first, and the other beneath it if different (CertificateNames).
+    var names = CertificateNames.ForPage(Model, isRtl);
+    ViewData["Title"] = L["VerifyCertificateVerify_CertificateVerification"].Value;
+    ViewData["Description"] = L["VerifyCertificateVerify_EnterTheCredentialIDPrinted"].Value;
+}
+
+<div class="wrap">
+    <header class="page-head">
+        <p class="eyebrow">@L["VerifyCertificateVerify_CredentialRegistry"]</p>
+        <h1 bidi>@ViewData["Title"]</h1>
+        <p class="page-head__lead">@L["VerifyCertificateVerify_EnterTheCredentialIDPrinted"]</p>
+    </header>
+
+    <form method="get" action="/verify" class="form__row form__row--inline verify-form" role="search">
+        <form-field name="code"
+                    id="verify-code"
+                    label="@L["VerifyCertificateVerify_CredentialID"]"
+                    value="@(hasQuery && Model.VerificationCode != "N/A" ? Model.VerificationCode : "")"
+                    dir="ltr"
+                    required
+                    maxlength="40"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="MDK-XXXX-XXXX-XXXX-XXXX" />
+        <div class="field-action">
+            <button type="submit" class="btn btn--primary">@L["VerifyCertificateVerify_Verify"]</button>
+        </div>
+    </form>
+
+    @if (hasQuery)
+    {
+        @if (Model.IsFound)
+        {
+            <article class="panel cert" aria-labelledby="cert-h">
+                <div class="panel__head">
+                    <h2 id="cert-h" class="cert__head badge badge--ok">@L["VerifyCertificateVerify_ValidCredentialIssuedByMadarik"]</h2>
+                </div>
+                <div class="cert__body">
+                    <dl>
+                        <div>
+                            <dt>@L["VerifyCertificateVerify_AwardedTo"]</dt>
+                            <dd class="cert__name"><bdi>@names.Primary</bdi></dd>
+                            @if (names.Secondary is not null)
+                            {
+                                <dd class="muted"><bdi>@names.Secondary</bdi></dd>
+                            }
+                        </div>
+                        <div>
+                            <dt>@L["VerifyCertificateVerify_Course"]</dt>
+                            <dd bidi>@courseTitle</dd>
+                        </div>
+                        <div>
+                            <dt>@L["VerifyCertificateVerify_CompletedOn"]</dt>
+                            <dd class="num num--words">@CultureFormatter.FormatDate(Model.CompletedAtUtc)</dd>
+                        </div>
+                        <div>
+                            <dt>@L["VerifyCertificateVerify_CredentialID"]</dt>
+                            <dd class="num" dir="ltr">@Model.VerificationCode</dd>
+                        </div>
+                    </dl>
+
+                    @if (!string.IsNullOrWhiteSpace(qr))
+                    {
+                        <img src="@qr" alt="@L["VerifyCertificateVerify_QrAlt"]" width="150" height="150" class="cert__qr" />
+                    }
+                </div>
+                <p class="cert__note">@L["VerifyCertificateVerify_NotAccredited"]</p>
+
+                <div class="cert__foot">
+                    <a href="/verify/@Uri.EscapeDataString(Model.VerificationCode)/pdf" class="btn btn--primary btn--sm">
+                        <icon name="download" />@L["VerifyCertificateVerify_DownloadPDF"]
+                    </a>
+                    <a href="https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=@Uri.EscapeDataString(Model.CourseTitleEn)&certUrl=@Uri.EscapeDataString(Model.VerificationUrl)&certId=@Uri.EscapeDataString(Model.VerificationCode)"
+                       target="_blank" rel="noopener noreferrer" class="btn btn--ghost btn--sm">
+                        <icon name="external-link" />@L["VerifyCertificateVerify_AddToLinkedIn"]
+                    </a>
+                </div>
+            </article>
+        }
+        else
+        {
+            <div class="notice notice--bad cert" role="alert">
+                <icon name="circle-alert" />
+                <div>
+                    <strong class="block">@L["VerifyCertificateVerify_NoCredentialMatchesThisID"]</strong>
+                    <p class="muted">@L["VerifyCertificateVerify_CheckTheIDAndTry"]</p>
+                    <p class="muted">@L["VerifyCertificateVerify_Revoked"]</p>
+                </div>
+            </div>
+        }
+    }
+</div>

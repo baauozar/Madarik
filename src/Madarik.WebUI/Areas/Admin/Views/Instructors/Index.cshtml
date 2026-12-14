@@ -1,0 +1,217 @@
+@using Madarik.Domain.Common
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<SharedResource> H
+@model Madarik.Application.Features.Dashboards.DTOs.PagedResultDto<InstructorCardDto>
+@{
+    var rowEdit = ViewData[InlineEditState.Key] as InlineEditState;
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Instructors"];
+}
+
+<div class="page">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+        <div class="app-head__actions">
+            <button type="button" data-dialog-open="modalAdminNewInstructor" class="btn btn--primary">
+                <icon name="plus" />@L["Dx_NewInstructor"]
+            </button>
+        </div>
+    </header>
+
+    @if (Model.TotalCount == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(L["Dx_NoInstructors"].Value, L["Dx_AddFirstInstructor"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Course_Instructor"]</th>
+                            <th scope="col">@L["Dx_AcademicTitle"]</th>
+                            <th scope="col" class="is-num">@L["Dx_Rating"]</th>
+                            <th scope="col" class="is-num">@L["Dash_Courses"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inst in Model.Items)
+                        {
+                            <tr>
+                                @* No photo (null) draws the initial-letter avatar, the same as on the public pages. *@
+                                <td class="cell-main">
+                                    <span class="cell-person">
+                                        <avatar src="@inst.PhotoUrl"
+                                                name="@CultureFormatter.Pick(inst.FullNameEn, inst.FullNameAr)"
+                                                class="row-avatar"
+                                                width="32"
+                                                height="32"
+                                                loading="lazy" />
+                                        <bdi>@BidiText.Isolate(CultureFormatter.Pick(inst.FullNameEn, inst.FullNameAr))</bdi>
+                                    </span>
+                                </td>
+                                <td data-label="@L["Dx_AcademicTitle"]">@BidiText.Isolate(CultureFormatter.Pick(inst.TitleEn, inst.TitleAr))</td>
+                                <td class="is-num" data-label="@L["Dx_Rating"]">@CultureFormatter.FormatRating(inst.AverageRating)</td>
+                                <td class="is-num" data-label="@L["Dash_Courses"]">@inst.AvailableCoursesCount</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+<button type="button" class="icon-btn" popovertarget="row-@inst.Id" aria-label="@L["Row_MoreActions"] - @(CultureFormatter.Pick(inst.FullNameEn, inst.FullNameAr))"><icon name="ellipsis" /></button>
+                                        <div id="row-@inst.Id" popover class="menu">
+                                            <a class="menu__item" href="/instructors/@inst.Id" target="_blank" rel="noopener"><icon name="external-link" class="ic--sm" />@L["Dx_View"]</a>
+                                            <hr class="menu__rule" />
+                                            <form asp-action="Delete" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="instructorId" value="@inst.Id" />
+                                                <button type="submit" data-confirm-submit class="btn btn--danger menu__item"><icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="row-detail">
+                                <td colspan="5">
+                                    <details class="disclose" open="@(rowEdit?.IsFor(inst.Id) == true)">
+                                        <summary class="btn btn--quiet btn--sm">
+                                            <icon name="pencil"
+                                                  class="ic--sm" />@H["Dx_EditNamed", BidiText.Name(CultureFormatter.Pick(inst.FullNameEn, inst.FullNameAr))]
+                                        </summary>
+                                        <form action="/admin/instructors/update" method="post" class="disclose__body">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="instructorId" value="@inst.Id" />
+                                            <input type="hidden" name="page" value="@Model.CurrentPage" />
+                                            @if (rowEdit?.IsFor(inst.Id) == true)
+                                            {
+                                                <partial name="Components/_RowEditErrors" model="rowEdit.Errors" />
+                                            }
+                                            <input type="hidden"
+                                                   name="rowVersion"
+                                                   value="@(inst.RowVersion is { Length: > 0 } rv ? Convert.ToBase64String(rv) : "")" />
+                                            <div class="form-grid">
+                                                <form-field name="FullNameEn"
+                                                            id="in-fen-@inst.Id"
+                                                            label="@L["Dx_FullNameEn"]"
+                                                            value="@(rowEdit?.Value(inst.Id, "FullNameEn", null) ?? inst.FullNameEn)"
+                                                            required
+                                                            maxlength="@InstructorProfileLimits.FullNameMax" />
+                                                <form-field name="FullNameAr"
+                                                            id="in-far-@inst.Id"
+                                                            label="@L["Dx_FullNameAr"]"
+                                                            value="@(rowEdit?.Value(inst.Id, "FullNameAr", null) ?? inst.FullNameAr)"
+                                                            required
+                                                            maxlength="@InstructorProfileLimits.FullNameMax"
+                                                            dir="rtl" />
+                                                <form-field name="TitleEn"
+                                                            id="in-ten-@inst.Id"
+                                                            label="@L["Dx_TitleEnShort"]"
+                                                            value="@(rowEdit?.Value(inst.Id, "TitleEn", null) ?? inst.TitleEn)"
+                                                            required
+                                                            maxlength="@InstructorProfileLimits.TitleMax" />
+                                                <form-field name="TitleAr"
+                                                            id="in-tar-@inst.Id"
+                                                            label="@L["Dx_TitleArShort"]"
+                                                            value="@(rowEdit?.Value(inst.Id, "TitleAr", null) ?? inst.TitleAr)"
+                                                            required
+                                                            maxlength="@InstructorProfileLimits.TitleMax"
+                                                            dir="rtl" />
+                                                <form-field type="textarea"
+                                                            name="BioSummaryEn"
+                                                            id="in-ben-@inst.Id"
+                                                            label="@L["Dx_BioEn"]"
+                                                            value="@(rowEdit?.Value(inst.Id, "BioSummaryEn", null) ?? inst.BioSummaryEn)"
+                                                            rows="3"
+                                                            required
+                                                            minlength="@InstructorProfileLimits.BioSummaryMin"
+                                                            maxlength="@InstructorProfileLimits.BioSummaryMax" />
+                                                <form-field type="textarea"
+                                                            name="BioSummaryAr"
+                                                            id="in-bar-@inst.Id"
+                                                            label="@L["Dx_BioAr"]"
+                                                            value="@(rowEdit?.Value(inst.Id, "BioSummaryAr", null) ?? inst.BioSummaryAr)"
+                                                            rows="3"
+                                                            required
+                                                            minlength="@InstructorProfileLimits.BioSummaryMin"
+                                                            maxlength="@InstructorProfileLimits.BioSummaryMax"
+                                                            dir="rtl" />
+                                                <form-field field-class="span-all"
+                                                            name="PhotoUrl"
+                                                            id="in-ph-@inst.Id"
+                                                            label="@L["Dx_PhotoUrl"]"
+                                                            value="@(rowEdit?.Value(inst.Id, "PhotoUrl", null) ?? inst.PhotoUrl)"
+                                                            input-class="input--mono"
+                                                            maxlength="500"
+                                                            dir="ltr"
+                                                            placeholder="/uploads/..." />
+                                            </div>
+                                            <div>
+                                                <button type="submit" class="btn btn--primary btn--sm">@L["Dx_SaveChanges"]</button>
+                                            </div>
+                                        </form>
+                                    </details>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <partial name="Components/_Pagination" model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/Instructors/Index")' />
+    }
+</div>
+
+@{
+    var reopenDialog = ViewData[Madarik.WebUI.Areas.Admin.Controllers.InstructorsController.ReopenDialogKey] as string
+        == Madarik.WebUI.Areas.Admin.Controllers.InstructorsController.NewInstructorDialog;
+}
+<dialog id="modalAdminNewInstructor"
+        class="ui-dialog ui-dialog--form"
+        aria-labelledby="newInstructorTitle"
+        data-dialog-reopen="@(reopenDialog ? "true" : null)">
+    <div class="dialog__head">
+        <h2 id="newInstructorTitle" class="dialog__title">@L["Dx_AddInstructorMember"]</h2>
+        <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Dialog_Close"]">
+            <icon name="x" />
+        </button>
+    </div>
+    <div class="dialog__body">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-grid">
+                <form-field name="FullNameEn"
+                            label="@L["Dx_FullNameEn"]"
+                            required
+                            maxlength="@(InstructorProfileLimits.FullNameMax)" />
+                <form-field name="FullNameAr"
+                            label="@L["Dx_FullNameAr"]"
+                            required
+                            maxlength="@(InstructorProfileLimits.FullNameMax)" />
+                <form-field name="TitleEn"
+                            label="@L["Dx_TitleEnShort"]"
+                            required
+                            maxlength="@(InstructorProfileLimits.TitleMax)" />
+                <form-field name="TitleAr"
+                            label="@L["Dx_TitleArShort"]"
+                            required
+                            maxlength="@(InstructorProfileLimits.TitleMax)" />
+            </div>
+            <form-field type="textarea"
+                        name="BioSummaryEn"
+                        label="@L["Dx_BioEn"]"
+                        rows="3"
+                        required
+                        maxlength="@(InstructorProfileLimits.BioSummaryMax)" />
+            <form-field type="textarea"
+                        name="BioSummaryAr"
+                        label="@L["Dx_BioAr"]"
+                        rows="3"
+                        required
+                        maxlength="@(InstructorProfileLimits.BioSummaryMax)"
+                        dir="rtl" />
+            <div class="dialog__foot">
+                <button type="button" data-dialog-close class="btn btn--ghost">@L["Dialog_Cancel"]</button>
+                <button type="submit" class="btn btn--primary">@L["Dx_Save"]</button>
+            </div>
+        </form>
+    </div>
+</dialog>

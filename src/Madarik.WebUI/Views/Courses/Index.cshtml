@@ -1,0 +1,133 @@
+@* Catalogue: heading with the real course count, category tabs, search, and the course-card grid.
+   Live search lives in Scripts/catalog.js (its card template mirrors Components/_CourseCard). *@
+@model Madarik.Application.Features.Courses.DTOs.CoursesCatalogDto
+@using Madarik.WebUI.Models.Components
+@using Madarik.WebUI.Services
+@{
+    ViewData["Title"] = L["Nav_Courses"];
+    ViewData["Description"] = L["Meta_Courses"].Value;
+    ViewData["Smooth"] = true;
+    // Set only when the page language came from ?culture= (en, the English canonical address, or the ar override): links and live search keep it.
+    var urlCulture = Madarik.WebUI.Helpers.QueryCulture.Of(Context);
+    var counted = Madarik.WebUI.Helpers.CountedText.Courses(L);
+    var sortValue = Madarik.Application.Features.Courses.DTOs.CatalogOptions.ToQueryValue(Model.Sort) ?? "newest";
+    var priceValue = Madarik.Application.Features.Courses.DTOs.CatalogOptions.ToQueryValue(Model.Price) ?? "all";
+    // Every link keeps the other choices; the page number is never carried over to a new filter.
+    string Url(string? category, int page = 1) => PublicOutputCache.CatalogUrl(category, Model.SearchQuery, page, urlCulture, Model.Sort, Model.Price);
+    var filtered = Model.Sort != Madarik.Application.Features.Courses.DTOs.CatalogSort.Newest || Model.Price != Madarik.Application.Features.Courses.DTOs.CatalogPrice.Any
+        || !string.IsNullOrWhiteSpace(Model.SearchQuery) || !string.IsNullOrWhiteSpace(Model.ActiveCategorySlug);
+}
+
+<div class="wrap">
+    <header class="page-head">
+        <div class="page-head__row">
+            <div>
+                <p class="eyebrow num num--words" aria-live="polite">
+                    <span id="liveTotalCount"
+                          data-one="@counted.One"
+                          data-two="@counted.Two"
+                          data-few="@counted.Few"
+                          data-many="@counted.Many">@counted.For(Model.TotalCoursesCount)</span>
+                </p>
+                <h1>@L["CoursesIndex_TheCatalogue"]</h1>
+            </div>
+        </div>
+    </header>
+
+    <div class="toolbar">
+        <nav class="tabs" id="categoryFilterPills" aria-label="@L["CoursesIndex_Categories"]">
+            <a href="@Url(null)"
+               data-category-slug=""
+               aria-current="@(string.IsNullOrWhiteSpace(Model.ActiveCategorySlug) ? "page" : null)">@L["CoursesIndex_All"]</a>
+            @foreach (var cat in Model.Categories)
+            {
+                var isSelected = string.Equals(Model.ActiveCategorySlug, cat.Slug, StringComparison.OrdinalIgnoreCase);
+                <a href="@Url(cat.Slug)"
+                   data-category-slug="@cat.Slug"
+                   aria-current="@(isSelected ? "page" : null)">@BidiText.Isolate(CultureFormatter.Pick(cat.NameEn, cat.NameAr)) <span class="num">@cat.CoursesCount</span></a>
+            }
+        </nav>
+
+        <form id="catalogFilterForm" method="get" action="/courses" class="search" role="search">
+            <input type="hidden" id="liveCategoryInput" name="category" value="@Model.ActiveCategorySlug" />
+            <label for="liveSearchQueryInput" class="sr-only">@L["CoursesIndex_Search"]</label>
+            <icon name="search" class="ic--sm" />
+            <input type="search" id="liveSearchQueryInput" name="q" value="@Model.SearchQuery" autocomplete="off" class="input"
+                   placeholder="@L["CoursesIndex_SearchTheCatalogue"]" />
+            <span id="liveSearchSpinner" class="search__spin" hidden>&hellip;</span>
+            <div class="cat-controls" role="group" aria-label="@L["Catalog_ControlsAria"]">
+                <fieldset class="seg">
+                    <legend class="sr-only">@L["Catalog_PriceLabel"]</legend>
+                    <span class="seg__opt"><input type="radio" name="price" value="all" id="price-all" checked="@(priceValue == "all")" /><label for="price-all">@L["Catalog_PriceAll"]</label></span>
+                    <span class="seg__opt"><input type="radio" name="price" value="free" id="price-free" checked="@(priceValue == "free")" /><label for="price-free">@L["Catalog_PriceFree"]</label></span>
+                    <span class="seg__opt"><input type="radio" name="price" value="paid" id="price-paid" checked="@(priceValue == "paid")" /><label for="price-paid">@L["Catalog_PricePaid"]</label></span>
+                </fieldset>
+                <label class="cat-controls__set" for="catalog-sort"><icon name="arrow-down-wide-narrow" class="ic--sm" /><span class="set-label">@L["Catalog_SortLabel"]</span>
+                    <select class="select" id="catalog-sort" name="sort">
+                        <option value="newest" selected="@(sortValue == "newest")">@L["Catalog_SortNewest"]</option>
+                        <option value="popular" selected="@(sortValue == "popular")">@L["Catalog_SortPopular"]</option>
+                        <option value="shortest" selected="@(sortValue == "shortest")">@L["Catalog_SortShortest"]</option>
+                    </select>
+                </label>
+                <noscript><button type="submit" class="btn btn--ghost btn--sm">@L["CheckoutIndex_Apply"]</button></noscript>
+            </div>
+        </form>
+    </div>
+
+    <section class="section--tight pt-8" aria-labelledby="courses-list-h">
+        <h2 id="courses-list-h" class="sr-only">@L["Nav_Courses"]</h2>
+        <p id="liveSearchStatus" class="sr-only" role="status"></p>
+        <ul id="liveCoursesGrid"
+            class="courses"
+            data-empty="@L["CoursesIndex_NothingMatchesThatSearch"]"
+            data-save-mode="@(User.Identity?.IsAuthenticated == true ? (User.IsInRole(Madarik.Domain.Constants.AppRoles.Student) || User.IsInRole(Madarik.Domain.Constants.AppRoles.Admin) ? "in" : null) : "out")"
+            data-save-name="@L["Wishlist_SaveNamed"]"
+            data-save-remove-name="@L["Wishlist_RemoveNamed"]"
+            data-save-signin="@L["Wishlist_SignInToSave"]"
+            data-free="@L["Course_Free"]"
+            data-error="@L["CoursesIndex_SearchFailed"]">
+            @if (Model.Courses.Count == 0)
+            {
+                <li class="grid-empty">
+                    <p class="empty__title">@L["Catalog_EmptyTitle"]</p>
+                    <p class="muted">@L["Catalog_EmptyHint"]</p>
+                    <a href="@PublicOutputCache.CatalogUrl(null, null, 1, urlCulture)" class="btn btn--ghost">@L["CoursesIndex_ResetFilters"]</a>
+                </li>
+            }
+            else
+            {
+                @foreach (var (course, i) in Model.Courses.Select((c, i) => (c, i)))
+                {
+                    <li class="reveal"><partial name="Components/_CourseCard" model="course" view-data='new ViewDataDictionary(ViewData) { ["eager"] = i == 0 }' /></li>
+                }
+            }
+        </ul>
+
+        @if (Model.TotalPages > 1)
+        {
+            var pages = new SortedSet<int> { 1, Model.TotalPages, Model.CurrentPage - 1, Model.CurrentPage, Model.CurrentPage + 1 };
+            <nav id="catalogPaginationBar" class="pager" aria-label="@L["Catalog_PagerAria"]">
+                <span class="num muted">@string.Format(L["Catalog_PageOf"].Value, Model.CurrentPage, Model.TotalPages)</span>
+                <div class="pager__links">
+                    <a href="@(Model.HasPreviousPage ? Url(Model.ActiveCategorySlug, Model.CurrentPage - 1) : null)" rel="@(Model.HasPreviousPage ? "prev" : null)"
+                       class="btn btn--ghost btn--sm" aria-disabled="@(Model.HasPreviousPage ? null : "true")"><icon name="chevron-left" class="ic--sm ic--dir" />@L["CoursesIndex_Previous"]</a>
+                    @{ var last = 0; }
+                    @foreach (var n in pages.Where(n => n >= 1 && n <= Model.TotalPages))
+                    {
+                        if (n - last > 1) { <span class="muted" aria-hidden="true">&hellip;</span> }
+                        last = n;
+                        <a href="@Url(Model.ActiveCategorySlug, n)" class="btn btn--ghost btn--sm num"
+                           aria-current="@(n == Model.CurrentPage ? "page" : null)"
+                           aria-label="@(n == Model.CurrentPage ? string.Format(L["Catalog_CurrentPageAria"].Value, n) : string.Format(L["Catalog_PageAria"].Value, n))">@n</a>
+                    }
+                    <a href="@(Model.HasNextPage ? Url(Model.ActiveCategorySlug, Model.CurrentPage + 1) : null)" rel="@(Model.HasNextPage ? "next" : null)"
+                       class="btn btn--ghost btn--sm" aria-disabled="@(Model.HasNextPage ? null : "true")">@L["CoursesIndex_Next"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+                </div>
+            </nav>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/catalog.js" asp-append-version="true"></script>
+}

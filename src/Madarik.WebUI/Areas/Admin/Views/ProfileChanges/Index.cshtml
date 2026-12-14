@@ -1,0 +1,73 @@
+@model Madarik.WebUI.Areas.Admin.Models.AdminProfileChangesPageViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminProfileChanges_Title"];
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["AdminProfileChanges_Lead"]</p>
+        </div>
+    </header>
+
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["AdminProfileChanges_EmptyTitle"].Value, L["AdminProfileChanges_EmptyText"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["AdminProfileChanges_CurrentName"]</th>
+                            <th scope="col">@L["AdminProfileChanges_ProposedChange"]</th>
+                            <th scope="col" class="is-num">@L["AdminProfileChanges_SubmittedAt"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    <span class="cell-person">
+                                        <avatar src="@item.PhotoUrl"
+                                                name="@CultureFormatter.Pick(item.CurrentNameEn, item.CurrentNameAr)"
+                                                class="row-avatar"
+                                                width="32"
+                                                height="32"
+                                                loading="lazy" />
+                                        <bdi>@BidiText.Isolate(CultureFormatter.Pick(item.CurrentNameEn, item.CurrentNameAr))</bdi>
+                                    </span>
+                                </td>
+                                @* The proposed name when the name in this page's language changed; otherwise how many fields changed
+                                   (an unchanged name in the "proposed" column read as if nothing was proposed). *@
+                                <td data-label="@L["AdminProfileChanges_ProposedChange"]">
+                                    @if (!string.Equals(CultureFormatter.Pick(item.CurrentNameEn, item.CurrentNameAr), CultureFormatter.Pick(item.ProposedNameEn, item.ProposedNameAr), StringComparison.Ordinal))
+                                    {
+                                        @BidiText.Isolate(CultureFormatter.Pick(item.ProposedNameEn, item.ProposedNameAr))
+                                    }
+                                    else
+                                    {
+                                        @CountedText.Of(L, "Count_FieldsChanged").For(item.ChangedFieldsCount)
+                                    }
+                                </td>
+                                <td class="is-num num--words" data-label="@L["AdminProfileChanges_SubmittedAt"]">@CultureFormatter.FormatDate(item.SubmittedAtUtc)</td>
+                                <td class="cell-actions">
+                                    @* The one visible action; there is nothing else to put behind a "More actions" menu. *@
+                                    <a asp-action="Review" asp-route-id="@item.RequestId" class="btn btn--primary btn--sm">@L["AdminProfileChanges_Open"]<span class="sr-only"> - @CultureFormatter.Pick(item.CurrentNameEn, item.CurrentNameAr)</span></a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <partial name="Components/_Pagination"
+                 model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/profile-changes", new Dictionary<string, string?>())' />
+    }
+</div>

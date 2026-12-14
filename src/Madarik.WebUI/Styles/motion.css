@@ -1,0 +1,294 @@
+/* Dialog open/close motion only when the user allows motion; otherwise it simply appears. */
+@media (prefers-reduced-motion: no-preference) {
+    dialog.ui-dialog {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+        transition:
+            opacity var(--dur-2) var(--ease-out),
+            transform var(--dur-2) var(--ease-out),
+            display var(--dur-2) allow-discrete,
+            overlay var(--dur-2) allow-discrete;
+    }
+
+    dialog.ui-dialog[open] {
+        opacity: 1;
+        transform: none;
+    }
+
+    @starting-style {
+        dialog.ui-dialog[open] {
+            opacity: 0;
+            transform: translateY(12px) scale(0.98);
+        }
+    }
+}
+
+dialog.ui-dialog::backdrop {
+    background-color: rgb(20 22 26 / 0.5);
+}
+
+/* Cross-document View Transitions are opted into by wwwroot/css/view-transitions.css, which only public pages load. */
+
+/* Same-document cross-fades of the whole page (panel tabs), on every page. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 200ms;
+}
+
+/* The theme switch: the old theme stays still as a picture and the new one is
+   revealed through a soft-edged circle growing from the toggle. The script animates the values on this pseudo-element
+   (centre --theme-x/-y, soft edge --theme-feather, radius --theme-reveal: the one registered length, the one that moves;
+   560ms ease-out, theme-transition-logic.js). The animated value feeds a radial mask on the snapshot: an agreed exception
+   to "transform and opacity only" (the page itself never moves). Until the animation starts the radius is 0, so the old
+   theme is what shows. The script only adds .theme-reveal when motion is allowed, so reduced motion never gets here. */
+@property --theme-reveal {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+:root.theme-reveal::view-transition-new(root) {
+    mask-image: radial-gradient(circle at var(--theme-x, 100%) var(--theme-y, 0px), #000 calc(var(--theme-reveal) - var(--theme-feather, 0px)), transparent var(--theme-reveal));
+}
+
+/* Fallback where View Transitions are missing: the colours fade for a moment (zero specificity, so a component's own
+   transition still wins). */
+@media (prefers-reduced-motion: no-preference) {
+    :where(:root.theme-fading) *,
+    :where(:root.theme-fading) *::before,
+    :where(:root.theme-fading) *::after {
+        transition: background-color 240ms var(--ease-out), color 240ms var(--ease-out), border-color 240ms var(--ease-out), fill 240ms var(--ease-out);
+    }
+}
+
+/* ---------- Page turn: the public theme and language switches ----------
+   The script builds a fixed .turn layer: a ruled sheet (old paper, rules and margin line frozen on it as --turn-surface,
+   --turn-rule, --turn-accent) swings in on its spine, the ink is drawn on a canvas on it, the word is written, the sheet
+   curls away (WebGL canvas in .turn__curl). Each theme's ink is named here, so the script can read the next one before the
+   theme changes. The spine is on the inline-start side of the layer's own dir (the language shown after the switch). */
+:root {
+    --turn-light-bg: var(--paper-100);
+    --turn-dark-bg: var(--graphite-900);
+}
+.turn {
+    --turn-ink-c: var(--bg);
+    --turn-word-c: var(--ink);
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    overflow: hidden;
+    /* At least 125vw: on a wide window the swinging edge would otherwise come closer than the eye. */
+    perspective: max(1800px, 125vw);
+    contain: strict;
+}
+/* Set for one style pass while the theme changes under the turn's cover, so no colour transition starts under the sheet. */
+:root.turn-still *,
+:root.turn-still *::before,
+:root.turn-still *::after {
+    transition: none !important;
+}
+/* The language switch keeps the theme: graphite ink, the word in the page colour. */
+.turn--lang {
+    --turn-ink-c: var(--ink);
+    --turn-word-c: var(--bg);
+}
+/* 1. The sheet swings in from edge-on (turned 90deg toward the reader) to flat, 560ms, while its spine shade fades. The
+   slow-device exit (.is-turning) turns it on to the other side, 680ms; .is-gone fades any part out in 240ms. */
+.turn__sheet {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 50%;
+    will-change: transform;
+    animation: turn-swing 560ms cubic-bezier(0.5, 0, 0.2, 1) both;
+    box-shadow: var(--shadow-card);
+    background:
+        linear-gradient(90deg, transparent 56px, color-mix(in srgb, var(--turn-accent) 55%, transparent) 56px 58px, transparent 58px),
+        repeating-linear-gradient(180deg, transparent 0 33px, var(--turn-rule) 33px 34px),
+        var(--turn-surface);
+}
+.turn[dir="rtl"] .turn__sheet {
+    transform-origin: 100% 50%;
+    animation-name: turn-swing-rtl;
+    background-image:
+        linear-gradient(270deg, transparent 56px, color-mix(in srgb, var(--turn-accent) 55%, transparent) 56px 58px, transparent 58px),
+        repeating-linear-gradient(180deg, transparent 0 33px, var(--turn-rule) 33px 34px);
+}
+.turn canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+}
+/* The curl's box: its canvas and the shadow it casts, laid out left to right and mirrored as a whole in RTL (the script
+   computes the fold in that one frame). The shadow is a gradient as wide as four cylinder radii at scale 1 (R = 100px),
+   moved with the fold by transform and faded by opacity. */
+.turn__curl {
+    position: absolute;
+    inset: 0;
+    direction: ltr;
+}
+.turn[dir="rtl"] .turn__curl {
+    transform: scaleX(-1);
+}
+.turn__fold {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 400px;
+    block-size: 400vmax;
+    transform-origin: 0 0;
+    /* The fold's direction, atan(0.2) (curlGeometry in Scripts/page-turn/page-turn-logic.js); the script animates the
+       transform (where the fold is, how wide) and the opacity on top of it. */
+    rotate: 0.1974rad;
+    will-change: transform, opacity;
+    background: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.3) 7.5%, rgb(0 0 0 / 0.22) 25%, rgb(0 0 0 / 0.14) 50%, transparent);
+}
+/* The spine's shadow while the sheet is still turned toward the reader. */
+.turn__shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.55), transparent 72%);
+    animation: turn-gone 560ms ease-out both;
+}
+.turn[dir="rtl"] .turn__shade {
+    background: linear-gradient(270deg, rgb(0 0 0 / 0.55), transparent 72%);
+}
+.turn.is-turning .turn__sheet {
+    animation: turn-away 680ms cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+.turn.is-turning[dir="rtl"] .turn__sheet {
+    animation-name: turn-away-rtl;
+}
+.turn.is-turning .turn__shade {
+    animation: turn-gone 680ms ease-in reverse forwards;
+}
+.turn.is-gone,
+.turn[dir] .is-gone {
+    animation: turn-gone 240ms ease-out forwards;
+}
+@keyframes turn-swing {
+    from { transform: rotateY(-90deg); }
+}
+@keyframes turn-swing-rtl {
+    from { transform: rotateY(90deg); }
+}
+@keyframes turn-away {
+    to { transform: rotateY(90deg); }
+}
+@keyframes turn-away-rtl {
+    to { transform: rotateY(-90deg); }
+}
+.turn__word {
+    position: absolute;
+    inset: 0;
+    z-index: 1; /* over the curl's canvas, which is added after it */
+    display: grid;
+    place-items: center;
+}
+/* The brand word: Madarik Sans 600, no letter-spacing (Arabic), room above and below for Arabic marks. Shared with the
+   CSS cover of a new page (below), so the script's word takes over the cover's without a change. */
+.turn__word span,
+:root.turn-cover::after {
+    font: 600 clamp(64px, 16vw, 170px) / 1.25 var(--font-sans);
+    letter-spacing: 0;
+    white-space: nowrap;
+    padding-block: 0.15em;
+    color: var(--turn-word-c);
+}
+.turn__word span {
+    position: relative;
+}
+/* Written: a soft-edged overlay of the ink colour moves off the word in the reading direction (transform only). */
+.turn__word.is-writing span::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: -0.6em 0;
+    background: linear-gradient(to right, transparent, var(--turn-ink-c) 0.6em);
+    animation: turn-wipe 420ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+.turn[dir="rtl"] .turn__word.is-writing span::after {
+    background: linear-gradient(to left, transparent, var(--turn-ink-c) 0.6em);
+    animation-name: turn-wipe-rtl;
+}
+@keyframes turn-wipe {
+    to { transform: translateX(100%); }
+}
+@keyframes turn-wipe-rtl {
+    to { transform: translateX(-100%); }
+}
+@keyframes turn-gone {
+    to { opacity: 0; }
+}
+
+/* The new page of a language switch, covered by wwwroot/js/boot.js before its first paint: solid ink with the word
+   (::after) and the word's overlay (::before, sized from the word's width the old page measured, --turn-word-w in em).
+   Both play from the first paint. The script replaces them with its sheet; if no script runs they fade at 1.8s. They
+   never take clicks, so a page whose cover is gone is never blocked. The word is decoration: an empty alternative text
+   keeps it out of the accessibility tree where the browser supports one (the page's own content is read instead). */
+:root.turn-cover::after {
+    content: attr(data-turn-word);
+    position: fixed;
+    inset: 0;
+    z-index: 2147483001;
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--bg);
+    pointer-events: none;
+    animation: turn-gone 240ms ease-out 1.8s forwards;
+}
+@supports (content: "a" / "") {
+    :root.turn-cover::after {
+        content: attr(data-turn-word) / "";
+    }
+}
+:root.turn-cover::before {
+    content: "";
+    position: fixed;
+    inset-block: 0;
+    z-index: 2147483002;
+    font-size: clamp(64px, 16vw, 170px);
+    inline-size: calc(var(--turn-word-w, 4.5) * 1em + 0.7em);
+    inset-inline-start: calc(50% - var(--turn-word-w, 4.5) * 0.5em - 0.6em);
+    background: linear-gradient(to right, transparent, var(--ink) 0.6em);
+    pointer-events: none;
+    animation: turn-wipe 420ms cubic-bezier(0.3, 0, 0.2, 1) both, turn-gone 240ms ease-out 1.8s forwards;
+}
+:root.turn-cover[dir="rtl"]::before {
+    background: linear-gradient(to left, transparent, var(--ink) 0.6em);
+    animation-name: turn-wipe-rtl, turn-gone;
+}
+:root.turn-cover.turn-out::before,
+:root.turn-cover.turn-out::after {
+    animation: turn-gone 240ms ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+    :root.turn-cover::before,
+    :root.turn-cover::after {
+        content: none;
+    }
+    .turn {
+        display: none;
+    }
+}
+
+/* Lenis (desktop only, started by site.js) */
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+/* Unlayered, so it beats any layered scroll-behavior (Tailwind utilities, base) without !important. */
+.lenis.lenis-smooth {
+    scroll-behavior: auto;
+}
+.lenis.lenis-stopped {
+    overflow: clip;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" width="640" height="320" fill="none" stroke="#948979" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Course cover"><!-- Notebook line art: a style rule's braces holding three declarations, with a box beside them. -->
+  <g stroke-width="1" opacity=".18"><path d="M0 40h320M0 80h320M0 120h320"/></g>
+  <path d="M110 36c-12 0-14 6-14 16v14c0 8-4 14-12 14 8 0 12 6 12 14v14c0 10 2 16 14 16" stroke-width="1.8"/>
+  <path d="M182 36c12 0 14 6 14 16v14c0 8 4 14 12 14-8 0-12 6-12 14v14c0 10-2 16-14 16" stroke-width="1.8"/>
+  <path d="M118 62h52M118 80h40M118 98h56" stroke-width="1.4" opacity=".6"/>
+  <rect x="224" y="58" width="44" height="44" rx="6" stroke-width="1.2" opacity=".6"/>
+  <rect x="234" y="68" width="24" height="24" rx="3" stroke-width="1" opacity=".4" stroke-dasharray="2 4"/>
+  <circle cx="246" cy="80" r="2.5" fill="#948979" stroke="none"/>
+</svg>

@@ -1,0 +1,108 @@
+@layer components {
+    /* ---------- Notes (margin line motif) ---------- */
+    .note {
+        position: relative;
+        padding: var(--s-4) var(--s-5);
+        padding-inline-start: calc(var(--s-5) + var(--s-3));
+        border-top: 1px solid var(--line);
+    }
+    .note:first-child {
+        border-top: 0;
+    }
+    .note::before {
+        content: "";
+        position: absolute;
+        inset-block: var(--s-4);
+        inset-inline-start: var(--s-5);
+        width: 2px;
+        background: var(--accent);
+        opacity: .6;
+    }
+    .note__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2) var(--s-3);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+    }
+    .note p {
+        margin-top: var(--s-2);
+    }
+    /* The student's own notes on paper: ruled lines, the stamp in the margin, the sand margin line beside the text. */
+    .notes--paper {
+        background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule-gap) - 1px), var(--rule) calc(var(--rule-gap) - 1px) var(--rule-gap));
+        padding-block: calc(var(--rule-gap) / 2);
+    }
+    .notes--paper .note {
+        display: grid;
+        grid-template-columns: 4.5rem minmax(0, 1fr);
+        align-items: start;
+        gap: var(--s-3);
+        padding-block: 0;
+        padding-inline: var(--s-4) var(--s-5);
+        border-top: 0;
+    }
+    .notes--paper .note::before {
+        content: none;
+    }
+    .notes--paper .stamp {
+        justify-self: start;
+        margin-block: calc((var(--rule-gap) - 1.5rem) / 2);
+    }
+    /* The margin line sits on the page's own side (the body follows the page direction); only the text is dir=auto. */
+    .notes--paper .note__body {
+        display: flex;
+        align-items: flex-start;
+        gap: 0 var(--s-3);
+        min-width: 0;
+        border-inline-start: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .notes--paper .note p {
+        flex: 1 1 0;
+        min-width: 0;
+        margin: 0;
+        padding-inline-start: var(--s-3);
+        line-height: var(--rule-gap);
+        overflow-wrap: anywhere;
+    }
+    /* Deleting a note is a quiet icon in the row's end, one rule high; it turns red only under the pointer or focus. */
+    .notes--paper .note__actions {
+        display: block;
+        flex: none;
+    }
+    .note__delete {
+        width: var(--rule-gap);
+        height: var(--rule-gap);
+        color: var(--ink-muted);
+        transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+    }
+    .note__delete:hover,
+    .note__delete:focus-visible {
+        color: var(--danger);
+    }
+    /* Touch: the 44px target overlaps the rule above and below instead of pushing the text off the lines. */
+    @media (pointer: coarse) {
+        .note__delete {
+            margin-block: calc((var(--rule-gap) - 2.75rem) / 2);
+        }
+    }
+    .stamp {
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 0 6px;
+        border-radius: var(--r-sm);
+        text-decoration: none;
+        min-height: 1.5rem;
+        display: inline-flex;
+        align-items: center;
+    }
+    /* A stamp that holds words (a lesson count, a duration, «درس 3») is drawn in the body face; mono stays for 05:10. */
+    .stamp.num--words,
+    .stamp.resume__stamp {
+        font-family: var(--font-sans);
+    }
+}

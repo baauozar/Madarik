@@ -1,0 +1,137 @@
+@* The classroom: video, notes pinned to the timeline, Q&A and the live lounge; the syllabus, quizzes and the capstone sit in a sticky side column.
+   Behaviour (heartbeat, timestamp seek, theater mode, shortcuts) lives in Scripts/classroom.js and reads the data-* on #classroomRoot. *@
+@model Madarik.Application.Features.Classroom.DTOs.ClassroomViewDto
+@using Madarik.Application.Features.Student
+@using Madarik.Application.Features.Classroom.DTOs
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    var activeLecture = Model.ActiveLecture;
+    ViewData["Title"] = CultureFormatter.Pick(Model.CourseTitleEn, Model.CourseTitleAr);
+
+    var engagement = ViewData["Engagement"] as LectureEngagementBundleDto
+        ?? new LectureEngagementBundleDto(
+            0,
+            false,
+            Array.Empty<LectureAttachmentDto>(),
+            Array.Empty<StudentLectureNoteDto>(),
+            Array.Empty<LectureQuestionDto>(),
+            1,
+            0,
+            false);
+
+    var courseAnnouncements = ViewData["CourseAnnouncements"] as IReadOnlyList<Madarik.Application.Features.Student.CourseAnnouncementBannerDto>
+        ?? Array.Empty<Madarik.Application.Features.Student.CourseAnnouncementBannerDto>();
+
+    // The partials of this folder read these from ViewData.
+    ViewData["Engagement"] = engagement;
+    ViewData["CourseSlug"] = Model.CourseSlug;
+    ViewData["ActiveLectureId"] = activeLecture?.Id;
+}
+
+<div class="page" id="classroomRoot" data-classroom
+     data-enrollment-id="@Model.EnrollmentId"
+     data-lecture-id="@(activeLecture?.Id)"
+     data-resume="@engagement.ResumeAtSecond">
+    <header class="app-head">
+        <div>
+            <p class="eyebrow">@L["StudentClassroomIndex_InteractiveClassroom"]</p>
+            <h1>@BidiText.Isolate(CultureFormatter.Pick(Model.CourseTitleEn, Model.CourseTitleAr))</h1>
+        </div>
+        <div class="app-head__actions">
+            @if (!(Model.HasNoLectures || activeLecture is null))
+            {
+                @* Progress, theatre mode and the shortcut switch mean nothing before the first lesson exists. *@
+                <button type="button"
+                        id="toggleTheaterModeBtn"
+                        class="btn btn--ghost"
+                        aria-pressed="false"
+                        title="@L["StudentClassroomIndex_ShortcutsTTheaterNQuick"]">
+                    <icon name="maximize" />@L["StudentClassroomIndex_TheaterModeT"] <kbd class="kbd kbd--hint" aria-hidden="true">T</kbd>
+                </button>
+                @* WCAG 2.1.4: the single-letter shortcuts (T, N) can be switched off; the choice is kept on this device. *@
+                <button type="button"
+                        id="toggleShortcutsBtn"
+                        class="icon-btn icon-btn--toggle"
+                        aria-pressed="true"
+                        aria-label="@L["StudentClassroomIndex_KeyboardShortcuts"]"
+                        title="@L["StudentClassroomIndex_ShortcutsTTheaterNQuick"]">
+                    <icon name="keyboard" />
+                </button>
+            }
+            @if (Model.IsCompleted && !string.IsNullOrWhiteSpace(Model.CertificateVerificationCode))
+            {
+                <a href="/verify/@Model.CertificateVerificationCode"
+                   class="btn btn--primary"><icon name="award" />@L["StudentClassroomIndex_VerifiedCertificate"]</a>
+            }
+        </div>
+    </header>
+
+    @if (courseAnnouncements.Count > 0)
+    {
+        <div class="stack stack--tight">
+            @foreach (var ann in courseAnnouncements)
+            {
+                <section class="panel @(ann.IsPinned ? "panel--flag" : "")" aria-label="@ann.Title">
+                    <div class="panel__head">
+                        <div class="row-actions">
+                            <span class="badge @(ann.IsPinned ? "badge--wait" : "badge--muted")">
+                                @(ann.IsPinned ? (L["StudentClassroomIndex_PINNEDANNOUNCEMENT"].Value) : (L["StudentClassroomIndex_COURSEUPDATE"].Value))
+                            </span>
+                            <strong bidi>@ann.Title</strong>
+                        </div>
+                        <span class="num muted">@CultureFormatter.FormatDate(ann.CreatedAtUtc)</span>
+                    </div>
+                    <div class="panel__body"><div class="rich muted">@RichText.ToHtml(ann.Content)</div></div>
+                </section>
+            }
+        </div>
+    }
+
+    @if (Model.HasNoLectures || activeLecture is null)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(
+                     L["StudentClassroomIndex_NoLecturesPublishedYet"].Value,
+                     L["StudentClassroomIndex_TheInstructorWillPublishCurriculum"].Value,
+                     L["StudentClassroomIndex_BackToDashboard"].Value,
+                     "/student/dashboard")' />
+    }
+    else
+    {
+        <div class="classroom" id="classroomLayout">
+            <div id="classroomPrimaryCol" class="stack classroom__main">
+                <partial name="_Player" model="Model" />
+                <partial name="_Attachments" model="Model" />
+                @* Notes, questions and the live lounge share one panel as tabs (Scripts/shell.js, initTabs). All three stay in the
+                   page, so the lounge connection and the forms keep working while a tab is hidden. *@
+                <section class="panel tabs-panel" data-tabs>
+                    <div class="tabs tabs--panel" role="tablist" aria-label="@L["Classroom_Tabs"]" hidden>
+                        <button type="button" role="tab" id="tab-notes" data-tab="notes" aria-controls="panel-notes" aria-selected="true">
+                            @L["Classroom_TabNotes"] <span class="tabs__n num">@engagement.MyNotes.Count</span>
+                        </button>
+                        <button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">
+                            @L["Classroom_TabQuestions"] <span class="tabs__n num">@engagement.TotalQuestionsCount</span>
+                        </button>
+                        <button type="button" role="tab" id="tab-lounge" data-tab="lounge" aria-controls="panel-lounge" aria-selected="false" tabindex="-1">
+                            @L["Classroom_TabLounge"]
+                        </button>
+                    </div>
+                    <partial name="_Notes" model="Model" />
+                    <partial name="_Discussion" model="Model" />
+                    <partial name="_CourseChatLoungePartial" model="Model.CourseId" />
+                </section>
+            </div>
+
+            <aside id="classroomSyllabusAside" class="classroom__aside" aria-label="@L["StudentClassroomIndex_CourseSyllabusQuizzes"]">
+                <partial name="_Syllabus" model="Model" />
+
+                @if (Model.CapstoneEnabled)
+                {
+                    <partial name="_Capstone" model="Model" />
+                }
+            </aside>
+        </div>
+    }
+</div>
+<partial name="Components/_ReportDialog" model='"Report_Message"' />
+<partial name="Components/_ReportDialog" model='"Lesson_VideoProblemTitle"' />

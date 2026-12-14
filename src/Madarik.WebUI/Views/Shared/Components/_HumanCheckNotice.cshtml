@@ -1,0 +1,10 @@
+@* Goes right after <human-check>: the line shown when Cloudflare's script is blocked (hidden, Scripts/human-check.js shows it)
+   and the no-JavaScript line. Nothing when the human check is off. *@
+@using Microsoft.Extensions.Options
+@using Madarik.Infrastructure.HumanCheck
+@inject IOptions<TurnstileOptions> Turnstile
+@if (Turnstile.Value.IsOn)
+{
+    <p class="human-check__note" role="alert" data-human-check-blocked hidden>@L["HumanCheck_Blocked"]</p>
+    <noscript><p class="human-check__note">@L["HumanCheck_NoScript"]</p></noscript>
+}

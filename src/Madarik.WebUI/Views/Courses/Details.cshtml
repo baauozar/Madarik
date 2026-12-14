@@ -1,0 +1,400 @@
+@* Course page, "الدفتر" style: breadcrumb, hero (title + cover that morph from the catalogue card through a cross-document View Transition),
+   the syllabus as a notebook index (section numbers in the margin), instructor, reviews, and a sticky price panel (on phones it
+   follows the reviews, so the page ends on the enroll button). No scripts of its own: the preview player and expand-all live in main.js. *@
+@model Madarik.Application.Features.Courses.DTOs.CourseDetailsDto
+@using System.Globalization
+@using Madarik.WebUI.Models.Components
+@inject Madarik.Application.Common.Interfaces.ICourseShareImages ShareImages
+@{
+    var isRtl = CultureFormatter.IsRtl;
+    var title = CultureFormatter.Pick(Model.TitleEn, Model.TitleAr);
+    var descriptionRaw = CultureFormatter.Pick(Model.DescriptionEn, Model.DescriptionAr);
+    var description = RichText.ToPlain(descriptionRaw);
+    // A long description is shown once, in "About this course"; the hero keeps a lead only when that section is absent.
+    var lead = description.Length <= 220 ? description : "";
+    var lessonTotal = Model.Sections.Sum(s => s.Lectures.Count);
+    var categoryName = CultureFormatter.Pick(Model.CategoryNameEn, Model.CategoryNameAr);
+    var instName = CultureFormatter.Pick(Model.Instructor.FullNameEn, Model.Instructor.FullNameAr);
+    var instTitle = CultureFormatter.Pick(Model.Instructor.TitleEn, Model.Instructor.TitleAr);
+    var instBio = CultureFormatter.Pick(Model.Instructor.BioFullEn, Model.Instructor.BioFullAr);
+    var hasReviews = Model.Reviews.Count > 0;
+    var isEnrolled = ViewData["IsEnrolled"] is true;
+    var myReview = ViewData["ViewerState"] as Madarik.Application.Features.Courses.CourseViewerStateDto;
+    var hasMyReview = myReview?.HasReviewed == true;
+    // A new review starts with no rating chosen: it used to be posted as 5 stars unless the student changed it.
+    int? myRating = myReview?.MyRating;
+    var isSignedIn = User.Identity?.IsAuthenticated == true;
+    var isPreview = Madarik.WebUI.Helpers.CourseEnrollButton.IsPreview(Model.Status);
+    // The course's own instructor (not an admin) neither enrolls in it nor reviews it: the handlers refuse both.
+    var isOwner = myReview?.IsOwner == true;
+    var canEnroll = !isOwner && Madarik.WebUI.Helpers.CourseEnrollButton.IsShown(Model.Status, User);
+    var hasPromo = Madarik.Domain.Common.VideoEmbedAllowlist.TryNormalize(Model.PromoVideoEmbedUrl, out var promoEmbed);
+
+    var ctaHref = isEnrolled ? $"/student/classroom/{Model.Slug}"
+        : isSignedIn ? $"/checkout/{Model.Id}"
+        : $"/account/login?returnUrl={Uri.EscapeDataString(SeoLinks.CoursePath(Model.Slug, Model.SlugAr))}";
+    // A free course for a signed-in visitor: one post straight to the enrollment and into the classroom, no receipt page.
+    var enrollsDirectly = isSignedIn && !isEnrolled && Model.Price <= 0m;
+    // One label for "enroll", signed in or not: the hint under the panel button says sign-in comes first.
+    var ctaLabel = isEnrolled ? L["CoursesDetails_ContinueLearning"].Value : L["Course_EnrollNow"].Value;
+    var heroAction = new Madarik.WebUI.Models.Courses.EnrollActionModel(Model.Id, ctaHref, ctaLabel, enrollsDirectly, "btn btn--primary");
+    var sideAction = heroAction with { CssClass = "btn btn--ghost btn--block side-enrol" };
+    var reviewsText = CountedText.Of(L, "Count_Reviews").For(Model.ReviewsCount);
+    // Below three reviews a five-row histogram outweighs the reviews themselves: one summary line instead.
+    var showHistogram = Model.ReviewsCount >= 3;
+
+    // Real rating distribution (no placeholder numbers)
+    var ratingBuckets = Enumerable.Range(1, 5).Reverse()
+        .Select(star => (Star: star, Count: Model.RatingCount(star)))
+        .ToList();
+    var openAll = Model.Sections.Count <= 4;
+
+    ViewData["Title"] = title;
+    ViewData["Smooth"] = true;
+    // The layout reads "Description" (not "MetaDescription"), so each course gets its own description.
+    var seoDescription = CultureFormatter.Pick(Model.SeoMetaDescriptionEn, Model.SeoMetaDescriptionAr);
+    ViewData["Description"] = string.IsNullOrWhiteSpace(seoDescription) ? description : seoDescription;
+    // Arabic page: /courses/{SlugAr} (bare); English: /courses/{Slug}?culture=en. The layout builds canonical and hreflang from these.
+    var seoPaths = SeoLinks.ForCourse(Model.Slug, Model.SlugAr);
+    ViewData["SeoPaths"] = seoPaths;
+    var siteUrl = SeoLinks.BaseUrl(SiteOptions.Value.PublicBaseUrl);
+    // The course's own share card once the background worker has drawn it; until then the cover or the default.
+    var shareCard = ShareImages.StoredPath(Model.Id, isRtl);
+    ViewData["OgImage"] = shareCard is not null ? siteUrl + shareCard : StructuredData.ShareImage(siteUrl, Model.ThumbnailUrl);
+    ViewData["OgImageAlt"] = title;
+    if (shareCard is not null)
+    {
+        ViewData["OgImageSize"] = "1200x630";
+    }
+    ViewData["JsonLd"] = StructuredData.Course(siteUrl, SeoLinks.Build(siteUrl, seoPaths, isRtl).Canonical,
+        title, (string)ViewData["Description"]!, Model.Price, instName, shareCard ?? Model.ThumbnailUrl, Model.AverageRating, Model.ReviewsCount, L["CoursesDetails_En"].Value,
+        L["Site_Name"].Value, L["Nav_Home"].Value, L["Nav_Courses"].Value, Model.TotalDurationMinutes);
+}
+
+<article class="wrap">
+    <header>
+        <div class="pt-6">
+            <partial name="Components/_Breadcrumb" model='new List<BreadcrumbItem> {
+                 new(L["Nav_Home"].Value, "/"),
+                 new(L["Nav_Courses"].Value, "/courses"),
+                 new(title, null)
+                 }' />
+        </div>
+
+        <div class="course-hero">
+            <div>
+                <a class="chip" href="/courses?category=@Model.CategorySlug">@categoryName</a>
+                <h1 data-vt="title-@Model.Slug">@BidiText.Isolate(title)</h1>
+                @if (lead.Length > 0) { <p class="course-hero__lead">@BidiText.Isolate(lead)</p> }
+                @if (isPreview)
+                {
+                    <p class="notice notice--wait" role="status" data-course-preview><icon name="info" /><span>@L["CoursesDetails_PreviewNotice"]</span></p>
+                }
+                <ul class="course-hero__meta">
+                    <li><icon name="user-round" class="ic--sm" /><a href="/instructors/@Model.Instructor.Id" bidi>@instName</a></li>
+                    <li><icon name="book-open" class="ic--sm" /><span class="num--words">@CountedText.Of(L, "Count_Lessons").For(lessonTotal)</span></li>
+                    @if (Model.TotalDurationMinutes > 0)
+                    {
+                        <li><icon name="clock" class="ic--sm" /><span class="num--words">@DurationFormatter.Format(Model.TotalDurationMinutes, (k, a) => L[k, a].Value)</span></li>
+                    }
+                    @if (hasReviews)
+                    {
+                        <li><icon name="star" class="ic--sm ic--fill" /><span class="num--words"><bdi>@CultureFormatter.FormatRating(Model.AverageRating)</bdi> <span aria-hidden="true">&middot;</span> @reviewsText</span></li>
+                    }
+                </ul>
+                @* The buy row is the one place with the primary button in the first screen; data-hero-buy is what the side card and the phone bar watch. *@
+                <div class="course-hero__buy" data-hero-buy>
+                    <p class="course-hero__price num num--words">@if (Model.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(Model.Price) }</p>
+                    @if (canEnroll)
+                    {
+                        <partial name="_EnrollAction" model="heroAction" />
+                    }
+                    @if (!isEnrolled && !isPreview)
+                    {
+                        <partial name="Components/_SaveButton" model="new Madarik.WebUI.Models.Components.SaveButtonModel(Model.Id, title, true)" />
+                    }
+                </div>
+            </div>
+            @* The cover is a sheet of the notebook: margin line, lesson count and length as stamps. *@
+            <div class="cover cover--paper" data-vt="cover-@Model.Slug">
+                <img src="@Model.ThumbnailUrl" asp-append-version="true" alt="" width="1600" height="800" fetchpriority="high" decoding="async" />
+                @if (hasPromo)
+                {
+                    <button type="button" class="btn btn--ghost btn--sm cover__trailer" data-preview-src="@promoEmbed" data-preview-title="@title">
+                        <icon name="play" class="ic--sm ic--fill" />@L["CoursesDetails_WatchTheTrailer"]
+                    </button>
+                }
+                <p class="cover__stamps">
+                    <span class="stamp num num--words">@CountedText.Of(L, "Count_Lessons").For(lessonTotal)</span>
+                    @if (Model.TotalDurationMinutes > 0)
+                    {
+                        <span class="stamp num num--words">@DurationFormatter.Format(Model.TotalDurationMinutes, (k, a) => L[k, a].Value)</span>
+                    }
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <div class="course-body">
+        <div class="course-body__main">
+            @if (description.Length > 220)
+            {
+                <section aria-labelledby="about-h">
+                    <h2 id="about-h" class="mb-4">@L["Course_AboutThisCourse"]</h2>
+                    <div class="prose">@RichText.ToHtml(descriptionRaw, 3)</div>
+                </section>
+            }
+
+            <section id="syllabus" aria-labelledby="syl-h" x-data="curriculumTree">
+                <div class="section-head mb-5">
+                    <div>
+                        <h2 id="syl-h">@L["Course_Curriculum"]</h2>
+                        <p class="muted text-sm mt-1"><bdi class="num num--words">@CountedText.Of(L, "Count_Sections").For(Model.TotalSectionsCount)</bdi>
+                            &middot; <bdi class="num num--words">@CountedText.Of(L, "Count_Lessons").For(Model.TotalLecturesCount)</bdi>
+                            &middot; <bdi class="num num--words">@DurationFormatter.Format(Model.TotalDurationMinutes, (k, a) => L[k, a].Value)</bdi></p>
+                    </div>
+                    <button type="button" @@click="toggleAll" class="btn btn--quiet btn--sm"
+                            data-expand="@L["Course_ExpandAll"]" data-collapse="@L["Course_CollapseAll"]" x-text="label" :aria-expanded="expanded" aria-expanded="@(openAll ? "true" : "false")">@(openAll ? L["Course_CollapseAll"] : L["Course_ExpandAll"])</button>
+                </div>
+                <div class="syllabus paper">
+                    @foreach (var (sec, secIndex) in Model.Sections.Select((s, i) => (s, i + 1)))
+                    {
+                        var secTitle = CultureFormatter.Pick(sec.TitleEn, sec.TitleAr);
+                        <details class="syllabus__mod" open="@(openAll || secIndex == 1)">
+                            <summary>
+                                <span class="syllabus__n num" aria-hidden="true">@secIndex.ToString("00")</span>
+                                <span bidi>@secTitle</span>
+                                <span class="syllabus__meta num num--words">@CountedText.Of(L, "Count_Lessons").For(sec.Lectures.Count)</span>
+                                <icon name="chevron-down" />
+                            </summary>
+                            <ul class="lectures">
+                                @foreach (var lecture in sec.Lectures)
+                                {
+                                    var lecTitle = CultureFormatter.Pick(lecture.TitleEn, lecture.TitleAr);
+                                    <li>
+                                        @if (lecture.CanPreview)
+                                        {
+                                            <button type="button" class="lecture" data-preview-src="@lecture.PreviewEmbedUrl" data-preview-title="@lecTitle">
+                                                <icon name="play" class="ic--sm" />
+                                                <span class="lecture__title" bidi>@lecTitle</span>
+                                                <span class="badge badge--ok">@L["Course_FreePreview"]</span>
+                                                <span class="num">@lecture.DurationFormatted</span>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <div class="lecture">
+                                                <icon name="lock" class="ic--sm" />
+                                                <span class="lecture__title" bidi>@lecTitle</span>
+                                                <span class="num">@lecture.DurationFormatted</span>
+                                            </div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </details>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <aside class="course-aside" aria-label="@L["Course_Price"]">
+            <div class="panel panel__body grid gap-4">
+                <div class="course-aside__row">
+                    <p class="course-aside__price num num--words">@if (Model.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(Model.Price) }</p>
+                    @if (Model.Price > 0m) { <span class="muted">@L["Course_OnePayment"]</span> }
+                </div>
+                @if (canEnroll)
+                {
+                    @* Ghost while the hero button is on screen; colours only turn primary through html[data-hero-cta="out"] (course-page.js). *@
+                    <partial name="_EnrollAction" model="sideAction" />
+                    @if (!isEnrolled && (!isSignedIn || Model.Price > 0m))
+                    {
+                        <div class="course-aside__hint">
+                            @if (!isSignedIn) { <p>@L["CoursesDetails_SignInFirst"]</p> }
+                            @if (Model.Price > 0m) { <p>@L["CoursesDetails_DemoPayment"]</p> }
+                        </div>
+                    }
+                }
+                else if (isOwner)
+                {
+                    <p class="notice notice--wait" role="status" data-own-course><icon name="info" /><span>@L["Course_OwnerCannotEnroll"]</span></p>
+                }
+                else if (!isPreview)
+                {
+                    <p class="notice notice--wait" role="status"><icon name="info" /><span>@L["Course_StaffCannotEnroll"]</span></p>
+                }
+                <dl class="spec">
+                    <div><dt>@L["Course_Instructor"]</dt><dd><a href="/instructors/@Model.Instructor.Id" class="text-link" bidi>@instName</a></dd></div>
+                    <div><dt>@L["Course_TotalLength"]</dt><dd class="num num--words">@DurationFormatter.Format(Model.TotalDurationMinutes, (k, a) => L[k, a].Value)</dd></div>
+                    <div><dt>@L["Course_Lectures"]</dt><dd class="num">@Model.TotalLecturesCount</dd></div>
+                    <div><dt>@L["Course_Students"]</dt><dd class="num">@CultureFormatter.FormatNumber(Model.EnrolledStudentsCount)</dd></div>
+                    <div>
+                        <dt>@L["Course_Reviews"]</dt>
+                        <dd>
+                            @if (hasReviews)
+                            {
+                                <span class="rating num num--words"><icon name="star" class="ic--sm ic--fill" /><bdi>@CultureFormatter.FormatRating(Model.AverageRating)</bdi></span>
+                                <span class="num--words">&middot; @reviewsText</span>
+                            }
+                            else
+                            {
+                                <span class="muted">@L["CoursesDetails_NewTrack"]</span>
+                            }
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+        </aside>
+    </div>
+
+    @* Instructor and reviews take the full width under the body: no column is left empty beside them. *@
+    <div class="course-after">
+        <section aria-labelledby="inst-h">
+                <h2 id="inst-h" class="mb-4">@L["Course_Instructor"]</h2>
+                <div class="panel person">
+                    <avatar class="person__photo" src="@Model.Instructor.PhotoUrl" name="@instName" width="72" height="72" loading="lazy" />
+                    <div>
+                        <h3>@instName</h3>
+                        <p class="person__role" bidi>@instTitle</p>
+                        <div class="prose mt-3">@RichText.ToHtml(instBio)</div>
+                        <a href="/instructors/@Model.Instructor.Id"
+                           class="link-arrow mt-2">@L["CoursesDetails_FullInstructorProfile"]<icon name="arrow-right" class="ic--dir" /></a>
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="rev-h" class="grid gap-5">
+                <h2 id="rev-h">@L["Course_Reviews"]</h2>
+                @if (hasReviews)
+                {
+                    @if (!showHistogram)
+                    {
+                        <p class="rating-line"><span class="rating num num--words"><icon name="star" class="ic--sm ic--fill" /><bdi>@CultureFormatter.FormatRating(Model.AverageRating)</bdi></span>
+                            <span aria-hidden="true">&middot;</span> <span>@reviewsText</span></p>
+                    }
+                    else
+                    {
+                    <div class="panel rating-sum">
+                        <div class="flex items-baseline gap-3">
+                            <span class="rating-sum__big num">@CultureFormatter.FormatRating(Model.AverageRating)</span>
+                            <span class="muted"><bdi>/ 5</bdi> <span aria-hidden="true">&middot;</span> <span>@reviewsText</span></span>
+                        </div>
+                        <ul class="grid gap-2" aria-label="@L["Course_RatingDistribution"]">
+                            @foreach (var b in ratingBuckets)
+                            {
+                                var pct = Model.RatedReviewsCount == 0 ? 0 : b.Count / (double)Model.RatedReviewsCount;
+                                <li class="rating-row">
+                                    <span class="num">@b.Star</span>
+                                    <div class="bar" style="--p: @pct.ToString("0.###", CultureInfo.InvariantCulture)" aria-hidden="true"><i></i></div>
+                                    <span class="num">@b.Count</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    }
+                    <div class="panel">
+                        @foreach (var rev in Model.Reviews)
+                        {
+                            // A review is written in one language: say so when it is not the page's (an English quote on an Arabic page).
+                            var revIsArabic = rev.Comment.Any(c => c is >= '؀' and <= 'ۿ');
+                            var revOtherLang = revIsArabic != isRtl;
+                            <figure class="review">
+                                <div class="stars" role="img" aria-label="@rev.Rating / 5">
+                                    @for (var s = 1; s <= 5; s++)
+                                    {
+                                        <icon name="star" class="@(s <= rev.Rating ? "" : "is-off")" />
+                                    }
+                                </div>
+                                <blockquote dir="auto" bidi lang="@(revIsArabic ? "ar" : "en")">@rev.Comment</blockquote>
+                                <figcaption><strong dir="auto" bidi>@rev.StudentName</strong><span><span class="num num--words">@CultureFormatter.FormatDate(rev.CreatedAtUtc)</span>@if
+                                    (revOtherLang) { <text> &middot; </text><span>@(revIsArabic ? L["CoursesDetails_WrittenInArabic"] : L["CoursesDetails_WrittenInEnglish"])</span>
+                                    }</span></figcaption>
+                            </figure>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="muted">@L["CoursesDetails_NoReviewsYetReviewsAre"]</p>
+                }
+
+                @if (isEnrolled && !isOwner)
+                {
+                    <form asp-controller="Courses" asp-action="AddReview" asp-route-slug="@Model.Slug" method="post" class="panel review-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="courseId" value="@Model.Id" />
+                        <h3>@(hasMyReview ? L["CoursesDetails_EditYourReview"] : L["CoursesDetails_LeaveACourseReview"])</h3>
+                        <div class="review-form__row">
+                            <form-field type="select"
+                                        name="rating"
+                                        id="review-rating"
+                                        label="@L["CoursesDetails_Rating"]"
+                                        required>@if (myRating is null)
+                                    {
+                                        <option value="" selected>@L["AdminNewCourse_Choose"]</option>
+                                    }
+                                    @for (var r = 5; r >= 1; r--)
+                                    {
+                                        <option value="@r" selected="@(r == myRating)">@r / 5</option>
+                                    }</form-field>
+                            <form-field type="textarea"
+                                        name="comment"
+                                        id="review-comment"
+                                        label="@L["CoursesDetails_YourComment"]"
+                                        value="@myReview?.MyComment"
+                                        rows="3"
+                                        dir="auto"
+                                        required
+                                        minlength="@Madarik.Domain.Entities.CourseReview.CommentMinLength"
+                                        maxlength="@Madarik.Domain.Entities.CourseReview.CommentMaxLength"
+                                        placeholder="@L["CoursesDetails_WhatDidThisTrackChange"]"
+                                        data-msg-minlength="@string.Format(L["Validation_MinLength"].Value, Madarik.Domain.Entities.CourseReview.CommentMinLength)" />
+                        </div>
+                        <div class="row-actions">
+                            <button type="submit" class="btn btn--primary">@(hasMyReview ? L["CoursesDetails_UpdateReview"] : L["CoursesDetails_PublishReview"])</button>
+                            @if (myReview?.MyReviewId is not null)
+                            {
+                                @* A form cannot sit inside this form, so the button names the delete form below (form="review-delete"). *@
+                                <button type="submit" form="review-delete" class="btn btn--danger"
+                                        data-confirm-submit
+                                        data-confirm-title="@L["StudentDelete_ReviewTitle"]"
+                                        data-confirm-body="@L["StudentDelete_ReviewBody"]"
+                                        data-confirm-label="@L["StudentDelete_Confirm"]"><icon name="trash-2" class="ic--sm" />@L["StudentDelete_Review"]</button>
+                            }
+                        </div>
+                    </form>
+                    @if (myReview?.MyReviewId is { } deletableReviewId)
+                    {
+                        <form id="review-delete" asp-controller="Courses" asp-action="DeleteMyReview" asp-route-slug="@Model.Slug" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="reviewId" value="@deletableReviewId" />
+                        </form>
+                    }
+                }
+            </section>
+    </div>
+</article>
+
+@if (canEnroll)
+{
+    @* Phones: the bar slides in once the hero button has left the screen (transform only; course-page.js sets data-show). *@
+    <div class="buy-bar" data-buy-bar data-show="false">
+        <p class="buy-bar__price"><b class="num num--words">@if (Model.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(Model.Price) }</b>@if (Model.Price > 0m) { <span class="buy-bar__sub">@L["Course_OnePayment"]</span> }</p>
+        <partial name="_EnrollAction" model="heroAction" />
+    </div>
+}
+
+@* Free-preview player (opened by main.js through [data-preview-src]) *@
+<dialog id="lecturePreviewDialog" class="ui-dialog" data-lenis-prevent aria-labelledby="previewHeading">
+    <div class="dialog__head">
+        <h2 id="previewHeading" data-preview-heading>@L["Course_FreePreview"]</h2>
+        <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Shell_Close"]"><icon name="x" /></button>
+    </div>
+    <div class="dialog__video">
+        <iframe data-preview-frame src="about:blank" title="@L["Course_FreePreview"]"
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+</dialog>

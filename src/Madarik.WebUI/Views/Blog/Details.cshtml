@@ -1,0 +1,141 @@
+@model Madarik.Application.Features.Blog.DTOs.BlogPostDetailsDto
+@using Madarik.WebUI.Models.Blog
+@using System.Globalization
+@using Madarik.WebUI.Models.Components
+@inject Madarik.WebUI.Services.ArticleOutlineCache OutlineCache
+@{
+    var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+    var title = isRtl ? Model.TitleAr : Model.TitleEn;
+    ViewData["Title"] = title;
+    // Table of contents: ArticleOutline gives the h2 headings ids on the parsed DOM (content is sanitized when saved and again here);
+    // the view only prints what it returns. The parse is cached per post, language and content.
+    var outline = await OutlineCache.GetAsync(Model.Id, isRtl ? "ar" : "en", isRtl ? Model.ContentHtmlAr : Model.ContentHtmlEn, Context.RequestAborted);
+    var toc = outline.Toc;
+    var contentHtml = outline.Html;
+    var plain = outline.PlainText;
+    var summary = plain.Length > 160 ? plain[..157] + "…" : plain;
+    ViewData["Description"] = summary;
+    var author = CultureFormatter.Pick(Model.AuthorName, Model.AuthorNameAr);
+    var seoPaths = SeoLinks.ForPath($"/blog/{Model.Slug}");
+    ViewData["SeoPaths"] = seoPaths;
+    var siteUrl = SeoLinks.BaseUrl(SiteOptions.Value.PublicBaseUrl);
+    ViewData["OgImage"] = StructuredData.ShareImage(siteUrl, Model.CoverImageUrl);
+    ViewData["JsonLd"] = StructuredData.Article(siteUrl, SeoLinks.Build(siteUrl, seoPaths, isRtl).Canonical,
+        title, summary, author, Model.PublishedAtUtc, Model.CoverImageUrl,
+        L["Site_Name"].Value, L["Nav_Home"].Value, L["Nav_Journal"].Value);
+}
+
+<div class="read-progress" aria-hidden="true"></div>
+<article class="wrap">
+    <header class="article-head">
+        <partial name="Components/_Breadcrumb" model='new List<BreadcrumbItem> {
+             new(L["Nav_Home"].Value, "/"),
+             new(L["Nav_Journal"].Value, "/blog"),
+             new(title)
+             }' />
+        <h1 data-vt="title-post-@Model.Slug">@BidiText.Isolate(title)</h1>
+        <div class="byline">
+            <avatar class="byline__avatar" src="@Model.AuthorAvatarUrl" name="@author" width="36" height="36" />
+            <strong>@author</strong>
+            <time class="num num--words" datetime="@Model.PublishedAtUtc.ToString("yyyy-MM-dd")">@CultureFormatter.FormatDate(Model.PublishedAtUtc)</time>
+        </div>
+    </header>
+
+    @* The cover is the sheet the article is written on: the excerpt, up to three lines, each on a rule. Dropped when it is empty
+       or when the body starts with the same words (nothing is printed twice). *@
+    @{
+        var excerpt = CultureFormatter.Pick(Model.ExcerptEn, Model.ExcerptAr).Trim();
+        var key = excerpt.Length > 40 ? excerpt[..40] : excerpt;
+        if (excerpt.Length == 0 || plain.TrimStart().StartsWith(key, StringComparison.Ordinal)) excerpt = "";
+    }
+    @if (excerpt.Length > 0)
+    {
+        <div class="article-cover" aria-hidden="true">
+            <p class="article-cover__text">@BidiText.Isolate(excerpt)</p>
+        </div>
+    }
+
+    <div class="article-layout">
+    <div class="article-body">
+        @* Content is sanitized when saved and again by ArticleOutlineCache (HtmlSanitizer) *@
+        <div class="prose">@Html.Raw(contentHtml)</div>
+
+        <section class="comments" aria-labelledby="comments-h">
+            <h2 id="comments-h">@L["BlogDetails_ReaderDiscussion"] (<span class="num">@Model.Comments.Count</span>)</h2>
+
+            @if (TempData["CommentNotice"] is string commentNotice)
+            {
+                <p class="notice notice--ok" role="status"><icon name="circle-check" />@commentNotice</p>
+            }
+
+            @foreach (var comment in Model.Comments)
+            {
+                <div class="comment">
+                    <div class="comment__meta"><strong dir="auto" bidi>@comment.AuthorName</strong><span class="num num--words">@CultureFormatter.FormatDate(comment.CreatedAtUtc)</span>
+                        <button type="button" class="icon-btn comment__more" popovertarget="cm-@comment.Id" aria-label="@L["Row_MoreActions"]"><icon name="ellipsis" /></button>
+                        <div id="cm-@comment.Id" popover class="menu">
+                            @* The page is cached for visitors, so a visitor gets a sign-in link and a signed-in reader gets the dialog. *@
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <button type="button" class="menu__item" data-report-open data-report-target="BlogComment" data-report-id="@comment.Id"><icon name="flag" class="ic--sm" />@L["Report_Comment"]</button>
+                            }
+                            else
+                            {
+                                <a class="menu__item" href="/account/login?returnUrl=@Uri.EscapeDataString(Context.Request.Path.ToString())" title="@L["Report_SignIn"]"><icon name="flag" class="ic--sm" />@L["Report_Comment"]</a>
+                            }
+                        </div>
+                    </div>
+                    <p dir="auto" bidi>@comment.Message</p>
+                </div>
+            }
+
+            <form asp-action="PostComment" method="post" class="form panel panel__body">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="BlogPostId" value="@Model.Id" />
+                <input type="hidden" name="Slug" value="@Model.Slug" />
+                <input type="text" name="WebsiteHoneypot" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+                <h3 class="text-lg font-medium">@L["BlogDetails_ContributeAComment"]</h3>
+                <div class="form__row">
+                    <form-field name="Name"
+                                label="@L["ContactIndex_FullName"]"
+                                required
+                                maxlength="@(BlogCommentFormViewModel.NameMax)" />
+                    <form-field name="Email"
+                                label="@L["Auth_EmailLabel"]"
+                                type="email"
+                                inputmode="email"
+                                required
+                                maxlength="@(BlogCommentFormViewModel.EmailMax)" />
+                </div>
+                <form-field type="textarea"
+                            name="Message"
+                            label="@L["BlogDetails_YourComment"]"
+                            rows="4"
+                            required
+                            maxlength="@(BlogCommentFormViewModel.MessageMax)" />
+                <div><partial name="Components/_Button" model='new ButtonViewModel(L["BlogDetails_SubmitForModeration"].Value, ButtonVariant.Primary, ButtonSize.Md, Type: "submit")' /></div>
+            </form>
+        </section>
+    </div>
+    <aside class="article-aside" aria-label="@L["BlogDetails_OnThisPage"]">
+        @if (toc.Count >= 2)
+        {
+            <p class="article-aside__title">@L["BlogDetails_OnThisPage"]</p>
+            <ol class="article-aside__list">
+                @foreach (var t in toc)
+                {
+                    <li><a href="#@t.Id">@BidiText.Isolate(t.Text)</a></li>
+                }
+            </ol>
+        }
+        <p class="article-aside__meta"><strong>@BidiText.Isolate(author)</strong><span class="num num--words">@CultureFormatter.FormatDate(Model.PublishedAtUtc)</span></p>
+    </aside>
+    </div>
+
+</article>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <partial name="Components/_ReportDialog" model='"Report_Comment"' />
+}

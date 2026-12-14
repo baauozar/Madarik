@@ -1,0 +1,223 @@
+@model Madarik.Application.Common.Interfaces.AdminUsersPageDto
+@using Madarik.Domain.Constants
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<SharedResource> H
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminUsersIndex_UsersRolesLockoutSecurity"].Value;
+    var searchQ = ViewData["Search"] as string;
+    // Actions the server refuses are shown disabled with the reason next to them (aria-describedby): your own account,
+    // another admin (remove the role first), the last admin's role. Unlocking an admin stays allowed.
+    var me = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    // Counted over every account, not this page: the last-admin rule is site-wide.
+    var adminCount = Model.AdminAccounts;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["AdminUsersIndex_ManageRBACRoleAssignmentsMonitor"]</p>
+            <ul class="summary">
+                <li><span>@L["Dx_Accounts"]</span> <b>@Model.TotalAccounts</b></li>
+                <li><span>@L["Dx_Locked"]</span> <b>@Model.LockedAccounts</b></li>
+            </ul>
+        </div>
+    </header>
+
+    <form method="get" class="form__row form__row--inline filters" role="search">
+        <form-field type="search"
+                    name="q"
+                    id="users-q"
+                    label="@L["CoursesIndex_Search"]"
+                    value="@searchQ"
+                    maxlength="256"
+                    placeholder="@L["Dx_UserSearchPlaceholder"]" />
+        <div class="field-action">
+            <button type="submit" class="btn btn--ghost">@L["Dx_Filter"]</button>
+            <span class="filters__count num">@(Model.MatchingAccounts == 0 ? L["Filters_NoResults"].Value : CountedText.Of(L, "Count_Results").For(Model.MatchingAccounts))</span>
+        </div>
+    </form>
+
+    @* On the match count, not this page's rows: a page number past the end must never claim the term matches nobody. *@
+    @if (Model.MatchingAccounts == 0 && !string.IsNullOrWhiteSpace(searchQ))
+    {
+        @* The term is shown cut at about 60 characters (the field allows 256) so the line cannot widen the page. *@
+        <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["AdminUsers_EmptyTitle"].Value, null, L["AdminUsers_EmptyClear"].Value, "/admin/users")
+                 { DescriptionHtml = H["AdminUsers_EmptyHint", BidiText.Name(SeoText.Cut(searchQ, 60))], ActionVariant = ButtonVariant.Secondary }' />
+    }
+    else
+    {
+    <section class="panel" aria-label="@ViewData["Title"]">
+        <div class="table-wrap">
+            <table class="table table--dense table--sticky-head">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["AdminUsersIndex_User"]</th>
+                        <th scope="col">@L["AdminUsersIndex_Roles"]</th>
+                        <th scope="col">@L["AdminUsersIndex_SecurityStatus"]</th>
+                        <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Items)
+                    {
+                        var isMe = u.Id == me;
+                        var isAdmin = u.Roles.Contains(AppRoles.Admin);
+                        var adminKept = isAdmin && (isMe || adminCount <= 1);
+                        var keptId = $"role-kept-{u.Id}";
+                        var adminReasonId = $"admin-reason-{u.Id}";
+                        <tr>
+                            <td class="cell-main">
+                                <bdi>@BidiText.Isolate(CultureFormatter.Pick(u.FullNameEn, u.FullNameAr))</bdi>
+                                <p class="sub"><bdi dir="ltr">@u.Email</bdi></p>
+                            </td>
+                            <td data-label="@L["AdminUsersIndex_Roles"]">
+                                @* No .stack wrapper: its minmax(0, 1fr) track let the table squeeze this column until the badges hit the next one. *@
+                                <div class="row-actions">
+                                    @foreach (var r in u.Roles)
+                                    {
+                                        @* A role is not a state: red stays for failures and danger only. Removing one lives in the row menu. *@
+                                        <span class="badge badge--muted">@L["Dx_Role" + r]</span>
+                                    }
+                                </div>
+                                @* Read with the roles cell. The id exists only where the row menu's disabled remove-role item
+                                   points at it (aria-describedby); your own row has no menu, so nothing to describe there. *@
+                                @if (adminKept)
+                                {
+                                    <p class="sub sr-only" id="@(isMe ? null : keptId)">@L["AdminUsersIndex_AdminRoleKept"]</p>
+                                }
+                            </td>
+                            <td data-label="@L["AdminUsersIndex_SecurityStatus"]">
+                                <div class="row-actions">
+                                    @if (u.IsLockedOut)
+                                    {
+                                        <span class="badge badge--bad">@L["AdminUsersIndex_LOCKED"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge--ok">@L["AdminUsersIndex_ACTIVE"]</span>
+                                    }
+                                    @* A staff account must turn 2FA on before it can open its workspace: that is a warning, not a neutral fact. *@
+                                    <span class="badge @(u.IsStaffWithoutTwoFactor ? "badge--wait" : "badge--muted")">@(u.TwoFactorEnabled ? L["Dx_TwoFactorOnShort"] : L["Dx_TwoFactorOffShort"])</span>
+                                    @if (!u.EmailConfirmed)
+                                    {
+                                        <span class="badge badge--wait">@L["AdminUsersIndex_EmailNotConfirmed"]</span>
+                                    }
+                                    @if (u.AccessFailedCount > 0)
+                                    {
+                                        <span class="sub">@L["Dx_FailedAttempts"]: <span class="num">@u.AccessFailedCount</span></span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="cell-actions">
+                                @if (isMe)
+                                {
+                                    <span class="muted">@L["AdminUsersIndex_YourAccount"]</span>
+                                }
+                                else
+                                {
+                                    <div class="row-actions row-actions--end">
+                                        <button type="button" class="icon-btn" popovertarget="row-@u.Id" aria-label="@L["Row_MoreActions"] - @(CultureFormatter.Pick(u.FullNameEn, u.FullNameAr))">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                        <div id="row-@u.Id" popover class="menu">
+                                            @if (u.TwoFactorEnabled && !isAdmin)
+                                            {
+                                                <form action="/admin/users/reset-2fa" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.Id" />
+                                                    <button type="submit" data-confirm-submit class="menu__item"><icon name="shield-check" class="ic--sm" />@(L["View_AdminUsersIndex_Reset2FA"].Value)</button>
+                                                </form>
+                                            }
+                                            @if (!u.EmailConfirmed)
+                                            {
+                                                <form action="/admin/users/confirm-email" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.Id" />
+                                                    <button type="submit" class="menu__item"><icon name="mail" class="ic--sm" />@(L["View_AdminUsersIndex_ConfirmManually"].Value)</button>
+                                                </form>
+                                            }
+                                            @* Granting a role (Admin is one option away) is confirmed, like removing one. *@
+                                            <p class="menu__label">@L["AdminUsersIndex_GrantRole"]</p>
+                                            @foreach (var role in new[] { AppRoles.Instructor, AppRoles.Admin, AppRoles.Student })
+                                            {
+                                                if (u.Roles.Contains(role)) { continue; }
+                                                <form asp-action="AssignRole" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.Id" />
+                                                    <input type="hidden" name="roleName" value="@role" />
+                                                    <button type="submit" data-confirm-submit class="menu__item"><icon name="plus" class="ic--sm" />@L["Dx_Role" + role]</button>
+                                                </form>
+                                            }
+                                            @if (u.Roles.Count > 0)
+                                            {
+                                                <hr class="menu__rule" />
+                                                <p class="menu__label">@L["Dx_RemoveRole"]</p>
+                                                @foreach (var r in u.Roles)
+                                                {
+                                                    if (r == AppRoles.Admin && adminKept)
+                                                    {
+                                                        <button type="button" disabled class="menu__item" aria-describedby="@keptId">
+                                                            <icon name="x" class="ic--sm" />@L["Dx_Role" + r]
+                                                        </button>
+                                                        continue;
+                                                    }
+                                                    <form asp-action="RemoveRole" method="post">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="userId" value="@u.Id" />
+                                                        <input type="hidden" name="roleName" value="@r" />
+                                                        <button type="submit" data-confirm-submit class="btn btn--danger menu__item">
+                                                            <icon name="x" class="ic--sm" />@L["Dx_Role" + r]
+                                                        </button>
+                                                    </form>
+                                                }
+                                            }
+                                            <hr class="menu__rule" />
+                                            @if (isAdmin && !u.IsLockedOut)
+                                            {
+                                                <button type="button" disabled class="menu__item" aria-describedby="@adminReasonId">
+                                                    <icon name="lock" class="ic--sm" />@(L["AdminUsersIndex_LockAccount"].Value)
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="ToggleLockout" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.Id" />
+                                                    <input type="hidden" name="lockAccount" value="@(!u.IsLockedOut ? "true" : "false")" />
+                                                    <button type="submit"
+                                                            data-confirm-submit="@(u.IsLockedOut ? null : "")"
+                                                            class="@(u.IsLockedOut ? "menu__item" : "btn btn--danger menu__item")">
+                                                        <icon name="@(u.IsLockedOut ? "lock-open" : "lock")"
+                                                              class="ic--sm" />@(u.IsLockedOut ? (L["AdminUsersIndex_Unlock"].Value) : (L["AdminUsersIndex_LockAccount"].Value))
+                                                    </button>
+                                                </form>
+                                            }
+                                            @if (isAdmin)
+                                            {
+                                                <p class="sub menu__note" id="@adminReasonId">@L["AdminUsersIndex_RemoveAdminRoleFirst"]</p>
+                                            }
+                                            else
+                                            {
+                                                <form action="/admin/users/delete" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.Id" />
+                                                    <button type="submit" data-confirm-submit class="btn btn--danger menu__item">
+                                                        <icon name="trash-2" class="ic--sm" />@(L["StudentClassroomIndex_Delete"].Value)
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <partial name="Components/_Pagination"
+             model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/users", new Dictionary<string, string?> { ["q"] = searchQ })' />
+    }
+</div>

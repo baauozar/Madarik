@@ -1,0 +1,242 @@
+@* Home, "الدفتر" style: the desk hero (a photo of a desk, the notebook's cover opens and the name is written in, on desktop),
+   which hands off to the one Courses section directly under it, then the lesson sheet (notes pinned to their moment, written in
+   by CSS), the three rules on a ruled sheet with a margin, learner notes, the journal and a closing invitation. Numbers and
+   names come from real data only; the sheet is an illustration of the classroom and says so in its label.
+   Without script, on phones and under reduced motion the hero is its first frame (photo,
+   title, tagline, actions) and the courses follow in normal flow. *@
+@model Madarik.Application.Features.Home.DTOs.HomeCatalogDto
+@using Madarik.WebUI.Models.Components
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider Versions
+@{
+    ViewData["Title"] = L["HomeIndex_AcademicProfessionalEngineeringTracks"].Value;
+    ViewData["Description"] = L["Meta_Home"].Value;
+    ViewData["Smooth"] = true;
+    var featuredQuote = Model.Testimonials.FirstOrDefault();
+    var otherQuotes = Model.Testimonials.Skip(1).Take(3).ToList();
+    var principles = new[]
+    {
+        (L["HomeIndex_RuleCertificateTitle"].Value, L["HomeIndex_RuleCertificateBody"].Value),
+        (L["HomeIndex_RuleReviewTitle"].Value, L["HomeIndex_RuleReviewBody"].Value),
+        (L["HomeIndex_RuleVerifyTitle"].Value, L["HomeIndex_RuleVerifyBody"].Value)
+    };
+    // The photo is 2000 wide and fills the stage: the stage is as wide as the window, or as tall as the window times 16:9.
+    // asp-append-version covers src only, so the <source> srcset gets its ?v= hash here (immutable caching needs it).
+    const string deskSizes = "max(100vw, 177.78svh)";
+    // Portrait phones (home.css .world__img--system under the same query): the crop is half the photo's width.
+    const string phoneCrop = "(max-width: 640px) and (max-aspect-ratio: 2/3)";
+    const string phoneSizes = "min(88.89svh, 41rem)";
+    string Desk(string theme) => Versions.AddFileVersionToPath(Context.Request.PathBase, $"/img/hero/desk-{theme}.webp");
+    string Pages(string theme) => $"{Versions.AddFileVersionToPath(Context.Request.PathBase, $"/img/hero/page-l-{theme}.webp")} {Versions.AddFileVersionToPath(Context.Request.PathBase, $"/img/hero/page-r-{theme}.webp")}";
+}
+
+@* data-theme-*: the photos each theme shows (the same URLs as home.css), so the theme switch can load the next theme's
+   photos before it reveals them (Scripts/theme-transition.js); nothing is fetched until the visitor reaches for the toggle. *@
+<div class="desk-story" data-desk-story data-theme-desk-light="@Desk("light")" data-theme-desk-dark="@Desk("dark")"
+     data-theme-pages-light="@Pages("light")" data-theme-pages-dark="@Pages("dark")">
+    @* The stage: the photo, the notebook (cover, pages, ink) and the title. Frame 0 is all that shows without script, on phones
+       and under reduced motion. The theme images follow the system theme in the <picture>; the two spans serve a saved
+       theme that differs from the system with a CSS background (home.css), display:none otherwise, so never fetched. (Not
+       a second <picture> nor a lazy <img>: Chrome fetched a hidden lazy image whose <source media> matched, and without
+       script loading="lazy" is ignored, so the other theme's photo was always fetched.) Everything under .book is
+       display:none until desk.js adds .is-live, so its images and the ink are never requested on the static tiers. *@
+    <div class="desk-stage">
+        <div class="desk" data-desk aria-hidden="true">
+            <div class="world" data-world>
+                <picture>
+                    @* A portrait phone shows only the photo's middle: it gets that part alone (home.css places it with the same query). *@
+                    <source media="@phoneCrop and (prefers-color-scheme: dark)" srcset="@Desk("dark-phone") 780w" sizes="@phoneSizes" />
+                    <source media="@phoneCrop" srcset="@Desk("light-phone") 780w" sizes="@phoneSizes" />
+                    <source media="(prefers-color-scheme: dark)" srcset="@Desk("dark") 2000w" sizes="@deskSizes" />
+                    <img class="world__img world__img--system" src="~/img/hero/desk-light.webp" asp-append-version="true"
+                         srcset="@Desk("light") 2000w" sizes="@deskSizes" alt="" width="2000" height="1125" fetchpriority="high" decoding="async" />
+                </picture>
+                <span class="world__img world__img--light"></span>
+                <span class="world__img world__img--dark"></span>
+                <div class="book" data-book>
+                    <div class="pg" data-page>
+                        <partial name="_DeskInk" />
+                        <span class="gutter gutter--page" aria-hidden="true"></span>
+                        <span class="shade shade--page" data-shade="page" aria-hidden="true"></span>
+                    </div>
+                    <span class="cast" data-cast aria-hidden="true"></span>
+                    <div class="book__cover" data-cover>
+                        <div class="book__face"></div>
+                        <div class="book__face book__face--back">
+                            <partial name="_DeskDoodles" />
+                            <span class="gutter gutter--back" aria-hidden="true"></span>
+                            <span class="shade shade--back" data-shade="back" aria-hidden="true"></span>
+                        </div>
+                        <span class="book__edge" aria-hidden="true"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="intro" data-intro>
+            <h1 class="intro__title enter">@L["HomeDesk_Title"]</h1>
+            <p class="intro__tagline enter enter--1">@L["HomeDesk_Tagline"]</p>
+            <div class="intro__ctas enter enter--2">
+                <a class="btn btn--primary" href="/courses">@L["HomeIndex_ExploreTheCourses"]<icon name="arrow-right" class="ic--dir" /></a>
+                <a class="btn btn--ghost" href="/instructors">@L["HomeIndex_MeetTheInstructors"]</a>
+            </div>
+        </div>
+        @* The page turns into the site's background before the courses arrive (a plain fill of --bg). *@
+        <div class="desk-paper" data-paper aria-hidden="true"></div>
+    </div>
+
+    @* The one Courses section: the desk story's hand-off target and the page's own course list, in the same markup for every
+       visitor. In the live story its cards are written on paper leaves that fly in (desk.js); everywhere else it is a normal
+       section under the hero. *@
+    <section class="section wrap" id="courses" aria-labelledby="courses-h" data-courses>
+        <div class="section-head reveal">
+            <div>
+                <h2 id="courses-h">@L["HomeDesk_CoursesTitle"]</h2>
+                <p class="section-head__note">@L["HomeDesk_CoursesLead"]</p>
+            </div>
+            <a class="link-arrow" href="/courses">@L["HomeIndex_AllCourses"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+        </div>
+        @if (Model.PopularCourses.Count == 0)
+        {
+            <p class="muted">@L["HomeIndex_NoCoursesYet"]</p>
+        }
+        else
+        {
+            <ul class="courses">
+                @foreach (var course in Model.PopularCourses)
+                {
+                    <li class="reveal"><partial name="Components/_CourseCard" model="course" /></li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+<section class="inside wrap" id="inside" aria-labelledby="inside-h">
+    <div class="inside__text">
+        <h2 id="inside-h">@L["HomeStory_Title"]</h2>
+        <ol class="inside__steps">
+            <li>@L["HomeStory_Step1"]</li>
+            <li>@L["HomeStory_Step2"]</li>
+            <li>@L["HomeStory_Step3"]</li>
+        </ol>
+    </div>
+
+    @* One lesson on a ruled sheet. Code and timestamps are not translated; the words come from the resx. *@
+    <figure class="sheet paper" aria-label="@L["HomeSheet_Label"]" data-sheet>
+        <header class="sheet__head">
+            <p class="sheet__course">@BidiText.Isolate(L["HomeSheet_Course"].Value)</p>
+            <p class="sheet__lesson">@BidiText.Isolate(L["HomeSheet_Lesson"].Value)</p>
+            <p class="sheet__meta"><span>@L["HomeSheet_LessonMeta"]</span><bdi class="num">42:45</bdi></p>
+        </header>
+        <div class="sheet__video" aria-hidden="true">
+            <pre class="sheet__code" dir="ltr"><code><span class="sheet__k">class</span> Account
+{
+  <span class="sheet__k">private</span> decimal balance;
+  <span class="sheet__k">const</span> int MaxDailyTransfers = 5;
+}</code></pre>
+            <div class="sheet__player">
+                <icon name="play" class="ic--sm ic--fill" />
+                <div class="bar sheet__bar" style="--p: .34"><i></i></div>
+                <span class="num">14:20</span>
+            </div>
+        </div>
+        <ol class="sheet__notes">
+            <li class="sheet__note" data-sheet-note><span class="stamp">05:10</span><p>@BidiText.Isolate(L["HomeSheet_Note1"].Value)</p></li>
+            <li class="sheet__note" data-sheet-note><span class="stamp">14:20</span><p>@BidiText.Isolate(L["HomeSheet_Note2"].Value)</p></li>
+            <li class="sheet__note sheet__note--done" data-sheet-note>
+                <icon name="git-pull-request" class="ic--sm" />
+                <p>@L["HomeSheet_Submitted"] <span class="badge badge--wait">@L["HomeSheet_Waiting"]</span></p>
+            </li>
+        </ol>
+        <figcaption class="sheet__cap">@L["HomeSheet_Caption"]</figcaption>
+    </figure>
+</section>
+
+<section class="section wrap" id="how" aria-labelledby="how-h">
+    <div class="section-head reveal">
+        <h2 id="how-h">@L["HomeIndex_ThreeRules"]</h2>
+    </div>
+    @* The ruled sheet: rules behind, the sand margin line at inline-start, the rule number in the margin. *@
+    <ol class="ledger paper reveal">
+        @for (var i = 0; i < principles.Length; i++)
+        {
+            <li class="ledger__row">
+                <span class="ledger__n num" aria-hidden="true">@((i + 1).ToString("00"))</span>
+                <h3>@principles[i].Item1</h3>
+                <p>@principles[i].Item2</p>
+            </li>
+        }
+    </ol>
+</section>
+
+@if (featuredQuote is not null)
+{
+    <section class="section wrap" aria-labelledby="quotes-h">
+        <div class="section-head reveal">
+            <div>
+                <h2 id="quotes-h">@L["HomeIndex_LearnerNotes"]</h2>
+                <p class="section-head__note">@L["HomeIndex_SampleQuotesNote"]</p>
+            </div>
+        </div>
+        <div class="quotes">
+            <figure class="quote quote--lead reveal">
+                <blockquote>@BidiText.Isolate(CultureFormatter.Pick(featuredQuote.QuoteEn, featuredQuote.QuoteAr))</blockquote>
+                <figcaption>
+                    <avatar class="quote__avatar"
+                            src="@featuredQuote.AvatarUrl"
+                            name="@CultureFormatter.Pick(featuredQuote.StudentNameEn, featuredQuote.StudentNameAr)"
+                            width="36"
+                            height="36"
+                            loading="lazy" />
+                    <strong>@BidiText.Isolate(CultureFormatter.Pick(featuredQuote.StudentNameEn, featuredQuote.StudentNameAr))</strong>
+                </figcaption>
+            </figure>
+            @foreach (var q in otherQuotes)
+            {
+                <figure class="quote reveal">
+                    <blockquote>@BidiText.Isolate(CultureFormatter.Pick(q.QuoteEn, q.QuoteAr))</blockquote>
+                    <figcaption>
+                        <avatar class="quote__avatar"
+                                src="@q.AvatarUrl"
+                                name="@CultureFormatter.Pick(q.StudentNameEn, q.StudentNameAr)"
+                                width="36"
+                                height="36"
+                                loading="lazy" />
+                        <strong>@BidiText.Isolate(CultureFormatter.Pick(q.StudentNameEn, q.StudentNameAr))</strong>
+                    </figcaption>
+                </figure>
+            }
+        </div>
+    </section>
+}
+
+@if (Model.LatestPosts.Count > 0)
+{
+    <section class="section wrap" aria-labelledby="journal-h">
+        <div class="section-head reveal">
+            <h2 id="journal-h">@L["HomeIndex_EngineeringReading"]</h2>
+            <a class="link-arrow" href="/blog">@L["HomeIndex_AllArticles"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+        </div>
+        <div class="posts reveal">
+            @foreach (var post in Model.LatestPosts)
+            {
+                <a href="/blog/@post.Slug" class="post-row">
+                    <span class="post-row__date">@CultureFormatter.FormatDate(post.PublishedAtUtc)</span>
+                    <div>
+                        <h3>@BidiText.Isolate(CultureFormatter.Pick(post.TitleEn, post.TitleAr))</h3>
+                        <p>@BidiText.Isolate(CultureFormatter.Pick(post.ExcerptEn, post.ExcerptAr))</p>
+                    </div>
+                    <span class="post-row__meta">@BidiText.Isolate(CultureFormatter.Pick(post.AuthorName, post.AuthorNameAr))</span>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+<section class="closing wrap" aria-labelledby="closing-h">
+    <div class="closing__sheet paper reveal">
+        <h2 id="closing-h">@L["HomeIndex_ClosingTitle"]</h2>
+        <p>@L["HomeIndex_ClosingBody"]</p>
+        <a class="btn btn--primary" href="/courses">@L["HomeIndex_ExploreTheCourses"]<icon name="arrow-right" class="ic--dir" /></a>
+    </div>
+</section>

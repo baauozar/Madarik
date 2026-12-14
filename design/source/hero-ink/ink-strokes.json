@@ -1,0 +1,82 @@
+{
+ "viewBox": "0 0 584 906",
+ "word": "مدارك",
+ "font": "Aref Ruqaa Bold (SIL OFL 1.1), 128px, x=292 baseline y=380, anchor middle",
+ "timeline": "fractions of the ink window (demo 4.4-6.6): stroke i draws between t0 and t1; liftBefore is the pen lift pause",
+ "hidden": "stroke-dasharray \"1 2\" and stroke-dashoffset 1 (pathLength=1)",
+ "total": 535.3,
+ "strokes": [
+  {
+   "id": "mim",
+   "letter": "م",
+   "glyphVisualIndex": 4,
+   "length": 71.5,
+   "width": 23,
+   "liftBefore": 0,
+   "weight": 0.1336,
+   "liftWeight": 0.0,
+   "t0": 0.0,
+   "t1": 0.1336
+  },
+  {
+   "id": "dal",
+   "letter": "د",
+   "glyphVisualIndex": 3,
+   "length": 49.2,
+   "width": 22.5,
+   "liftBefore": 3,
+   "weight": 0.0919,
+   "liftWeight": 0.0056,
+   "t0": 0.1392,
+   "t1": 0.2311
+  },
+  {
+   "id": "alif",
+   "letter": "ا",
+   "glyphVisualIndex": 2,
+   "length": 68.3,
+   "width": 16,
+   "liftBefore": 12,
+   "weight": 0.1276,
+   "liftWeight": 0.0224,
+   "t0": 0.2535,
+   "t1": 0.3811
+  },
+  {
+   "id": "ra",
+   "letter": "ر",
+   "glyphVisualIndex": 1,
+   "length": 64.5,
+   "width": 28,
+   "liftBefore": 12,
+   "weight": 0.1205,
+   "liftWeight": 0.0224,
+   "t0": 0.4035,
+   "t1": 0.524
+  },
+  {
+   "id": "kaf-body",
+   "letter": "ك",
+   "glyphVisualIndex": 0,
+   "length": 165.8,
+   "width": 24.5,
+   "liftBefore": 12,
+   "weight": 0.3098,
+   "liftWeight": 0.0224,
+   "t0": 0.5464,
+   "t1": 0.8562
+  },
+  {
+   "id": "kaf-top",
+   "letter": "ك",
+   "glyphVisualIndex": 0,
+   "length": 65.0,
+   "width": 16.5,
+   "liftBefore": 12,
+   "weight": 0.1214,
+   "liftWeight": 0.0224,
+   "t0": 0.8786,
+   "t1": 1.0
+  }
+ ]
+}

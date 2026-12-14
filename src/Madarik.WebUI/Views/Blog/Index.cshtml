@@ -1,0 +1,80 @@
+@* Journal: the newest article as a lead (first page only), the rest as a ruled list, a page at a time. *@
+@model Madarik.Application.Features.Dashboards.DTOs.PagedResultDto<Madarik.Application.Features.Blog.DTOs.BlogPostSummaryDto>
+@using Madarik.WebUI.Models.Components
+@using System.Globalization
+@{
+    ViewData["Title"] = L["Footer_Journal"].Value;
+    ViewData["Description"] = L["Meta_Journal"].Value;
+    ViewData["Smooth"] = true;
+    var firstPage = Model.CurrentPage == 1;
+    var lead = firstPage ? Model.Items.FirstOrDefault() : null;
+    var rest = (firstPage ? Model.Items.Skip(1) : Model.Items).ToList();
+}
+<div class="wrap">
+    <header class="page-head">
+        <div class="page-head__row">
+            <div>
+                <p class="eyebrow num num--words">@CountedText.Of(L, "Count_Articles").For(Model.TotalCount)</p>
+                <h1>@L["HomeIndex_TheJournal"]</h1>
+            </div>
+            <form asp-action="Index" method="get" class="search" role="search">
+                <label for="journalSearch" class="sr-only">@L["BlogIndex_SearchArticles"]</label>
+                <icon name="search" class="ic--sm" />
+                <input id="journalSearch" type="search" name="s" value="@ViewData["SearchQuery"]" class="input" placeholder="@L["BlogIndex_SearchArticles2"]" />
+            </form>
+        </div>
+    </header>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">
+            <svg class="empty__art"
+                 viewBox="0 0 120 80"
+                 aria-hidden="true"
+                 focusable="false">
+                     <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.4">
+                     <rect x="20" y="10" width="80" height="60" rx="6"/>
+                     <path d="M34 10v60" opacity=".5"/>
+                     <path d="M44 28h40M44 40h30M44 52h20" opacity=".4" stroke-dasharray="2 5"/>
+                     </g>
+                     </svg>
+            <p class="empty__title">@L["BlogIndex_NoArticlesFound"]</p>
+            <a href="/blog" class="btn btn--ghost">@L["HomeIndex_AllArticles"]</a>
+        </div>
+    }
+    else if (lead is not null)
+    {
+        <a href="/blog/@lead.Slug" class="post-lead">
+            <div class="cover"><img src="@lead.CoverImageUrl" asp-append-version="true" alt="" width="1200" height="600" fetchpriority="high" decoding="async" /></div>
+            <div>
+                <p class="eyebrow"><span class="num num--words">@CultureFormatter.FormatDate(lead.PublishedAtUtc)</span> &middot; @CultureFormatter.Pick(lead.AuthorName, lead.AuthorNameAr)</p>
+                <h2 data-vt="title-post-@lead.Slug">@BidiText.Isolate(CultureFormatter.Pick(lead.TitleEn, lead.TitleAr))</h2>
+                <p>@BidiText.Isolate(CultureFormatter.Pick(lead.ExcerptEn, lead.ExcerptAr))</p>
+                <span class="link-arrow">@L["BlogIndex_ReadTheArticle"]<icon name="arrow-right" class="ic--sm ic--dir" /></span>
+            </div>
+        </a>
+    }
+
+    @if (rest.Count > 0)
+    {
+        <section class="section" aria-labelledby="archive-h">
+            <div class="section-head"><div><h2 id="archive-h">@L["BlogIndex_Archive"]</h2></div></div>
+            <div class="posts">
+                @foreach (var post in rest)
+                {
+                    <a href="/blog/@post.Slug" class="post-row reveal">
+                        <span class="post-row__date">@CultureFormatter.FormatDate(post.PublishedAtUtc)</span>
+                        <div>
+                            <h3 data-vt="title-post-@post.Slug">@BidiText.Isolate(CultureFormatter.Pick(post.TitleEn, post.TitleAr))</h3>
+                            <p>@BidiText.Isolate(CultureFormatter.Pick(post.ExcerptEn, post.ExcerptAr))</p>
+                        </div>
+                        <span class="post-row__meta" bidi>@CultureFormatter.Pick(post.AuthorName, post.AuthorNameAr) &middot; <span class="num num--words">@CountedText.Of(L, "Count_Comments").For(post.CommentsCount)</span></span>
+                    </a>
+                }
+            </div>
+        </section>
+    }
+
+    <partial name="Components/_Pagination"
+             model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/blog", new Dictionary<string, string?> { ["s"] = ViewData["SearchQuery"] as string })' />
+</div>

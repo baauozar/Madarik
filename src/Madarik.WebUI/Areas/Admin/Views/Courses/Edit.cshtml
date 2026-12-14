@@ -1,0 +1,84 @@
+@* The admin's "Edit details": the instructor's detail fields (_CourseFields) for a course in any status. Saving never changes
+   the status, the instructor or the address, so there is no re-review warning here (the controller sends no such flag). *@
+@model Madarik.WebUI.Models.Courses.CourseDetailsFormViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminCourseEdit_Title"].Value;
+    var status = ViewData["CourseStatus"] as Madarik.Domain.Enums.CourseStatus?;
+    var owner = ViewData["CourseOwner"] as string;
+}
+
+<div class="page page--narrow">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p class="meta-line">
+                @if (status is { } courseStatus)
+                {
+                    <partial name="Components/_StatusBadge" model="courseStatus" />
+                }
+                @if (!string.IsNullOrWhiteSpace(owner))
+                {
+                    <span class="muted"><bdi>@owner</bdi></span>
+                }
+            </p>
+            <p>@L["AdminCourseEdit_Intro"]</p>
+        </div>
+        <a asp-action="Index" class="back-link">
+            <icon name="arrow-right" class="ic--sm ic--back" />@L["Dx_BackToCourses"]
+        </a>
+    </header>
+
+    <form asp-action="Edit"
+          asp-route-id="@Model.CourseId"
+          method="post"
+          enctype="multipart/form-data"
+          class="panel">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="CourseId" />
+        <input type="hidden" asp-for="ThumbnailUrl" />
+        <input type="hidden"
+               name="RowVersion"
+               value="@(Model.RowVersion is { Length: > 0 } version ? Convert.ToBase64String(version) : "")" />
+        <div class="panel__body stack">
+            <div asp-validation-summary="ModelOnly" class="alert"></div>
+
+            <partial name="~/Areas/Instructor/Views/Courses/_CourseFields.cshtml"
+                     model="Model"
+                     view-data='new ViewDataDictionary(ViewData) { ["Editing"] = true }' />
+
+            <section class="stack stack--tight" aria-labelledby="rules-h">
+                <h2 id="rules-h" class="eyebrow">@L["InstructorCourseEdit_LearningRules"]</h2>
+                <form-field type="checkbox" name="SequentialLectures" label="@L["InstructorCourseEdit_SequentialLectures"]"
+                            hint="@L["InstructorCourseEdit_SequentialLecturesHint"]" checked="@Model.SequentialLectures" />
+                <form-field type="checkbox" name="CapstoneEnabled" label="@L["InstructorCourseEdit_CapstoneEnabled"]"
+                            hint="@L["InstructorCourseEdit_CapstoneEnabledHint"]" checked="@Model.CapstoneEnabled" />
+                <input type="hidden" name="SequentialLectures" value="false" />
+                <input type="hidden" name="CapstoneEnabled" value="false" />
+                <div class="form-grid">
+                    <form-field type="textarea"
+                                name="CapstoneBriefEn"
+                                label="@L["Field_CapstoneBriefEn"]"
+                                value="@(Model.CapstoneBriefEn ?? "")"
+                                rows="4"
+                                error="@(ViewData.ModelState["CapstoneBriefEn"]?.Errors.FirstOrDefault()?.ErrorMessage)"
+                                maxlength="2000"
+                                dir="ltr" />
+                    <form-field type="textarea"
+                                name="CapstoneBriefAr"
+                                label="@L["Field_CapstoneBriefAr"]"
+                                value="@(Model.CapstoneBriefAr ?? "")"
+                                rows="4"
+                                error="@(ViewData.ModelState["CapstoneBriefAr"]?.Errors.FirstOrDefault()?.ErrorMessage)"
+                                maxlength="2000"
+                                dir="rtl" />
+                </div>
+            </section>
+            <p class="sub">@L["AdminCourseEdit_Fixed"]</p>
+        </div>
+        <div class="panel__foot">
+            <button type="submit" class="btn btn--primary">@L["AdminCourseEdit_Save"]</button>
+            <a asp-action="Index" class="btn btn--ghost">@L["AdminCourseEdit_Cancel"]</a>
+        </div>
+    </form>
+</div>

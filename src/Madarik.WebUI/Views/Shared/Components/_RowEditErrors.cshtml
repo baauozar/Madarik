@@ -1,0 +1,11 @@
+@* The reasons a row's own edit form was refused (InlineEditState), shown inside that form. *@
+@model IReadOnlyList<string>
+<div role="alert" class="alert" tabindex="-1" data-error-summary>
+    <icon name="circle-alert" />
+    <ul>
+        @foreach (var reason in Model)
+        {
+            <li>@reason</li>
+        }
+    </ul>
+</div>

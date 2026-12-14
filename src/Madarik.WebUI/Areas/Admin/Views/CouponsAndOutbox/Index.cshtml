@@ -1,0 +1,255 @@
+@model Madarik.WebUI.Areas.Admin.Controllers.AdminCouponsAndOutboxPageViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["AdminCouponsAndOutboxIndex_PromoCouponsOutboxQueueCache"].Value;
+    // The edit form's date range: from today (UTC, the day the list shows) up to the validator's limit.
+    var todayUtc = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+    var today = todayUtc.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    var lastDay = todayUtc.AddDays(Madarik.Application.Features.Admin.UpdateCouponCommandValidator.MaxDaysAhead)
+        .ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["AdminCouponsAndOutboxIndex_ManagePromotionalDiscountCodesMonitor"]</p>
+        </div>
+        <div class="app-head__actions">
+            <form asp-action="ReplayDeadLetters" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn--ghost">
+                    <icon name="rotate-ccw" />@L["AdminCouponsAndOutboxIndex_ReplayFailedOutbox"]
+                </button>
+            </form>
+            <form asp-action="EvictPlatformCache" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn--ghost">
+                    <icon name="zap" />@L["AdminCouponsAndOutboxIndex_PurgePlatformCache"]
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="cols cols--form-first">
+        <section class="panel" aria-labelledby="coupon-h">
+            <div class="panel__head"><h2 id="coupon-h">@L["AdminCouponsAndOutboxIndex_CreatePromoCoupon"]</h2></div>
+            <div class="panel__body">
+                <form asp-action="CreateCoupon" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="codeToken" value="@Model.NewCode.Token" />
+                    <div class="form__row form__row--inline form__row--stacked" x-data="couponCodeGenerator">
+                        <form-field name="code"
+                                    id="coupon-code"
+                                    label="@L["AdminCouponsAndOutboxIndex_CouponCode"]"
+                                    hint="@L["AdminCouponsAndOutboxIndex_GenerateCodeHint"]"
+                                    value="@Model.NewCode.Code"
+                                    input-class="input--mono"
+                                    required
+                                    readonly
+                                    maxlength="32"
+                                    dir="ltr" />
+                        <div class="field-action">
+                            <button type="button" class="btn btn--ghost" hidden x-ref="button" @@click="generate" :disabled="busy">
+                                <icon name="ticket" />@L["AdminCouponsAndOutboxIndex_GenerateCode"]
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <form-field type="number"
+                                    name="discountPercentage"
+                                    id="coupon-disc"
+                                    label="@L["AdminCouponsAndOutboxIndex_Discount"]"
+                                    value="25"
+                                    min="1"
+                                    max="100"
+                                    required />
+                        <form-field type="number"
+                                    name="maxUses"
+                                    id="coupon-max"
+                                    label="@L["AdminCouponsAndOutboxIndex_MaxUses"]"
+                                    value="100"
+                                    min="1"
+                                    max="10000"
+                                    required />
+                    </div>
+                    <form-field type="number"
+                                name="validDays"
+                                id="coupon-days"
+                                label="@L["AdminCouponsAndOutboxIndex_ValidDays"]"
+                                value="30"
+                                min="1"
+                                max="365"
+                                required />
+                    <button type="submit" class="btn btn--primary btn--block">@L["AdminCouponsAndOutboxIndex_CreateCoupon"]</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="coupons-h">
+            <div class="panel__head">
+                <h2 id="coupons-h">@(L["View_AdminCouponsAndOutboxIndex_ActivePastPromoCoupons", Model.Coupons.Count].Value)</h2>
+            </div>
+            @if (Model.Coupons.Count == 0)
+            {
+                <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Admin_NoCouponsTitle"].Value, L["Admin_NoCouponsHint"].Value, null, null, "notes") { Compact = true }' />
+            }
+            else
+            {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Dx_Code"]</th>
+                            <th scope="col" class="is-num">@L["Dx_Discount"]</th>
+                            <th scope="col" class="is-num">@L["Dx_Usage"]</th>
+                            <th scope="col" class="is-num">@L["Dx_Expires"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Coupons)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    <bdi class="num" dir="ltr">@c.Code</bdi>
+                                    <span class="@(c.IsActive ? "badge badge--ok" : "badge badge--muted") ms-2">@(c.IsActive ? L["Dx_CouponActive"] : L["Dx_CouponDisabled"])</span>
+                                </td>
+                                <td class="is-num">@c.DiscountPercentage%</td>
+                                <td class="is-num">@c.CurrentUsesCount / @c.MaxUses</td>
+                                <td class="is-num num--words">@CultureFormatter.FormatDate(c.ExpiresAtUtc)</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <form asp-action="ToggleCoupon" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="couponId" value="@c.Id" />
+                                            <button type="submit" class="btn btn--ghost btn--sm">@(c.IsActive ? L["Dx_Disable"] : L["Dx_Enable"])</button>
+                                        </form>
+<button type="button" class="icon-btn" popovertarget="row-@c.Id" aria-label="@L["Row_MoreActions"] - @(c.Code)"><icon name="ellipsis" /></button>
+                                        <div id="row-@c.Id" popover class="menu">
+                                            <form asp-action="DeleteCoupon" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="couponId" value="@c.Id" />
+                                                <button type="submit" data-confirm-submit class="btn btn--danger menu__item"><icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            var used = c.CurrentUsesCount > 0;
+                            <tr class="row-detail">
+                                <td colspan="5">
+                                    <details class="disclose">
+                                        <summary class="btn btn--quiet btn--sm">
+                                            <icon name="pencil" class="ic--sm" />@L["Dx_EditNamed", c.Code]
+                                        </summary>
+                                        <form asp-action="UpdateCoupon" method="post" class="disclose__body">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="couponId" value="@c.Id" />
+                                            <input type="hidden"
+                                                   name="rowVersion"
+                                                   value="@(c.RowVersion is { Length: > 0 } rv ? Convert.ToBase64String(rv) : "")" />
+                                            <div class="form-grid">
+                                                <form-field type="date"
+                                                            name="expiresOn"
+                                                            id="coupon-exp-@c.Id"
+                                                            label="@L["AdminCouponsAndOutboxIndex_ExpiresOn"]"
+                                                            hint="@L["AdminCouponsAndOutboxIndex_ExpiresOnHint"]"
+                                                            value="@c.ExpiresAtUtc.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)"
+                                                            min="@today"
+                                                            max="@lastDay"
+                                                            dir="ltr"
+                                                            required />
+                                                <form-field type="number"
+                                                            name="maxUses"
+                                                            id="coupon-max-@c.Id"
+                                                            label="@L["AdminCouponsAndOutboxIndex_MaxUses"]"
+                                                            hint="@L["AdminCouponsAndOutboxIndex_MaxUsesHint"]"
+                                                            value="@c.MaxUses"
+                                                            min="@Math.Max(1, c.CurrentUsesCount)"
+                                                            max="100000"
+                                                            required />
+                                                <form-field type="email"
+                                                            field-class="span-all"
+                                                            name="assignedEmail"
+                                                            id="coupon-email-@c.Id"
+                                                            label="@L["AdminCouponsAndOutboxIndex_AssignedEmail"]"
+                                                            hint="@(used ? L["AdminCouponsAndOutboxIndex_AssignedEmailLocked"] : L["AdminCouponsAndOutboxIndex_AssignedEmailHint"])"
+                                                            value="@(c.AssignedEmail ?? "")"
+                                                            maxlength="256"
+                                                            autocomplete="off"
+                                                            readonly="@used" />
+                                            </div>
+                                            <div>
+                                                <button type="submit" class="btn btn--primary btn--sm">@L["Dx_SaveChanges"]</button>
+                                            </div>
+                                        </form>
+                                    </details>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            }
+        </section>
+    </div>
+
+    <section class="panel" aria-labelledby="outbox-h">
+        <div class="panel__head">
+            <h2 id="outbox-h">@L["AdminCouponsAndOutboxIndex_TransactionalOutboxDeliveryQueue"]</h2>
+            <span class="panel__meta">@L["Dx_Last40Events"]</span>
+        </div>
+        @if (Model.OutboxMessages.Count == 0)
+        {
+            <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Admin_NoOutboxTitle"].Value, L["Admin_NoOutboxHint"].Value, null, null, "messages") { Compact = true }' />
+        }
+        else
+        {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Dx_EventType"]</th>
+                        <th scope="col" class="is-num">@L["Dx_Occurred"]</th>
+                        <th scope="col">@L["AccountSecurityIndex_Status"]</th>
+                        <th scope="col" class="is-num">@L["Dx_Retries"]</th>
+                        <th scope="col" class="is-num">@L["Dx_ProcessedAt"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var msg in Model.OutboxMessages)
+                    {
+                        <tr>
+                            <td class="cell-main"><bdi class="num" dir="ltr">@msg.Type</bdi></td>
+                            <td class="is-num num--words">@CultureFormatter.FormatDateTime(msg.OccurredOnUtc)</td>
+                            <td>
+                                @* The last error is the server's own exception text: shown only as a short tooltip on the badge, never in a column. *@
+                                @{
+                                    var errorTip = string.IsNullOrWhiteSpace(msg.Error)
+                                        ? null
+                                        : (msg.Error.Length > 160 ? msg.Error[..160] : msg.Error);
+                                }
+                                @if (msg.IsDeadLetter)
+                                {
+                                    <span class="badge badge--bad" title="@errorTip">@L["Dx_DeadLetter"]</span>
+                                }
+                                else if (msg.ProcessedOnUtc.HasValue)
+                                {
+                                    <span class="badge badge--ok">@L["Dx_Delivered"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge--wait" title="@errorTip">@L["Dx_Queued"]</span>
+                                }
+                            </td>
+                            <td class="is-num">@msg.RetryCount</td>
+                            <td class="is-num num--words">@(msg.ProcessedOnUtc.HasValue ? CultureFormatter.FormatDateTime(msg.ProcessedOnUtc.Value) : L["Admin_OutboxNotProcessed"].Value)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+</div>

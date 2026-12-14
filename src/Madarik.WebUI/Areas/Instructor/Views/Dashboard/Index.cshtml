@@ -1,0 +1,121 @@
+@model Madarik.Application.Features.Dashboards.DTOs.InstructorDashboardDto
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Overview"];
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1>@BidiText.Isolate(CultureFormatter.Pick(Model.FullNameEn, Model.FullNameAr))</h1>
+            @if (!string.IsNullOrWhiteSpace(CultureFormatter.Pick(Model.TitleEn, Model.TitleAr)))
+            {
+                <p>@BidiText.Isolate(CultureFormatter.Pick(Model.TitleEn, Model.TitleAr))</p>
+            }
+            <ul class="summary">
+                <li><span>@L["Dash_Courses"]</span> <b>@CultureFormatter.FormatNumber(Model.TotalCoursesCount)</b></li>
+                <li><span>@L["Dx_Students"]</span> <b>@CultureFormatter.FormatNumber(Model.TotalStudentsEnrolled)</b></li>
+                <li><span>@L["Dx_Rating"]</span> <b>@CultureFormatter.FormatRating(Model.AverageRating)</b></li>
+                <li><span>@L["InstructorDashboardIndex_DemoRevenue"]</span> <b>@CultureFormatter.PriceHtml(Model.DemoRevenue)</b></li>
+            </ul>
+        </div>
+        @* An account without an instructor profile (an admin with the Instructor role) cannot own a course. *@
+        @if (Model.HasProfile)
+        {
+            <div class="app-head__actions">
+                <a href="/instructor/courses/create" class="btn btn--primary"><icon name="plus" />@L["Dx_CreateCourse"]</a>
+            </div>
+        }
+    </header>
+
+    @if (Model.TotalCoursesCount > 0)
+    {
+        <partial name="Components/_TrendChart" model='new TrendChartViewModel("trend", L["Chart_EnrollmentsInYourCourses"].Value, Model.EnrollmentTrend)' />
+    }
+
+    @if (Model.TotalCoursesCount > 0)
+    {
+        <section class="panel" aria-labelledby="needs-h">
+            <div class="panel__head"><h2 id="needs-h">@L["Instr_NeedsYou"]</h2></div>
+            @if (!Model.NeedsAttention)
+            {
+                <partial name="_EmptyRow" model='"Instr_NeedsYouNothing"' />
+            }
+            else
+            {
+                <ul class="attention">
+                    @if (Model.PendingSubmissionsCount > 0)
+                    {
+                        <li>
+                            <span class="attention__ic" aria-hidden="true"><icon name="git-pull-request" /></span>
+                            <a asp-area="Instructor" asp-controller="Submissions" asp-action="Index" class="attention__what">
+                                <b>@L["Instr_SubmissionsWaiting"]</b><span>@L["Instr_SubmissionsHint"]</span>
+                            </a>
+                            <span class="attention__n">@Model.PendingSubmissionsCount</span>
+                            <icon name="chevron-right" class="ic--sm ic--dir attention__go" />
+                        </li>
+                    }
+                    @if (Model.UnresolvedQuestionsCount > 0)
+                    {
+                        <li>
+                            <span class="attention__ic" aria-hidden="true"><icon name="circle-help" /></span>
+                            <a asp-area="Instructor" asp-controller="Questions" asp-action="Index" asp-route-filter="unresolved" class="attention__what">
+                                <b>@L["Instr_QuestionsOpen"]</b><span>@L["Instr_QuestionsHint"]</span>
+                            </a>
+                            <span class="attention__n">@Model.UnresolvedQuestionsCount</span>
+                            <icon name="chevron-right" class="ic--sm ic--dir attention__go" />
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+
+    <section class="panel" aria-labelledby="mycourses-h">
+        <div class="panel__head">
+            <h2 id="mycourses-h">@L["Dash_Courses"]</h2>
+            <a asp-controller="Courses" asp-action="Index" class="link-arrow">@L["Catalog_ViewAll"]<icon name="arrow-right" class="ic--sm ic--dir" /></a>
+        </div>
+        @if (Model.MyCourses.Count == 0)
+        {
+            <partial name="Components/_EmptyState"
+                     model='Model.HasProfile
+                         ? new EmptyStateViewModel(L["Dx_NoCoursesYet2"].Value, L["Dx_NoCoursesYetHint"].Value, L["Dx_CreateCourse"].Value, "/instructor/courses/create", "courses") { Compact = true }
+                         : new EmptyStateViewModel(L["Dx_NoCoursesYet2"].Value, L["Instr_NoProfileHint"].Value, null, null, "courses") { Compact = true }' />
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table table--lead">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["VerifyCertificateVerify_Course"]</th>
+                            <th scope="col">@L["AccountSecurityIndex_Status"]</th>
+                            <th scope="col">@L["Dx_SectionsLectures"]</th>
+                            <th scope="col" class="is-num">@L["Dx_Students"]</th>
+                            <th scope="col"><span class="sr-only">@L["Dx_Manage"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.MyCourses.Take(5))
+                        {
+                            <tr>
+                                <td class="cell-main">@BidiText.Isolate(CultureFormatter.Pick(c.TitleEn, c.TitleAr))</td>
+                                <td><partial name="Components/_StatusBadge" model="c.Status" /></td>
+                                <td>@CountedText.Of(L, "Count_Sections").For(c.TotalSectionsCount) · @CountedText.Of(L, "Count_Lessons").For(c.TotalLecturesCount)</td>
+                                <td class="is-num">@c.EnrolledStudentsCount</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <a asp-controller="Curriculum" asp-action="Index" asp-route-courseId="@c.Id" class="btn btn--ghost btn--sm">
+                                            <icon name="list-tree" class="ic--sm" />@L["Dash_Curriculum"]
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

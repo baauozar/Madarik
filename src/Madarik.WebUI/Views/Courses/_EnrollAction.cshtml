@@ -1,0 +1,14 @@
+@* One definition of the enroll button for the hero, the side card and the phone bar (they differ only in class). *@
+@model Madarik.WebUI.Models.Courses.EnrollActionModel
+@if (Model.Direct)
+{
+    <form method="post" action="/checkout/free" class="enroll-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="courseId" value="@Model.CourseId" />
+        <button type="submit" class="@Model.CssClass">@Model.Label<icon name="arrow-right" class="ic--dir" /></button>
+    </form>
+}
+else
+{
+    <a href="@Model.Href" class="@Model.CssClass">@Model.Label<icon name="arrow-right" class="ic--dir" /></a>
+}

@@ -1,0 +1,54 @@
+@* The bell: unread count (99+ above 99) and a menu of the 30 newest notices; opening one marks it read. *@
+@model Madarik.Application.Features.Notices.NoticeMenuDto
+@{
+    var capped = Model.UnreadCount > Madarik.Application.Features.Notices.NoticeMenuDto.BadgeCap;
+    var shown = capped ? L["Inbox_CountCapped"].Value : Model.UnreadCount.ToString();
+    // The name carries the badge's own text (WCAG 2.5.3, label in name): "Notices: 1 unread", never the spelled-out
+    // Arabic «إشعار واحد», which has no digit.
+    var aria = Model.UnreadCount == 0 ? L["Inbox_BellAriaNone"].Value
+        : string.Format(L["Inbox_BellAria"].Value, shown);
+}
+<div class="bell">
+    <button type="button" class="icon-btn" popovertarget="bell-menu" aria-expanded="false" aria-label="@aria" title="@L["Inbox_Title"]">
+        <icon name="bell" />
+        @if (Model.UnreadCount > 0)
+        {
+            @* Its own left-to-right run: on an Arabic page a bare "99+" was drawn "+99". *@
+            <span class="bell__count num" aria-hidden="true"><bdi dir="ltr">@shown</bdi></span>
+        }
+    </button>
+    <div id="bell-menu" popover class="menu menu--notices" data-lenis-prevent>
+        <p class="menu__label">@L["Inbox_Title"]</p>
+        @if (Model.Latest.Count == 0)
+        {
+            <p class="muted menu__empty">@L["Inbox_EmptyTitle"]</p>
+        }
+        else
+        {
+            <form id="noticeOpenBell" method="post">@Html.AntiForgeryToken()</form>
+            <ul>
+                @foreach (var n in Model.Latest)
+                {
+                    <li class="notice-row" data-unread="@(n.IsRead ? "false" : "true")">
+                        <span class="notice-row__dot" aria-hidden="true"></span>
+                        <button type="submit" form="noticeOpenBell" formaction="/account/notices/@n.Id/open" class="notice-row__link">
+                            @if (!n.IsRead) { <span class="sr-only">@L["Inbox_Unread"]: </span> }
+                            <span bidi>@CultureFormatter.Pick(n.TextEn, n.TextAr)</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        <div class="menu__foot">
+            <a href="/account/notices" class="link-arrow">@L["Inbox_SeeAll"]</a>
+            @if (Model.UnreadCount > 0)
+            {
+                <form method="post" action="/account/notices/read-all">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <button type="submit" class="link-arrow">@L["Inbox_MarkAllRead"]</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

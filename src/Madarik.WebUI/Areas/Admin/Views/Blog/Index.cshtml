@@ -1,0 +1,202 @@
+@model Madarik.WebUI.Areas.Admin.Models.AdminBlogPageViewModel
+@using Madarik.Application.Features.Admin
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Blog"];
+    var pendingComments = ViewData["PendingComments"] as IReadOnlyList<PendingBlogCommentDto> ?? Array.Empty<PendingBlogCommentDto>();
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["Dx_BlogLead"]</p>
+        </div>
+        <div class="app-head__actions">
+            <button type="button" data-dialog-open="modalNewBlogPost" class="btn btn--primary">
+                <icon name="plus" />@L["Dx_PublishArticle"]
+            </button>
+        </div>
+    </header>
+
+    <section class="panel" aria-labelledby="pending-h">
+        <div class="panel__head">
+            <h2 id="pending-h">@L["Dx_PendingComments"] <span class="num muted">@pendingComments.Count</span></h2>
+        </div>
+        @if (pendingComments.Count == 0)
+        {
+            <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Dx_NoPendingComments"].Value, L["Admin_NoCommentsHint"].Value, null, null, "notes") { Compact = true }' />
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Dx_Author"]</th>
+                            <th scope="col">@L["Dx_Comment"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var comment in pendingComments)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    <bdi>@comment.AuthorName</bdi>
+                                    <p class="sub"><bdi dir="ltr">@comment.AuthorEmail</bdi></p>
+                                </td>
+                                <td class="cell-clip"><bdi>@comment.Message</bdi></td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <form asp-action="ApproveComment" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="commentId" value="@comment.Id" />
+                                            <button type="submit" class="btn btn--ghost btn--sm"><icon name="check" class="ic--sm" />@L["Dx_Approve"]</button>
+                                        </form>
+                                        <form asp-action="DeleteComment" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="commentId" value="@comment.Id" />
+                                            <button type="submit"
+                                                    data-confirm-submit
+                                                    class="btn btn--danger btn--sm"><icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="articles-h">
+        <div class="panel__head">
+            <h2 id="articles-h">@L["Dx_PublishedArticles"] <span class="num muted">@Model.Posts.TotalCount</span></h2>
+        </div>
+        @if (Model.Posts.TotalCount == 0)
+        {
+            <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Dx_NoArticles"].Value, L["Dx_NoArticlesHint"].Value)' />
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Dx_Title"]</th>
+                            <th scope="col">@L["Dx_Author"]</th>
+                            <th scope="col" class="is-num">@L["Dx_Published"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var post in Model.Posts.Items)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    <a asp-area=""
+                                       asp-controller="Blog"
+                                       asp-action="Details"
+                                       asp-route-slug="@post.Slug"
+                                       class="link-quiet">@BidiText.Isolate(CultureFormatter.Pick(post.TitleEn, post.TitleAr))</a>
+                                </td>
+                                <td><bdi>@BidiText.Isolate(CultureFormatter.Pick(post.AuthorName, post.AuthorNameAr))</bdi></td>
+                                <td class="is-num num--words">@CultureFormatter.FormatDate(post.PublishedAtUtc)</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <a href="/admin/blog/edit/@post.Id"
+                                           class="btn btn--ghost btn--sm"><icon name="pencil" class="ic--sm" />@L["Dx_Edit"]</a>
+<button type="button" class="icon-btn" popovertarget="row-@post.Id" aria-label="@L["Row_MoreActions"] - @(CultureFormatter.Pick(post.TitleEn, post.TitleAr))"><icon name="ellipsis" /></button>
+                                        <div id="row-@post.Id" popover class="menu">
+                                            <form asp-action="DeletePost" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="blogPostId" value="@post.Id" />
+                                                <button type="submit" data-confirm-submit class="btn btn--danger menu__item"><icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="Components/_Pagination" model='new PaginationViewModel(Model.Posts.CurrentPage, Model.Posts.TotalPages, "/admin/Blog/Index")' />
+        }
+    </section>
+</div>
+
+<dialog id="modalNewBlogPost"
+        class="ui-dialog ui-dialog--form"
+        aria-labelledby="newPostTitle"
+        data-dialog-reopen="@(ViewData[Madarik.WebUI.Areas.Admin.Controllers.InstructorsController.ReopenDialogKey] as string == Madarik.WebUI.Areas.Admin.Controllers.BlogController.NewPostDialog ? "true" : null)">
+    <div class="dialog__head">
+        <h2 id="newPostTitle" class="dialog__title">@L["Dx_PublishJournalArticle"]</h2>
+        <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Dialog_Close"]"><icon name="x" /></button>
+    </div>
+    <div class="dialog__body">
+        <form asp-action="CreatePost" method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-grid">
+                <form-field name="titleEn"
+                            label="@L["Dx_TitleEn"]"
+                            required
+                            maxlength="200" />
+                <form-field name="titleAr"
+                            label="@L["Dx_TitleAr"]"
+                            required
+                            maxlength="200" />
+                <form-field name="authorName"
+                            label="@L["Dx_AuthorName"]"
+                            maxlength="100" />
+                <form-field name="authorNameAr"
+                            label="@L["Dx_AuthorNameAr"]"
+                            maxlength="100" />
+                <form-field type="select"
+                            name="categoryId"
+                            id="post-category"
+                            label="@L["AdminDashboardIndex_Category"]"
+                            required><option value="">@L["AdminNewCourse_Choose"]</option>
+                        @foreach (var cat in Model.Categories)
+                        {
+                            <option value="@cat.Id"
+                                    selected="@(ViewData.ModelState["categoryId"]?.AttemptedValue == cat.Id.ToString())">@CultureFormatter.Pick(cat.NameEn, cat.NameAr)</option>
+                        }</form-field>
+            </div>
+            @* The cover was a hidden fixed value: now the admin sees it and can point it at an uploaded image. *@
+            <form-field name="coverImageUrl"
+                        label="@L["Dx_CoverUrl"]"
+                        placeholder="/img/blog/journal-cover-1.svg"
+                        maxlength="500" />
+            <form-field name="excerptEn"
+                        label="@L["Dx_ExcerptEn"]"
+                        required
+                        maxlength="500" />
+            <form-field name="excerptAr"
+                        label="@L["Dx_ExcerptAr"]"
+                        required
+                        maxlength="500" />
+            <form-field type="textarea"
+                        name="contentHtmlEn"
+                        label="@L["Dx_ContentEn"]"
+                        rows="10"
+                        required
+                        data-editor="html"
+                        maxlength="50000" />
+            <form-field type="textarea"
+                        name="contentHtmlAr"
+                        label="@L["Dx_ContentAr"]"
+                        rows="10"
+                        required
+                        data-editor="html"
+                        maxlength="50000"
+                        dir="rtl" />
+            <div class="dialog__foot">
+                <button type="button" data-dialog-close class="btn btn--ghost">@L["Dialog_Cancel"]</button>
+                <button type="submit" class="btn btn--primary">@L["AdminDashboardIndex_Publish"]</button>
+            </div>
+        </form>
+    </div>
+</dialog>

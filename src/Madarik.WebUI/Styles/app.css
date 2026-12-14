@@ -1,0 +1,63 @@
+/* Entry point. Import order is the cascade order: do not reorder without checking the built CSS. */
+@import "tailwindcss";
+
+/* Design tokens and fonts */
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./base.css";
+@import "./motion.css";
+
+/* Shared components */
+@import "./components/icons.css";
+@import "./components/primitives.css";
+@import "./components/logo.css";
+@import "./components/buttons.css";
+@import "./components/forms.css";
+@import "./components/human-check.css";
+@import "./components/panel.css";
+@import "./components/trend.css";
+@import "./components/notes.css";
+@import "./components/table.css";
+@import "./components/tooltip.css";
+@import "./components/menu.css";
+@import "./components/drawer.css";
+@import "./components/toast.css";
+@import "./components/save.css";
+@import "./components/site-header.css";
+@import "./components/site-footer.css";
+
+/* Shells */
+@import "./shells/app-shell.css";
+@import "./shells/auth-shell.css";
+
+/* Public and account pages */
+@import "./pages/home.css";
+@import "./pages/catalog.css";
+@import "./pages/quotes.css";
+@import "./pages/course.css";
+@import "./pages/articles.css";
+@import "./pages/people.css";
+@import "./pages/contact.css";
+@import "./pages/account.css";
+
+/* Dashboards (Student, Instructor, Admin) */
+@import "./dashboard/structure.css";
+@import "./dashboard/tables.css";
+@import "./dashboard/widgets.css";
+@import "./dashboard/lists.css";
+@import "./dashboard/editor.css";
+@import "./dashboard/student.css";
+@import "./dashboard/messages.css";
+@import "./dashboard/instructor.css";
+@import "./dashboard/builder.css";
+@import "./dashboard/review.css";
+@import "./dashboard/invoice.css";
+@import "./components/dialog.css";
+@import "./dashboard/adjustments.css";
+
+@source "../Views/**/*.cshtml";
+@source "../Areas/**/*.cshtml";
+@source "../TagHelpers/**/*.cs";
+
+/* Dark follows the effective theme (boot.js: saved choice, else system), not only an explicit attribute. */
+@custom-variant dark (&:where([data-theme-effective="dark"], [data-theme-effective="dark"] *));

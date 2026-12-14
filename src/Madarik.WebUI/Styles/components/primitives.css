@@ -1,0 +1,67 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Madarik components and shells (Studio Notebook), ported from the approved demo.
+   Tokens only, logical properties only, nothing under 14px.
+   In @layer components so Tailwind layout utilities in views still win.
+   ═══════════════════════════════════════════════════════════════════ */
+/* Arabic never takes italics or tracking, also when it sits inside an English page (lang="ar" on the element).
+   Unlayered on purpose: it beats every layered utility and component without !important. */
+:lang(ar),
+:lang(ar) * {
+    font-style: normal;
+    letter-spacing: 0;
+}
+
+@layer components {
+    .skip-link {
+        position: absolute;
+        inset-inline-start: var(--s-4);
+        top: -4rem;
+        z-index: 100;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+        padding: var(--s-2) var(--s-4);
+        border-radius: var(--r-sm);
+        text-decoration: none;
+    }
+    .skip-link:focus {
+        top: var(--s-3);
+    }
+    .wrap {
+        width: 100%;
+        max-width: var(--container);
+        margin-inline: auto;
+        padding-inline: var(--gutter);
+    }
+    .muted {
+        color: var(--ink-muted);
+    }
+    .num {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+    }
+    /* A price (CultureFormatter.PriceHtml): left to right even in Arabic text, where a bare «$49» is drawn «49$». */
+    .price-ltr {
+        direction: ltr;
+        unicode-bidi: isolate;
+        font-variant-numeric: tabular-nums;
+    }
+    /* A value that holds words (a duration, a month name, a counted noun, "Free"): the body font, still aligned digits. */
+    .num--words {
+        font-family: var(--font-sans);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Arabic lines: numbers (a rating, a count, a price, a percentage) use the body face; mono stays for codes and timestamps. */
+    :root[lang="ar"] .num:not(.stamp):not(.lesson .num):not(.sheet__player .num):not(.sheet__meta .num):not(.sheet__note .num) {
+        font-family: var(--font-sans);
+    }
+
+    .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        font-size: var(--fs-xs);
+        color: var(--ink-muted);
+        font-weight: 500;
+    }
+}

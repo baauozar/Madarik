@@ -1,0 +1,86 @@
+@layer components {
+    /* ---------- Quotes (margin-line notes) ---------- */
+    /* The lead note across the top, the shorter ones in a row of three under it: no empty column beside a short lead. */
+    .quotes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--s-8) var(--s-10);
+        align-items: start;
+    }
+    .quotes > .quote--lead {
+        grid-column: 1 / -1;
+    }
+    .quotes > .quote--lead blockquote {
+        max-inline-size: 48rem;
+    }
+    @media (max-width: 860px) {
+        .quotes {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--s-6);
+        }
+    }
+    .quote {
+        position: relative;
+        margin: 0;
+        padding-inline-start: var(--s-5);
+        display: grid;
+        gap: var(--s-4);
+        align-content: start;
+    }
+    .quote::before {
+        content: "";
+        position: absolute;
+        inset-block: 2px;
+        inset-inline-start: 0;
+        width: 2px;
+        background: var(--accent);
+        opacity: 0.6;
+    }
+    .quote blockquote {
+        margin: 0;
+    }
+    .quote--lead {
+        padding-inline-start: var(--s-6);
+    }
+    .quote--lead blockquote {
+        font-size: var(--fs-h3);
+        font-weight: var(--w-head);
+        line-height: max(1.35, var(--lh-head)); /* a paragraph, not a heading: Latin needs more than the heading's 1.15 */
+    }
+    .quote figcaption {
+        display: flex;
+        align-items: center;
+        gap: var(--s-3);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .quote figcaption strong {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .quote__avatar {
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-2);
+        flex: none;
+    }
+
+    /* Mobile tier: CSS scroll-driven reveals (no JS, no scrub, no smooth scroll) */
+    @keyframes rise {
+        from {
+            transform: translateY(12px);
+        }
+    }
+    @supports (animation-timeline: view()) {
+        @media (prefers-reduced-motion: no-preference) and (max-width: 899px) {
+            /* Transform only: text that is partly faded is measured as low contrast (axe, Lighthouse). */
+            .reveal {
+                animation: rise linear both;
+                animation-timeline: view();
+                animation-range: entry 0% entry 40%;
+            }
+        }
+    }
+}

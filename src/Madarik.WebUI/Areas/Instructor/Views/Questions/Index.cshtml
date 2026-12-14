@@ -1,0 +1,121 @@
+@model Madarik.Application.Features.Instructors.InstructorQuestionsInboxDto
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["InstructorQuestionsIndex_StudentQAInbox"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["InstructorQuestionsIndex_RespondToStudentLectureQuestions"]</p>
+        </div>
+        <nav class="tabs" aria-label="@L["Dx_FilterByStatus"]">
+            <a asp-action="Index"
+               asp-route-filter="unresolved"
+               aria-current="@(Model.ActiveFilter == "unresolved" ? "page" : null)">@(L["View_InstructorQuestionsIndex_Unresolved", Model.UnresolvedCount].Value)</a>
+            <a asp-action="Index"
+               asp-route-filter="reported"
+               aria-current="@(Model.ActiveFilter == "reported" ? "page" : null)">@(L["View_InstructorQuestionsIndex_Reported", Model.ReportedCount].Value)</a>
+            <a asp-action="Index"
+               asp-route-filter="all"
+               aria-current="@(Model.ActiveFilter == "all" ? "page" : null)">@(L["View_InstructorQuestionsIndex_All", Model.TotalCount].Value)</a>
+        </nav>
+    </header>
+
+    @if (Model.Questions.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='new EmptyStateViewModel(
+                     L["InstructorQuestionsIndex_NoQuestionsInThisView"].Value,
+                     L["InstructorQuestionsIndex_AllStudentQuestionsInThis"].Value)' />
+    }
+    else
+    {
+        <div class="stack">
+            @foreach (var q in Model.Questions)
+            {
+                <article class="panel">
+                    <div class="panel__head">
+                        <div class="row-actions">
+                            <strong>@BidiText.Isolate(CultureFormatter.Pick(q.CourseTitleEn, q.CourseTitleAr))</strong>
+                            <span class="muted" aria-hidden="true">/</span>
+                            <span>@BidiText.Isolate(CultureFormatter.Pick(q.LectureTitleEn, q.LectureTitleAr))</span>
+                            <span class="stamp"><bdi dir="ltr">@q.FormattedTimestamp</bdi></span>
+                        </div>
+                        <div class="row-actions">
+                            @if (q.IsResolved)
+                            {
+                                <span class="badge badge--ok">@L["InstructorQuestionsIndex_RESOLVED"]</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge--wait">@L["InstructorQuestionsIndex_NEEDSREPLY"]</span>
+                            }
+                            @if (q.IsReported)
+                            {
+                                <span class="badge badge--bad">@L["InstructorQuestionsIndex_REPORTED"]</span>
+                            }
+                            @if (q.IsHidden)
+                            {
+                                <span class="badge badge--muted">@L["Dx_Hidden"]</span>
+                            }
+                            <form asp-action="Moderate" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="lectureQuestionId" value="@q.QuestionId" />
+                                <input type="hidden" name="hide" value="@(!q.IsHidden ? "true" : "false")" />
+                                <input type="hidden" name="filter" value="@Model.ActiveFilter" />
+                                <button type="submit" class="btn btn--ghost btn--sm">
+                                    <icon name="@(q.IsHidden ? "eye" : "eye-off")"
+                                          class="ic--sm" />@(q.IsHidden ? (L["InstructorQuestionsIndex_Restore"].Value) : (L["InstructorQuestionsIndex_Hide"].Value))
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="panel__body">
+                        <p class="note__meta"><strong dir="auto" bidi>@q.AuthorName</strong> · <span class="num">@CultureFormatter.FormatDate(q.CreatedAtUtc)</span></p>
+                        <p dir="auto" bidi>@q.QuestionText</p>
+
+                        @if (q.Answers.Count > 0)
+                        {
+                            <div class="replies">
+                                @foreach (var ans in q.Answers)
+                                {
+                                    <div>
+                                        <p class="note__meta">
+                                            <strong dir="auto" bidi>@ans.AuthorName</strong>
+                                            @if (ans.IsInstructorReply)
+                                            {
+                                                <span class="badge badge--muted">@L["StudentClassroomIndex_INSTRUCTOR"]</span>
+                                            }
+                                            <span class="num">@CultureFormatter.FormatDate(ans.CreatedAtUtc)</span>
+                                        </p>
+                                        <p class="muted" dir="auto" bidi>@ans.AnswerText</p>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        <form asp-action="Reply" method="post" class="form__row form__row--inline reply-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="lectureQuestionId" value="@q.QuestionId" />
+                            <input type="hidden" name="filter" value="@Model.ActiveFilter" />
+                            <form-field name="answerText"
+                                        id="reply-@q.QuestionId"
+                                        label="@L["Dx_YourReply"]"
+                                        required
+                                        minlength="2"
+                                        maxlength="2000"
+                                        placeholder="@L["InstructorQuestionsIndex_WriteYourOfficialInstructorReply"]" />
+                            <div class="field-action">
+                                <button type="submit"
+                                        class="btn btn--primary"><icon name="send" class="ic--sm" />@L["InstructorQuestionsIndex_PostReplyResolve"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,29 @@
+@model Madarik.WebUI.Models.Courses.CourseDetailsFormViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dx_CreateDraftCourse"].Value;
+}
+
+<div class="page page--narrow">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["Dx_NewCoursesStartInDraft"]</p>
+        </div>
+        <a asp-action="Index" class="back-link">
+            <icon name="arrow-right" class="ic--sm ic--back" />@L["Dx_BackToCourses"]
+        </a>
+    </header>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data" class="panel">
+        @Html.AntiForgeryToken()
+        <div class="panel__body stack">
+            <div asp-validation-summary="ModelOnly" class="alert"></div>
+
+            <partial name="_CourseFields" model="Model" />
+        </div>
+        <div class="panel__foot">
+            <button type="submit" class="btn btn--primary">@L["Dx_SaveDraftContinue"]</button>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,138 @@
+@* The video, the lecture title bar and the "mark complete" form. Reads the engagement bundle the page put in ViewData["Engagement"]. *@
+@model Madarik.Application.Features.Classroom.DTOs.ClassroomViewDto
+@using System.Globalization
+@using Madarik.Application.Features.Classroom.DTOs
+@{
+    var activeLecture = Model.ActiveLecture!;
+    var engagement = (LectureEngagementBundleDto)ViewData["Engagement"]!;
+
+    // Neighbours in syllabus order; locked lessons are skipped because they cannot be opened.
+    var openable = Model.Sections.SelectMany(sec => sec.Lectures).Where(l => !l.IsLocked).ToList();
+    var at = openable.FindIndex(l => l.Id == activeLecture.Id);
+    var prevLecture = at > 0 ? openable[at - 1] : null;
+    var nextLecture = at >= 0 && at < openable.Count - 1 ? openable[at + 1] : null;
+}
+
+<section class="panel" aria-label="@CultureFormatter.Pick(activeLecture.TitleEn, activeLecture.TitleAr)">
+    <div class="player">
+        @if (!string.IsNullOrWhiteSpace(Model.PromoVideoEmbedUrl))
+        {
+            // Watch progress is read from the player through postMessage (Scripts/player-bridge.js):
+            // YouTube needs enablejsapi and origin (hl and cc_lang_pref make its controls and captions follow the page language, not the visitor's location), and Vimeo always allows the API. Vimeo resumes with #t=, not start=.
+            var isYoutube = Model.PromoVideoEmbedUrl.Contains("youtube", StringComparison.OrdinalIgnoreCase);
+            var playerKind = isYoutube ? "youtube"
+                : Model.PromoVideoEmbedUrl.Contains("vimeo", StringComparison.OrdinalIgnoreCase) ? "vimeo" : "";
+            var sep = Model.PromoVideoEmbedUrl.Contains('?') ? "&" : "?";
+            var baseEmbedUrl = isYoutube
+                ? $"{Model.PromoVideoEmbedUrl}{sep}enablejsapi=1&playsinline=1&hl={CultureInfo.CurrentUICulture.TwoLetterISOLanguageName}&cc_lang_pref={CultureInfo.CurrentUICulture.TwoLetterISOLanguageName}&origin={Uri.EscapeDataString($"{Context.Request.Scheme}://{Context.Request.Host}")}"
+                : Model.PromoVideoEmbedUrl;
+            var initialEmbedUrl = engagement.ResumeAtSecond <= 0 ? baseEmbedUrl
+                : isYoutube ? $"{baseEmbedUrl}&start={engagement.ResumeAtSecond}"
+                : $"{baseEmbedUrl}#t={engagement.ResumeAtSecond}s";
+            <iframe id="classroomVideoIframe"
+                    data-player="@playerKind"
+                    data-base-src="@baseEmbedUrl"
+                    src="@initialEmbedUrl"
+                    title="@CultureFormatter.Pick(activeLecture.TitleEn, activeLecture.TitleAr)"
+                    sandbox="allow-scripts allow-same-origin allow-presentation"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen></iframe>
+        }
+        else
+        {
+            <div class="player__empty">
+                <icon name="play" />
+                <strong>@BidiText.Isolate(CultureFormatter.Pick(activeLecture.TitleEn, activeLecture.TitleAr))</strong>
+                <span class="num num--words">@activeLecture.DurationFormatted</span>
+            </div>
+        }
+    </div>
+
+    <div class="player__bar">
+        <div>
+            <h2>@BidiText.Isolate(CultureFormatter.Pick(activeLecture.TitleEn, activeLecture.TitleAr))</h2>
+            <p class="muted num num--words">
+                @L["StudentClassroomIndex_Duration"] @activeLecture.DurationFormatted
+                @if (engagement.ResumeAtSecond > 0)
+                {
+                    <span> · @(L["View_StudentClassroomIndex_ResumedAtS", Madarik.Domain.Common.ClockText.FromSeconds(engagement.ResumeAtSecond)].Value)</span>
+                }
+            </p>
+            @if (!activeLecture.IsCompleted && engagement.RequiredWatchSeconds is int requiredWatch && requiredWatch > 0)
+            {
+                var watchPct = Math.Min(100, (int)Math.Floor(engagement.PlayedSeconds * 100.0 / requiredWatch));
+                var watchScale = (watchPct / 100d).ToString("0.##", CultureInfo.InvariantCulture);
+                <div class="progress"
+                     id="watchEvidence"
+                     data-played="@engagement.PlayedSeconds"
+                     data-required="@requiredWatch"
+                     data-duration="@(Madarik.Domain.Entities.CourseLecture.ParseDurationSeconds(activeLecture.DurationFormatted) ?? 0)">
+                    <div class="progress__meta">
+                        <span>@L["StudentClassroomIndex_WatchEvidence"]</span>
+                        <b class="num" data-watch-pct>@watchPct%</b>
+                    </div>
+                    <div class="bar"
+                         role="progressbar"
+                         aria-valuenow="@watchPct"
+                         aria-valuemin="0"
+                         aria-valuemax="100"
+                         aria-label="@L["StudentClassroomIndex_WatchEvidence"]"><i style="--p:@watchScale"></i></div>
+                </div>
+            }
+        </div>
+
+        <form asp-action="CompleteLecture" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="enrollmentId" value="@Model.EnrollmentId" />
+            <input type="hidden" name="courseLectureId" value="@activeLecture.Id" />
+            <input type="hidden" name="courseSlug" value="@Model.CourseSlug" />
+            <input type="hidden" name="nextLectureId" value="@Model.NextLectureId" />
+            <input type="hidden"
+                   id="completeWatchedInput"
+                   name="lastWatchedSecond"
+                   value="@(Math.Max(60, engagement.ResumeAtSecond))" />
+            <input type="hidden" id="completeDurationInput" name="playerDurationSeconds" value="0" />
+            <input type="hidden" id="completePendingPlayedInput" name="pendingPlayedSeconds" value="0" />
+            @* Until the watch evidence bar reaches 100% (the 80% rule), the button is aria-disabled and Scripts/classroom.js holds the submit back;
+               the server still decides. Without JS it is a normal button. *@
+            @{
+                var gated = !activeLecture.IsCompleted && engagement.RequiredWatchSeconds is int gateSeconds && gateSeconds > 0
+                    && engagement.PlayedSeconds < gateSeconds;
+            }
+            <button type="submit" id="completeButton" class="@(activeLecture.IsCompleted || gated ? "btn btn--ghost" : "btn btn--primary")"
+                    aria-disabled="@(gated ? "true" : null)" aria-describedby="@(gated ? "completeHint" : null)">
+                <icon name="@(activeLecture.IsCompleted ? "arrow-right" : "check")" class="@(activeLecture.IsCompleted ? "ic--sm ic--dir" : "ic--sm")" />@(activeLecture.IsCompleted
+                    ? (L["StudentClassroomIndex_CompletedNextLecture"].Value)
+                    : (L["StudentClassroomIndex_MarkCompleteContinue"].Value))
+            </button>
+            @if (!activeLecture.IsCompleted)
+            {
+                <p id="completeHint" class="field__hint mt-2" tabindex="-1" hidden="@(!gated)">@L["StudentClassroomIndex_CompleteHint"]</p>
+            }
+        </form>
+        @if (User.IsInRole(Madarik.Domain.Constants.AppRoles.Student) && !User.IsInRole(Madarik.Domain.Constants.AppRoles.Admin))
+        {
+            @* A quiet way to say the video is broken; it opens the report dialog for this lesson. *@
+            <p class="field__hint mt-2"><button type="button" class="link-quiet" data-report-open data-report-dialog="lessonReportDialog" data-report-target="Lesson" data-report-id="@activeLecture.Id">@L["Lesson_VideoProblemLink"]</button></p>
+        }
+    </div>
+
+    @if (prevLecture is not null || nextLecture is not null)
+    {
+        <nav class="lesson-nav" aria-label="@L["Classroom_LessonNav"]">
+            @if (prevLecture is not null)
+            {
+                <a asp-action="Index" asp-route-courseSlug="@Model.CourseSlug" asp-route-lectureId="@prevLecture.Id" class="btn btn--ghost lesson-nav__prev" rel="prev">
+                    <icon name="arrow-right" class="ic--sm ic--dir" /><span>@L["Classroom_PrevLesson"]</span>
+                </a>
+            }
+            @if (nextLecture is not null)
+            {
+                <a asp-action="Index" asp-route-courseSlug="@Model.CourseSlug" asp-route-lectureId="@nextLecture.Id" class="btn btn--ghost lesson-nav__next" rel="next">
+                    <span>@L["Classroom_NextLesson"]</span><icon name="arrow-right" class="ic--sm ic--dir" />
+                </a>
+            }
+        </nav>
+    }
+</section>

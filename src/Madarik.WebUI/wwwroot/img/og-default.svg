@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <!-- Share image (source of og-default.png). Studio Notebook: graphite page, faint rules, sand margin line, orbit mark. -->
+  <rect width="1200" height="630" fill="#222831"/>
+  <g stroke="#DFD0B8" stroke-opacity=".07" stroke-width="1">
+    <line x1="0" y1="84" x2="1200" y2="84"/><line x1="0" y1="126" x2="1200" y2="126"/><line x1="0" y1="168" x2="1200" y2="168"/>
+    <line x1="0" y1="210" x2="1200" y2="210"/><line x1="0" y1="252" x2="1200" y2="252"/><line x1="0" y1="294" x2="1200" y2="294"/>
+    <line x1="0" y1="336" x2="1200" y2="336"/><line x1="0" y1="378" x2="1200" y2="378"/><line x1="0" y1="420" x2="1200" y2="420"/>
+    <line x1="0" y1="462" x2="1200" y2="462"/><line x1="0" y1="504" x2="1200" y2="504"/><line x1="0" y1="546" x2="1200" y2="546"/>
+  </g>
+  <line x1="1060" y1="0" x2="1060" y2="630" stroke="#948979" stroke-width="2"/>
+  <!-- The canonical mark, scaled around its center (outer ring r=40). -->
+  <g transform="translate(960 150) scale(3.6364) translate(-14 -14)">
+    <circle cx="14" cy="14" r="11" fill="none" stroke="#DFD0B8" stroke-width="1.6"/>
+    <circle cx="14" cy="14" r="5.5" fill="none" stroke="#DFD0B8" stroke-width="1.6" opacity=".5"/>
+    <circle cx="21.8" cy="6.2" r="2.6" fill="#DFD0B8"/>
+  </g>
+  <text x="1000" y="356" text-anchor="end" font-family="'Madarik Sans', 'Readex Pro', sans-serif" font-size="150" font-weight="600" fill="#DFD0B8">مدارك</text>
+  <text x="1000" y="424" text-anchor="end" font-family="'Madarik Sans', Geist, sans-serif" font-size="40" font-weight="500" fill="#DFD0B8" fill-opacity=".8">Madarik</text>
+  <text x="1000" y="514" text-anchor="end" font-family="'Madarik Sans', 'Readex Pro', sans-serif" font-size="30" font-weight="400" fill="#DFD0B8">أكاديمية ثنائية اللغة في هندسة البرمجيات والعلوم التطبيقية</text>
+  <text x="1000" y="556" text-anchor="end" font-family="'Madarik Sans', Geist, sans-serif" font-size="24" font-weight="400" fill="#DFD0B8" fill-opacity=".7">A bilingual academy for software engineering and applied sciences</text>
+</svg>

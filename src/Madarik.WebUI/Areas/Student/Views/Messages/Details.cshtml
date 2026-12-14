@@ -1,0 +1,70 @@
+@* One of the student's own messages with the team's replies. BodyHtml is already rendered by OfficialMailMarkup (it encodes
+   everything it is given and allows only its own tags), so it is the only value written with Html.Raw; the rest is encoded by Razor. *@
+@model Madarik.Application.Features.Messages.MyMessageThreadDto
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["StudentThread_Title"].Value;
+    var course = string.IsNullOrEmpty(Model.CourseTitleEn) && string.IsNullOrEmpty(Model.CourseTitleAr)
+        ? null : CultureFormatter.Pick(Model.CourseTitleEn ?? string.Empty, Model.CourseTitleAr ?? string.Empty);
+    var closed = Model.Status == ContactMessageStatus.Closed;
+}
+
+<div class="page thread">
+    <a href="/student/messages" class="back-link"><icon name="arrow-right" class="ic--sm ic--back" />@L["StudentThread_Back"]</a>
+
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p class="meta-line">
+                <span class="badge @(Model.Status == ContactMessageStatus.Replied ? "badge--ok" : "badge--muted")">@L[ContactMessageLabels.StatusKey(Model.Status)]</span>
+                <span class="muted">@L[ContactMessageLabels.TopicKey(Model.Topic)]</span>
+                <span class="muted num num--words">@L["StudentThread_Sent", CultureFormatter.FormatDate(Model.SentAtUtc)]</span>
+            </p>
+            @if (course is not null)
+            {
+                @* FSI/PDI keep a Latin course title from reordering the Arabic sentence around it. *@
+                <p class="muted">@L["StudentThread_AboutOrder", "\u2068" + course + "\u2069"]</p>
+            }
+        </div>
+    </header>
+
+    <section class="panel" aria-labelledby="thread-subject">
+        <div class="panel__body thread__sent">
+            <h2 id="thread-subject" dir="auto" bidi>@Model.Subject</h2>
+            <p class="thread__text" dir="auto" bidi>@Model.Message</p>
+        </div>
+    </section>
+
+    @foreach (var reply in Model.Replies)
+    {
+        <article class="panel thread__reply" aria-labelledby="reply-@reply.Id">
+            <div class="panel__head">
+                <h2 id="reply-@reply.Id">@L["StudentThread_ReplyTitle"]</h2>
+                <span class="muted num num--words">@L["StudentThread_ReplyDate", CultureFormatter.FormatDateTime(reply.SentAtUtc)]</span>
+            </div>
+            <div class="panel__body">
+                <p class="thread__subject" dir="auto" bidi>@reply.Subject</p>
+                @* The reply is written in the language and direction its author chose, whatever the page's. *@
+                <div class="mail-body" lang="@(reply.Language == MailLanguage.Arabic ? "ar" : "en")" dir="@(reply.Direction == MailDirection.RightToLeft ? "rtl" : "ltr")">@Html.Raw(reply.BodyHtml)</div>
+            </div>
+        </article>
+    }
+
+    @if (Model.Status == ContactMessageStatus.New)
+    {
+        <p class="notice notice--wait" role="status"><icon name="clock" class="ic--sm" /><span>@L["StudentThread_WaitingReply"]</span></p>
+    }
+    else if (closed)
+    {
+        <p class="notice" role="status"><icon name="lock" class="ic--sm" /><span>@L["StudentThread_ClosedNotice"]</span></p>
+    }
+    else
+    {
+        <p class="muted">@L["StudentThread_AfterReply"]</p>
+    }
+
+    <div class="row-actions">
+        <a href="/contact" class="btn btn--ghost"><icon name="pencil" class="ic--sm" />@L["StudentThread_WriteNew"]</a>
+    </div>
+</div>

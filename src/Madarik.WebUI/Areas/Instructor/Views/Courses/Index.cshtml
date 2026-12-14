@@ -1,0 +1,101 @@
+@model Madarik.Application.Features.Dashboards.DTOs.InstructorDashboardDto
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Courses"];
+}
+
+<div class="page">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+        @* An account without an instructor profile (an admin with the Instructor role) cannot own a course. *@
+        @if (Model.HasProfile)
+        {
+            <div class="app-head__actions">
+                <a href="/instructor/courses/create" class="btn btn--primary"><icon name="plus" />@L["Dx_CreateCourse"]</a>
+            </div>
+        }
+    </header>
+
+    @if (Model.MyCourses.Count == 0)
+    {
+        <partial name="Components/_EmptyState"
+                 model='Model.HasProfile
+                     ? new EmptyStateViewModel(L["Dx_NoCoursesYet2"].Value, L["Dx_NoCoursesYetHint"].Value, L["Dx_CreateCourse"].Value, "/instructor/courses/create")
+                     : new EmptyStateViewModel(L["Dx_NoCoursesYet2"].Value, string.Empty)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["VerifyCertificateVerify_Course"]</th>
+                            <th scope="col">@L["AccountSecurityIndex_Status"]</th>
+                            <th scope="col" class="is-num">@L["AdminDashboardIndex_Price"]</th>
+                            <th scope="col">@L["Dx_SectionsLectures"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var course in Model.MyCourses)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    @BidiText.Isolate(CultureFormatter.Pick(course.TitleEn, course.TitleAr))
+                                    <p class="sub"><bdi dir="ltr">/@course.Slug</bdi></p>
+                                    @if (!string.IsNullOrWhiteSpace(course.AdminReviewNotes))
+                                    {
+                                        <div class="alert" role="note">
+                                            <icon name="circle-alert" class="ic--sm" />
+                                            <div>
+                                                <strong>@L["InstructorCoursesIndex_AdminReviewFeedback"]</strong>
+                                                <p class="sub">@course.AdminReviewNotes</p>
+                                            </div>
+                                        </div>
+                                    }
+                                </td>
+                                <td><partial name="Components/_StatusBadge" model="course.Status" /></td>
+                                <td class="is-num">@if (course.Price <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(course.Price) }</td>
+                                <td>@CountedText.Of(L, "Count_Sections").For(course.TotalSectionsCount) · @CountedText.Of(L, "Count_Lessons").For(course.TotalLecturesCount)</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions row-actions--end">
+                                        <a asp-action="Edit" asp-route-id="@course.Id" class="btn btn--ghost btn--sm">
+                                            <icon name="pencil" class="ic--sm" />@L["Dx_Edit"]
+                                        </a>
+                                        <button type="button" class="icon-btn" popovertarget="row-@course.Id" aria-label="@L["Row_MoreActions"] - @(CultureFormatter.Pick(course.TitleEn, course.TitleAr))">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                        <div id="row-@course.Id" popover class="menu">
+                                            <a asp-controller="Curriculum" asp-action="Index" asp-route-courseId="@course.Id" class="menu__item">
+                                                <icon name="list-tree" class="ic--sm" />@L["Dx_CurriculumShort"]
+                                            </a>
+                                            @if (course.Status is CourseStatus.Draft or CourseStatus.Archived)
+                                            {
+                                                <form asp-action="SubmitForReview" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="courseId" value="@course.Id" />
+                                                    <button type="submit" class="menu__item"><icon name="send" class="ic--sm" />@L["Dx_SubmitForReview"]</button>
+                                                </form>
+                                            }
+                                            @if (course.Status != CourseStatus.Published)
+                                            {
+                                                <hr class="menu__rule" />
+                                                <form asp-action="Delete" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="courseId" value="@course.Id" />
+                                                    <button type="submit" data-confirm-submit class="btn btn--danger menu__item"><icon name="trash-2" class="ic--sm" />@L["StudentClassroomIndex_Delete"]</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</div>

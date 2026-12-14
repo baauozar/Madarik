@@ -1,0 +1,89 @@
+@* Step 3: the exact email, drawn in a sandboxed frame (srcdoc, no allow-scripts and no allow-same-origin, so nothing in it can run or
+   reach the site). The logo's cid: address, which only a mail client resolves, points at the site's own logo file.
+   Send and "send test" each post the draft with their own single-use token; "Back to edit" posts it to the form again. *@
+@model Madarik.WebUI.Areas.Admin.Models.MailPreviewViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    var draft = Model.Draft;
+    var preview = Model.Preview;
+    ViewData["Title"] = L[draft.ContactMessageId is null ? "AdminMail_Title" : "AdminMail_ReplyTitle"].Value;
+    var frameHtml = preview.Html.Replace("cid:logo", Url.Content("~/img/logo-mark.svg"), StringComparison.Ordinal);
+    // A standalone address no account uses is sent only after the admin confirms it; the server asks again if it was not.
+    var confirmUnknown = Model.NeedsConfirmation || (!preview.RecipientIsAccount && draft.ContactMessageId is null);
+    static string Ltr(string text) => "\u2066" + text + "\u2069";
+}
+
+<div class="page page--narrow">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+    </header>
+
+    <section class="panel composer">
+        <partial name="_ComposerSteps" model='"preview"' />
+        <div class="panel__body stack">
+            <p class="notice" role="note">
+                <icon name="info" class="ic--sm" />
+                <span>@L["AdminMail_PreviewNotice", (int)Madarik.Infrastructure.Security.MailSendTokenSigner.Lifetime.TotalMinutes]</span>
+            </p>
+
+            <dl class="facts">
+                <div>
+                    <dt>@L["Field_To"]</dt>
+                    <dd class="facts__text"><bdi dir="ltr">@preview.To</bdi></dd>
+                </div>
+                <div>
+                    <dt>@L["AdminMail_SubjectLabel"]</dt>
+                    <dd class="facts__text"><bdi>@preview.Subject</bdi></dd>
+                </div>
+            </dl>
+
+            <iframe class="mail-frame" sandbox srcdoc="@frameHtml" title="@L["AdminMail_StepPreview"]" referrerpolicy="no-referrer"></iframe>
+
+            <partial name="_MailNotes" />
+        </div>
+
+        <div class="panel__foot composer-send">
+            <form asp-controller="Mail" asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <partial name="_DraftFields" model="draft" />
+                <button type="submit" class="btn btn--ghost"><icon name="arrow-right" class="ic--sm ic--back" />@L["AdminMail_BackToEdit"]</button>
+            </form>
+
+            @if (preview.TestRecipient is not null)
+            {
+                <form asp-controller="Mail" asp-action="Send" method="post" x-data="submitOnce" @@submit="submitted">
+                    @Html.AntiForgeryToken()
+                    <partial name="_DraftFields" model="draft" />
+                    <input type="hidden" name="SendToken" value="@preview.TestSendToken" />
+                    <input type="hidden" name="IsTest" value="true" />
+                    <button type="submit" class="btn btn--ghost" aria-describedby="mail-limits">
+                        <icon name="send" class="ic--sm ic--dir" />@L["AdminMail_SendTest"]
+                    </button>
+                </form>
+            }
+
+            <form asp-controller="Mail" asp-action="Send" method="post" x-data="submitOnce" @@submit="submitted">
+                @Html.AntiForgeryToken()
+                <partial name="_DraftFields" model="draft" />
+                <input type="hidden" name="SendToken" value="@preview.SendToken" />
+                @if (confirmUnknown)
+                {
+                    <input type="hidden" name="ConfirmedUnknownRecipient" value="true" />
+                    <button type="submit" class="btn btn--primary" aria-describedby="mail-limits"
+                            data-confirm-submit
+                            data-confirm-title="@L["AdminMail_UnknownTitle"]"
+                            data-confirm-body="@L["AdminMail_UnknownBody", Ltr(preview.To)]"
+                            data-confirm-label="@L["AdminMail_UnknownConfirm"]">
+                        <icon name="send" class="ic--sm ic--dir" />@L["AdminMail_Send"]
+                    </button>
+                }
+                else
+                {
+                    <button type="submit" class="btn btn--primary" aria-describedby="mail-limits">
+                        <icon name="send" class="ic--sm ic--dir" />@L["AdminMail_Send"]
+                    </button>
+                }
+            </form>
+        </div>
+    </section>
+</div>

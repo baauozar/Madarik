@@ -1,0 +1,71 @@
+@layer components {
+    /* ---------- Panel / card ---------- */
+    .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+    }
+    .panel__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s-3);
+        padding: var(--s-4) var(--s-5);
+        border-bottom: 1px solid var(--line);
+    }
+    .panel__head h2 {
+        font-size: var(--fs-body);
+    }
+    .panel__body {
+        padding: var(--s-5);
+    }
+
+    /* ---------- Badge (status = dot + word, never colour alone) ---------- */
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: var(--fs-xs);
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .badge::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    .badge--ok {
+        color: var(--success);
+    }
+    .badge--wait {
+        color: var(--pending);
+    }
+    .badge--bad {
+        color: var(--danger);
+    }
+
+    /* ---------- Progress bar ---------- */
+    .bar {
+        height: 4px;
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+        overflow: hidden;
+    }
+    .bar > i {
+        display: block;
+        height: 100%;
+        background: var(--progress);
+        transform-origin: 0 50%;
+        transform: scaleX(var(--p, 0));
+    }
+    :root[dir="rtl"] .bar > i {
+        transform-origin: 100% 50%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .bar > i {
+            transition: transform 700ms var(--ease-out);
+        }
+    }
+}

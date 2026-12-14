@@ -1,0 +1,116 @@
+@model Madarik.WebUI.Areas.Admin.Models.AdminApplicationsPageViewModel
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["Dash_Applications"];
+}
+
+<div class="page">
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+        <nav class="tabs" aria-label="@L["Dx_FilterByStatus"]">
+            <a asp-action="Index" aria-current="@(Model.FilterStatus == null ? "page" : null)">@L["CoursesIndex_All"]</a>
+            <a asp-action="Index"
+               asp-route-status="@InstructorApplicationStatus.Pending"
+               aria-current="@(Model.FilterStatus == InstructorApplicationStatus.Pending ? "page" : null)">@L["Status_Pending"]</a>
+            <a asp-action="Index"
+               asp-route-status="@InstructorApplicationStatus.Approved"
+               aria-current="@(Model.FilterStatus == InstructorApplicationStatus.Approved ? "page" : null)">@L["Status_Approved"]</a>
+            <a asp-action="Index"
+               asp-route-status="@InstructorApplicationStatus.Rejected"
+               aria-current="@(Model.FilterStatus == InstructorApplicationStatus.Rejected ? "page" : null)">@L["Status_Rejected"]</a>
+        </nav>
+    </header>
+
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["Dx_NoApplications"].Value, L["Dx_NoApplicationsMatch"].Value)' />
+    }
+    else
+    {
+        <section class="panel" aria-label="@ViewData["Title"]">
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Dx_Applicant"]</th>
+                            <th scope="col">@L["Dx_TitleAndBio"]</th>
+                            <th scope="col">@L["AccountSecurityIndex_Status"]</th>
+                            <th scope="col"><span class="sr-only">@L["AdminDashboardIndex_Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var app in Model.Items)
+                        {
+                            <tr>
+                                <td class="cell-main">
+                                    @BidiText.Isolate(CultureFormatter.Pick(app.FullNameEn, app.FullNameAr))
+                                    <p class="sub num">@CultureFormatter.FormatDate(app.CreatedAtUtc)</p>
+                                </td>
+                                <td class="cell-clip">
+                                    <strong>@BidiText.Isolate(CultureFormatter.Pick(app.TitleEn, app.TitleAr))</strong>
+                                    <p class="sub">@BidiText.Isolate(CultureFormatter.Pick(app.BioEn, app.BioAr))</p>
+                                    @if (!string.IsNullOrWhiteSpace(app.RejectionReason))
+                                    {
+                                        <p class="sub">@L["Dx_Reason"]: <bdi>@app.RejectionReason</bdi></p>
+                                    }
+                                </td>
+                                <td><partial name="Components/_StatusBadge" model="app.Status" /></td>
+                                <td class="cell-actions">
+                                    @if (app.Status == InstructorApplicationStatus.Pending)
+                                    {
+                                        <div class="row-actions row-actions--end">
+                                            <form asp-action="Approve" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="applicationId" value="@app.Id" />
+                                                <button type="submit" class="btn btn--primary btn--sm">
+                                                    <icon name="check" class="ic--sm" />@L["Dx_Approve"]
+                                                </button>
+                                            </form>
+                                            <button type="button" class="icon-btn" popovertarget="row-@app.Id" aria-label="@L["Row_MoreActions"] - @(CultureFormatter.Pick(app.FullNameEn, app.FullNameAr))">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                            <div id="row-@app.Id" popover class="menu">
+                                                <button type="button" class="btn btn--danger menu__item" data-dialog-open="reject-@app.Id">
+                                                    <icon name="circle-x" class="ic--sm" />@L["Dx_Reject"]
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        @foreach (var pending in Model.Items.Where(x => x.Status == InstructorApplicationStatus.Pending))
+        {
+            <dialog id="reject-@pending.Id" class="ui-dialog ui-dialog--form" aria-labelledby="reject-@(pending.Id)-t">
+                <div class="dialog__head">
+                    <h2 id="reject-@(pending.Id)-t" class="dialog__title">@L["Dx_Reject"]: @CultureFormatter.Pick(pending.FullNameEn, pending.FullNameAr)</h2>
+                    <button type="button" data-dialog-close class="icon-btn" aria-label="@L["Dialog_Close"]"><icon name="x" /></button>
+                </div>
+                <div class="dialog__body">
+                    <form asp-action="Reject" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ApplicationId" value="@pending.Id" />
+                        <form-field name="Reason"
+                                    id="rej-@pending.Id"
+                                    label="@L["Dx_RejectionReason"]"
+                                    required
+                                    minlength="5"
+                                    maxlength="1000" />
+                        <div class="dialog__foot">
+                            <button type="button" data-dialog-close class="btn btn--ghost btn--sm">@L["Dialog_Cancel"]</button>
+                            <button type="submit" class="btn btn--danger btn--sm">@L["Dx_ConfirmReject"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+        }
+        </section>
+        <partial name="Components/_Pagination"
+                 model='new PaginationViewModel(Model.CurrentPage, Model.TotalPages, "/admin/applications", new Dictionary<string, string?> { ["status"] = Model.FilterStatus?.ToString() })' />
+    }
+</div>

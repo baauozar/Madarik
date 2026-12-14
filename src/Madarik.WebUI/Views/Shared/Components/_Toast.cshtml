@@ -1,0 +1,28 @@
+@* Shows TempData messages after a normal POST. The type is explicit: TempData["ToastType"] = success | error | info | warning,
+   set by MadarikControllerBase.Notify(message, ToastKind) / SetNotice. Without it, ErrorMessage is an error and anything else a
+   success. Messages carry no symbols (the icon shows the type). Error and warning stay until dismissed (motion.js). *@
+@{
+    var errorText = TempData["ErrorMessage"]?.ToString();
+    var raw = errorText
+              ?? (TempData["SuccessMessage"] ?? TempData["ToastNotice"] ?? TempData["DashboardNotice"] ?? TempData["ContactSuccess"])?.ToString();
+    var explicitType = TempData["ToastType"]?.ToString()?.ToLowerInvariant();
+}
+@if (!string.IsNullOrWhiteSpace(raw))
+{
+    var clean = raw.Trim();
+    var type = explicitType is "success" or "error" or "info" or "warning"
+        ? explicitType
+        : !string.IsNullOrWhiteSpace(errorText) ? "error"
+        : "success";
+    var icon = type switch { "error" => "circle-x", "warning" => "triangle-alert", "info" => "info", _ => "circle-check" };
+    var typeLabel = type switch { "error" => L["Shell_TypeError"].Value, "warning" => L["Shell_TypeWarning"].Value, "info" => L["Shell_TypeInfo"].Value, _ => L["Shell_TypeSuccess"].Value };
+    <div class="toast-host">
+        <div class="toast" data-type="@type" role="@(type is "error" or "warning" ? "alert" : "status")">
+            <icon name="@icon" class="toast__ic" />
+            <p class="toast__body"><span class="sr-only">@typeLabel: </span>@clean</p>
+            <button type="button" class="icon-btn toast__close" data-toast-close aria-label="@L["Shell_CloseNotice"]">
+                <icon name="x" />
+            </button>
+        </div>
+    </div>
+}

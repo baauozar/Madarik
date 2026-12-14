@@ -1,0 +1,464 @@
+@layer components {
+    /* ---------- Curriculum builder, outline first ---------- */
+    .builder {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 19rem;
+        gap: var(--s-6);
+        margin-block-start: var(--s-6);
+        align-items: start;
+    }
+    @media (max-width: 1100px) {
+        .builder {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .ol-list {
+        display: grid;
+        gap: var(--s-4);
+    }
+    .ol-sec {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+    }
+    .ol-sec__head {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: var(--s-3);
+        min-height: 3.5rem;
+        padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
+        border-block-end: 1px solid var(--line);
+    }
+    :root[dir="rtl"] .ol-sec__head {
+        padding: var(--s-2) var(--s-4) var(--s-2) var(--s-3);
+    }
+    .ol-sec__n,
+    .ol-row__n {
+        font-family: var(--font-mono);
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+    }
+    .ol-sec__head h3 {
+        font-size: var(--fs-body);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+    :root[dir="rtl"] .ol-sec__head h3 {
+        font-weight: 500;
+    }
+    .ol-sec__meta {
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        white-space: nowrap;
+    }
+    .ol-lessons {
+        display: grid;
+    }
+    .ol-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr) auto auto auto auto;
+        align-items: center;
+        gap: var(--s-3);
+        min-height: 3rem;
+        padding: var(--s-1) var(--s-3) var(--s-1) var(--s-4);
+        border-block-start: 1px dashed var(--line);
+    }
+    :root[dir="rtl"] .ol-row {
+        padding: var(--s-1) var(--s-4) var(--s-1) var(--s-3);
+    }
+    .ol-lessons > li:first-child .ol-row {
+        border-block-start: 0;
+    }
+    .ol-row__title {
+        min-width: 0;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+    .ol-row__tags {
+        display: inline-flex;
+        gap: var(--s-3);
+    }
+    .ol-row__dur {
+        font-family: var(--font-mono);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        direction: ltr;
+    }
+    .ol-row__edit-lbl {
+        margin-inline-start: var(--s-1);
+    }
+    .ol-files {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-1) var(--s-3);
+        margin-block-start: 2px;
+        font-weight: 400;
+    }
+    .ol-file {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-1);
+        font-size: var(--fs-sm);
+    }
+    .ol-file a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--ink-muted);
+        text-decoration: none;
+    }
+    .ol-file a:hover {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .ol-quiz {
+        border-block-start: 1px solid var(--line);
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .ol-quiz summary {
+        display: flex;
+        align-items: center;
+        gap: var(--s-2);
+        min-height: 2.75rem;
+        padding-inline: var(--s-4);
+        cursor: pointer;
+        list-style: none;
+    }
+    .ol-quiz summary::-webkit-details-marker {
+        display: none;
+    }
+    .ol-quiz summary::after {
+        content: "";
+        margin-inline-start: auto;
+        width: 7px;
+        height: 7px;
+        border-inline-end: 1.5px solid currentColor;
+        border-block-end: 1.5px solid currentColor;
+        transform: rotate(45deg);
+    }
+    .ol-quiz[open] summary::after {
+        transform: rotate(-135deg);
+    }
+    .ol-quiz summary:hover {
+        color: var(--ink);
+    }
+    .ol-quiz b {
+        color: var(--ink);
+        font-weight: 500;
+    }
+    .ol-quiz__list {
+        display: grid;
+        gap: var(--s-2);
+        padding: 0 var(--s-4) var(--s-3);
+        padding-inline-start: calc(var(--s-4) + 1.5rem);
+        list-style: decimal;
+        color: var(--ink);
+    }
+    .ol-quiz__ans {
+        margin-inline: var(--s-2);
+        padding: 0 6px;
+        border: 1px solid var(--line-field);
+        border-radius: var(--r-sm);
+        color: var(--ink-muted);
+    }
+
+    /* "Add lesson" / "Add section": a quiet line at the foot, never a form until clicked. */
+    .ol-add {
+        display: flex;
+        align-items: center;
+        gap: var(--s-2);
+        inline-size: 100%;
+        min-height: 2.75rem;
+        padding-inline: var(--s-4);
+        border: 0;
+        border-block-start: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink-muted);
+        font: inherit;
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        cursor: pointer;
+        text-align: start;
+        border-end-start-radius: var(--r-md);
+        border-end-end-radius: var(--r-md);
+        transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+    }
+    .ol-add:hover {
+        background: var(--surface-2);
+        color: var(--ink);
+    }
+    .ol-add[aria-expanded="true"] {
+        display: none;
+    }
+    .ol-foot {
+        margin-block-start: var(--s-4);
+    }
+    .ol-add--section {
+        border: 1px dashed var(--line-field);
+        border-radius: var(--r-md);
+        justify-content: center;
+        min-height: 3.25rem;
+    }
+
+    /* The one open form: in place, with the notebook margin line. */
+    .ol-form {
+        position: relative;
+        display: grid;
+        gap: var(--s-4);
+        margin: 0;
+        padding: var(--s-4) var(--s-5) var(--s-5);
+        padding-inline-start: calc(var(--s-5) + var(--s-3));
+        border-block-start: 1px solid var(--line);
+        background: var(--bg);
+    }
+    .ol-form::before {
+        content: "";
+        position: absolute;
+        inset-block: var(--s-4);
+        inset-inline-start: var(--s-5);
+        width: 2px;
+        border-radius: var(--r-sm);
+        background: var(--accent);
+        opacity: 0.6;
+    }
+    .ol-form:last-child {
+        border-end-start-radius: var(--r-md);
+        border-end-end-radius: var(--r-md);
+    }
+    .ol-form[data-mode="add"] [data-mode="edit"],
+    .ol-form[data-mode="edit"] [data-mode="add"],
+    .ol-form[data-mode="edit"] .ol-form__first {
+        display: none;
+    }
+    .ol-form__title {
+        font-size: var(--fs-sm);
+        font-weight: 600;
+    }
+    :root[dir="rtl"] .ol-form__title {
+        font-weight: 500;
+    }
+    .ol-form--section {
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--surface);
+    }
+    .ol-form .field label {
+        font-size: var(--fs-sm);
+    }
+    .ol-form [data-form-errors] {
+        padding: var(--s-2) var(--s-3);
+        border-radius: var(--r-sm);
+        border: 1px solid var(--danger);
+        font-size: var(--fs-sm);
+    }
+    .ol-form [data-form-errors] ul {
+        margin: 0;
+        padding-inline-start: var(--s-4);
+        list-style: disc;
+    }
+    .form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2);
+    }
+    .ol-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-3) var(--s-4);
+    }
+    @media (max-width: 560px) {
+        .ol-options {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+    .opt {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+        gap: var(--s-2);
+    }
+    .opt input[type="radio"] {
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+        accent-color: var(--btn-bg);
+        margin: 0;
+        margin-block-start: 0.625rem;
+    }
+    .ol-form fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+        grid-column: 1 / -1;
+    }
+    .ol-form legend {
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        padding: 0;
+        margin-block-end: 6px;
+    }
+
+    /* A moved row is marked once, then fades (level 1: colour only, nothing travels). */
+    .ol-row[data-moved],
+    .ol-sec__head[data-moved] {
+        background: var(--surface-2);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .ol-row,
+        .ol-sec__head {
+            transition: background-color 900ms var(--ease-out);
+        }
+        .ol-row[data-moved],
+        .ol-sec__head[data-moved] {
+            transition: none;
+        }
+    }
+
+    /* Side column: short, sticky (under the topbar), never taller than the outline. */
+    .builder-side {
+        position: sticky;
+        top: calc(3.75rem + var(--s-6));
+        display: grid;
+        gap: var(--s-4);
+    }
+    @media (max-width: 1100px) {
+        .builder-side {
+            position: static;
+        }
+    }
+    .facts {
+        display: grid;
+    }
+    .facts > div {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--s-3);
+        padding-block: var(--s-2);
+        border-block-end: 1px solid var(--line);
+        font-size: var(--fs-sm);
+    }
+    .facts > div:last-child {
+        border-block-end: 0;
+    }
+    .facts dt {
+        color: var(--ink-muted);
+    }
+    .facts dd {
+        margin: 0;
+        font-family: var(--font-mono);
+    }
+    .facts__note {
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+        margin-block-start: var(--s-2);
+    }
+    .checks {
+        display: grid;
+        gap: var(--s-2);
+        margin-block: var(--s-1) var(--s-4);
+        font-size: var(--fs-sm);
+    }
+    .checks li {
+        display: grid;
+        grid-template-columns: 1.125rem minmax(0, 1fr);
+        gap: var(--s-2);
+        align-items: start;
+    }
+    .checks .ic {
+        margin-block-start: 3px;
+    }
+    .checks [data-ok="true"] .ic {
+        color: var(--success);
+    }
+    .checks [data-ok="false"] {
+        color: var(--ink-muted);
+    }
+    .checks a {
+        color: var(--ink);
+        text-underline-offset: 3px;
+    }
+
+    @media (max-width: 640px) {
+        .ol-sec__head {
+            grid-template-columns: minmax(0, 1fr) auto;
+            padding-inline: var(--s-4) var(--s-2);
+        }
+        :root[dir="rtl"] .ol-sec__head {
+            padding-inline: var(--s-4) var(--s-2);
+        }
+        .ol-sec__n {
+            display: none;
+        }
+        .ol-sec__meta {
+            grid-column: 1;
+            grid-row: 2;
+            margin-block-start: -6px;
+        }
+        .ol-sec__head > .icon-btn {
+            grid-column: 2;
+            grid-row: 1;
+        }
+        .ol-row {
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            column-gap: 0;
+            row-gap: 0;
+            padding-block: var(--s-2);
+            padding-inline: var(--s-4) var(--s-1);
+        }
+        :root[dir="rtl"] .ol-row {
+            padding-inline: var(--s-4) var(--s-1);
+        }
+        .ol-row__n {
+            display: none;
+        }
+        .ol-row__title {
+            grid-column: 1;
+            grid-row: 1;
+            padding-inline-end: var(--s-2);
+        }
+        /* The one visible action becomes a 40px pencil button; its word stays for screen readers (aria-label). */
+        .ol-row__edit {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            align-self: start;
+            inline-size: 2.5rem;
+            min-height: 2.5rem;
+            padding: 0;
+        }
+        .ol-row__edit-lbl {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        .ol-row > .icon-btn {
+            grid-column: 3;
+            grid-row: 1 / span 2;
+            align-self: start;
+        }
+        .ol-row__meta {
+            grid-column: 1;
+            grid-row: 2;
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--s-1) var(--s-3);
+            align-items: center;
+        }
+        .ol-form {
+            padding-inline: calc(var(--s-4) + var(--s-3)) var(--s-4);
+        }
+        .ol-form::before {
+            inset-inline-start: var(--s-4);
+        }
+    }
+    @media (min-width: 641px) {
+        .ol-row__meta {
+            display: contents;
+        }
+    }
+}

@@ -1,0 +1,76 @@
+@model Madarik.WebUI.Models.Components.EmptyStateViewModel
+@using Madarik.WebUI.Models.Components
+<div class="@(Model.Compact ? "empty empty--compact" : "empty")">
+    <svg class="empty__art"
+         viewBox="0 0 120 80"
+         aria-hidden="true"
+         focusable="false">
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4">
+            @if (Model.Art == "award")
+            {
+                @* A medal on two ribbon tails, over a faint certificate rule. *@
+                <circle cx="60" cy="32" r="18"/>
+                <circle cx="60" cy="32" r="11" opacity=".5"/>
+                <path d="M51 48l-6 20 15-8 15 8-6-20"/>
+                <path d="M20 72h80" opacity=".4" stroke-dasharray="2 5"/>
+            }
+            else if (Model.Art == "courses")
+            {
+                @* Two covers, one behind the other. *@
+                <rect x="30" y="8" width="64" height="46" rx="6" opacity=".5"/>
+                <rect x="22" y="22" width="64" height="46" rx="6"/>
+                <path d="M34 38h30M34 48h20" opacity=".4" stroke-dasharray="2 5"/>
+            }
+            else if (Model.Art == "notes")
+            {
+                @* A ruled page with a stamp in the margin. *@
+                <rect x="28" y="8" width="64" height="64" rx="6"/>
+                <path d="M42 8v64" opacity=".5"/>
+                <rect x="48" y="20" width="14" height="8" rx="2"/>
+                <path d="M48 42h32M48 54h24" opacity=".4" stroke-dasharray="2 5"/>
+            }
+            else if (Model.Art == "messages")
+            {
+                @* An envelope resting on a rule. *@
+                <rect x="24" y="18" width="72" height="44" rx="6"/>
+                <path d="M24 24l36 24 36-24"/>
+                <path d="M14 72h92" opacity=".4" stroke-dasharray="2 5"/>
+            }
+            else if (Model.Art == "chat")
+            {
+                @* A speech bubble resting on a rule (message-circle). *@
+                <path d="M60 12a30 30 0 1 1-13 57l-17 5 5-16A30 30 0 0 1 60 12z"/>
+                <path d="M48 40h24M48 52h14" opacity=".4" stroke-dasharray="2 5"/>
+                <path d="M14 76h92" opacity=".4" stroke-dasharray="2 5"/>
+            }
+            else if (Model.Art == "chart")
+            {
+                @* Three bars on a baseline. *@
+                <path d="M20 68h80"/>
+                <rect x="34" y="40" width="14" height="28" rx="2"/>
+                <rect x="53" y="22" width="14" height="46" rx="2"/>
+                <rect x="72" y="32" width="14" height="36" rx="2" opacity=".5"/>
+            }
+            else
+            {
+                <rect x="20" y="10" width="80" height="60" rx="6"/>
+                <path d="M34 10v60" opacity=".5"/>
+                <path d="M44 28h40M44 40h30M44 52h20" opacity=".4" stroke-dasharray="2 5"/>
+            }
+        </g>
+    </svg>
+    @* A status line, not a section heading: an h3 here skipped a level under each page h1. *@
+    <p class="empty__title" bidi>@Model.Title</p>
+    @if (Model.DescriptionHtml is not null)
+    {
+        <p class="muted">@Model.DescriptionHtml</p>
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="muted">@Model.Description</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ActionText) && !string.IsNullOrWhiteSpace(Model.ActionHref))
+    {
+        <partial name="Components/_Button" model="new ButtonViewModel(Model.ActionText, Model.ActionVariant, ButtonSize.Md, Model.ActionHref)" />
+    }
+</div>

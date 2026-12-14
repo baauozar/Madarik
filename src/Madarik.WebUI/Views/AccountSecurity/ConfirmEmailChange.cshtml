@@ -1,0 +1,22 @@
+@* Opened from the email-change link. The link only shows this page; the button makes the change, because mail scanners open links on their own. *@
+@model Madarik.WebUI.Controllers.ConfirmEmailChangeViewModel
+@{
+    ViewData["Title"] = L["AccountEmailConfirm_Title"].Value;
+    ViewData["NoIndex"] = true;
+}
+
+<section class="wrap status">
+    <div class="status__sheet">
+        <p class="status__badge"><icon name="mail" /></p>
+        <h1>@L["AccountEmailConfirm_Title"]</h1>
+        <p class="status__lead">@L["AccountEmailConfirm_Body"] <bdi dir="ltr" class="num">@Model.NewEmail</bdi></p>
+        <p class="status__hint">@L["AccountEmailConfirm_Hint"]</p>
+        <form action="/account/email/confirm" method="post" class="status__actions">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="userId" value="@Model.UserId" />
+            <input type="hidden" name="email" value="@Model.NewEmail" />
+            <input type="hidden" name="code" value="@Model.Code" />
+            <button type="submit" class="btn btn--primary">@L["AccountEmailConfirm_Button"]</button>
+        </form>
+    </div>
+</section>

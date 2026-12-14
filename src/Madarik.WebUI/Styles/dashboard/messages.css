@@ -1,0 +1,183 @@
+@layer components {
+    /* ---------- Student message thread: the message, then each reply from the team, as plain panels ---------- */
+    .thread {
+        display: grid;
+        gap: var(--s-5);
+        align-content: start;
+    }
+    .meta-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s-2) var(--s-4);
+    }
+    .thread__sent {
+        display: grid;
+        gap: var(--s-3);
+    }
+    .thread__sent h2 {
+        font-size: var(--fs-body);
+        overflow-wrap: anywhere;
+    }
+    /* What the student typed keeps its line breaks. */
+    .thread__text {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .thread__subject {
+        font-weight: 500;
+        margin-bottom: var(--s-3);
+        overflow-wrap: anywhere;
+    }
+    /* The reply HTML comes from OfficialMailMarkup: headings, paragraphs, lists, bold and links only. */
+    .mail-body {
+        display: grid;
+        gap: var(--s-3);
+        overflow-wrap: anywhere;
+    }
+    .mail-body :is(h3, h4, h5, h6) {
+        font-size: var(--fs-body);
+        font-weight: 600;
+    }
+    .mail-body :is(ul, ol) {
+        padding-inline-start: var(--s-5);
+    }
+    .mail-body ul {
+        list-style: disc;
+    }
+    .mail-body ol {
+        list-style: decimal;
+    }
+    .mail-body a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    /* ---------- Admin: message details ---------- */
+    .msg-from > div {
+        flex-wrap: wrap;
+    }
+    /* Names and titles are words, not figures: the facts list's mono face is only for numbers. */
+    .facts dd.facts__text {
+        font-family: inherit;
+        overflow-wrap: anywhere;
+        text-align: end;
+    }
+
+    /* ---------- Admin: email composer (steps 1 and 2 on one form, the preview on its own page) ---------- */
+    .composer-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2) var(--s-6);
+        padding: var(--s-4) var(--s-5);
+        border-block-end: 1px solid var(--line);
+    }
+    .composer-steps__item {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s-2);
+        color: var(--ink-muted);
+        font-size: var(--fs-sm);
+    }
+    .composer-steps__item[aria-current="step"] {
+        color: var(--ink);
+        font-weight: 600;
+    }
+    .composer-steps__no {
+        display: inline-grid;
+        place-items: center;
+        inline-size: 1.75rem;
+        block-size: 1.75rem;
+        border: 1px solid var(--line-field);
+        border-radius: 50%;
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+    }
+    .composer-steps__item[aria-current="step"] .composer-steps__no {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--surface);
+    }
+    .composer-toolbar {
+        display: none;
+        gap: var(--s-1);
+        padding: var(--s-1);
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+        inline-size: fit-content;
+    }
+    .composer-count {
+        margin: calc(var(--s-3) * -1) 0 0;
+        font-size: var(--fs-sm);
+        color: var(--ink-muted);
+    }
+    .composer-help {
+        display: grid;
+        gap: var(--s-2);
+    }
+    .composer-help__list {
+        display: grid;
+        gap: var(--s-1);
+    }
+    .composer-help__list > div {
+        display: grid;
+        grid-template-columns: 11rem minmax(0, 1fr);
+        gap: var(--s-3);
+        align-items: baseline;
+        font-size: var(--fs-sm);
+    }
+    .composer-help__list code {
+        font-family: var(--font-mono);
+        white-space: pre;
+        unicode-bidi: isolate;
+    }
+    @media (max-width: 560px) {
+        .composer-help__list > div {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+    }
+    .composer-quote {
+        max-block-size: 9rem;
+        overflow: auto;
+    }
+    .composer-fixed {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2) var(--s-4);
+        align-items: baseline;
+    }
+    /* Back and Next show only with the script; without it both steps stand on one page and "Preview" is the one button. */
+    .composer [data-act="back"],
+    .composer [data-act="next"] {
+        display: none;
+    }
+    .js .composer[data-step="write"] [data-step-settings],
+    .js .composer[data-step="settings"] [data-step-write],
+    .js .composer[data-step="write"] [data-act="preview"] {
+        display: none;
+    }
+    .js .composer[data-step="write"] [data-act="next"],
+    .js .composer[data-step="settings"] [data-act="back"] {
+        display: inline-flex;
+    }
+    .js .composer-toolbar {
+        display: flex;
+    }
+    .composer [data-act="back"] {
+        margin-inline-end: auto;
+    }
+    .composer-send > form:first-child {
+        margin-inline-end: auto;
+    }
+    /* The preview: the real email in a frame with no powers (sandbox without scripts or same-origin). */
+    .mail-frame {
+        inline-size: 100%;
+        block-size: min(70vh, 40rem);
+        min-block-size: 24rem;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--surface-2);
+    }
+}

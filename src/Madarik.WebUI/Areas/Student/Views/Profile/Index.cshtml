@@ -1,0 +1,156 @@
+@model Madarik.WebUI.Areas.Student.Controllers.StudentProfilePageViewModel
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["StudentProfileIndex_AcademicProfileBilling2FASecurity"].Value;
+}
+
+<div class="page">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p><bdi dir="ltr" class="num">@Model.Email</bdi></p>
+        </div>
+        <div class="app-head__actions">
+            <a href="/student/profile/export-data" class="btn btn--ghost"><icon name="download" />@L["StudentProfileIndex_ExportMyAccountDataJSON"]</a>
+        </div>
+    </header>
+
+    <div class="cols cols--even">
+        <div class="stack">
+            <section class="panel" aria-labelledby="name-h">
+                <div class="panel__head"><h2 id="name-h">@L["StudentProfileIndex_VerifiedCertificateName"]</h2></div>
+                <div class="panel__body">
+                    <form asp-action="UpdateName" method="post">
+                        @Html.AntiForgeryToken()
+                        <form-field name="fullNameEn"
+                                    id="pf-en"
+                                    label="@L["StudentProfileIndex_FullNameEnglish"]"
+                                    value="@Model.FullNameEn"
+                                    required
+                                    maxlength="120" />
+                        <form-field name="fullNameAr"
+                                    id="pf-ar"
+                                    label="@L["StudentProfileIndex_FullNameArabic"]"
+                                    value="@Model.FullNameAr"
+                                    required
+                                    maxlength="120"
+                                    dir="rtl" />
+                        <button type="submit" class="btn btn--primary">@L["StudentProfileIndex_SaveName"]</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="pw-h">
+                <div class="panel__head"><h2 id="pw-h">@L["StudentProfileIndex_UpdatePassword"]</h2></div>
+                <div class="panel__body">
+                    <p class="muted">@L["StudentProfileIndex_PasswordOnSecurityPage"]</p>
+                    <a href="/account/security#password" class="btn btn--ghost">@L["DashboardLayout_AccountSecurity"]</a>
+                </div>
+            </section>
+
+        </div>
+
+        <div class="stack">
+            <section class="panel" aria-labelledby="twofa-h">
+                <div class="panel__head">
+                    <h2 id="twofa-h">@L["StudentProfileIndex_TwoFactorAuth2FA"]</h2>
+                    @if (Model.IsTwoFactorEnabled)
+                    {
+                        <span class="badge badge--ok">@L["Dx_TwoFactorOn"]</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge--wait">@L["Dx_TwoFactorOff"]</span>
+                    }
+                </div>
+                <div class="panel__body stack stack--tight">
+                    <p class="muted">@L["StudentProfileIndex_ScanAQRCodeWith"]</p>
+                    <div><a href="/account/security" class="btn btn--primary"><icon name="shield-check" class="ic--sm" />@L["StudentProfileIndex_OpenSecuritySettings"]</a></div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <section class="panel" aria-labelledby="billing-h">
+        <div class="panel__head"><h2 id="billing-h">@L["StudentProfileIndex_BillingHistoryPrintableTaxInvoices"]</h2></div>
+        @if (Model.Invoices.Count == 0)
+        {
+            <partial name="Components/_EmptyState" model='new EmptyStateViewModel(L["StudentProfileIndex_NoBillingTransactionsRecordedYet"].Value, L["Dx_NoBillingHint"].Value, null, null, "chart") { Compact = true }' />
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Dx_Reference"]</th>
+                            <th scope="col">@L["StudentProfileIndex_Track"]</th>
+                            <th scope="col" class="is-num">@L["StudentProfileIndex_Amount"]</th>
+                            <th scope="col">@L["AccountSecurityIndex_Status"]</th>
+                            <th scope="col"><span class="sr-only">@L["StudentProfileIndex_TaxInvoice"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inv in Model.Invoices)
+                        {
+                            <tr>
+                                <td class="cell-main"><bdi class="num" dir="ltr">@inv.PaymentReference</bdi></td>
+                                <td>@BidiText.Isolate(CultureFormatter.Pick(inv.CourseTitleEn, inv.CourseTitleAr))</td>
+                                <td class="is-num">@if (inv.Amount <= 0m) { @L["Course_Free"] } else { @CultureFormatter.PriceHtml(inv.Amount) }</td>
+                                <td><partial name="Components/_StatusBadge" model="inv.Status" /></td>
+                                <td class="cell-actions">
+                                    @if (inv.Status == OrderStatus.Paid)
+                                    {
+                                        <a href="/student/invoices/@inv.OrderId"
+                                           target="_blank"
+                                           rel="noopener"
+                                           class="btn btn--ghost btn--sm"><icon name="printer" class="ic--sm" />@L["StudentProfileIndex_PrintTaxInvoice"]</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="delete-h">
+        <div class="panel__head"><h2 id="delete-h">@L["StudentProfileIndex_DeleteAccount"]</h2></div>
+        <div class="panel__body stack stack--tight">
+            <p class="muted">@L["StudentProfileIndex_DeleteAccountHelp"]</p>
+            <form asp-action="DeleteAccount" method="post">
+                @Html.AntiForgeryToken()
+                <form-field type="password"
+                            name="currentPassword"
+                            id="del-pw"
+                            label="@L["StudentProfileIndex_CurrentPassword"]"
+                            required
+                            autocomplete="current-password"
+                            dir="ltr" />
+                @if (Model.IsTwoFactorEnabled)
+                {
+                    <form-field name="twoFactorCode"
+                                id="del-otp"
+                                label="@L["StudentProfileIndex_AuthenticatorCode"]"
+                                input-class="input--otp"
+                                required
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                maxlength="7"
+                                pattern="[0-9 ]{6,7}"
+                                dir="ltr"
+                                placeholder="000 000" />
+                }
+                <form-field type="checkbox" name="confirmDeletion" label="@L["StudentProfileIndex_DeleteAccountConfirm"]" required />
+                <button type="submit" class="btn btn--danger">@L["StudentProfileIndex_DeleteAccountButton"]</button>
+            </form>
+        </div>
+    </section>
+</div>

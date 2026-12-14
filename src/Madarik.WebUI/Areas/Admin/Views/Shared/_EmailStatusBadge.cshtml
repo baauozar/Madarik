@@ -1,0 +1,11 @@
+@* The delivery status of an official email: Queued, then Sent or Failed (a failed one says so in its tooltip and, in a list, a note). *@
+@model Madarik.Domain.Enums.OfficialEmailStatus
+@{
+    var (css, key) = Model switch
+    {
+        Madarik.Domain.Enums.OfficialEmailStatus.Sent => ("badge--ok", "AdminSentMail_StatusSent"),
+        Madarik.Domain.Enums.OfficialEmailStatus.Failed => ("badge--bad", "AdminSentMail_StatusFailed"),
+        _ => ("badge--wait", "AdminSentMail_StatusQueued")
+    };
+}
+<span class="badge @css" title="@(Model == Madarik.Domain.Enums.OfficialEmailStatus.Failed ? L["AdminSentMail_FailedHint"].Value : null)">@L[key]</span>

@@ -1,0 +1,119 @@
+@using Madarik.Domain.Common
+@using Madarik.WebUI.Areas.Instructor.Models
+@model InstructorProfileEditViewModel
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    ViewData["Title"] = L["InstructorProfileIndex_MyInstructorProfile"].Value;
+    // A sentence with the date in it: the body face (a sentence, not a log line) in its own isolate so Arabic text does not reorder it.
+    Microsoft.AspNetCore.Html.IHtmlContent Sentence(string key, DateTime utc)
+        => new Microsoft.AspNetCore.Html.HtmlString(string.Format(
+            System.Net.WebUtility.HtmlEncode(L[key].Value),
+            "<bdi>" + System.Net.WebUtility.HtmlEncode(CultureFormatter.FormatDate(utc)) + "</bdi>"));
+}
+
+<div class="page page--narrow">
+    <header class="app-head">
+        <div>
+            <h1 bidi>@ViewData["Title"]</h1>
+            <p>@L["InstructorProfileIndex_UpdateYourPublicInstructorBiography"]</p>
+        </div>
+    </header>
+
+    @* What happens to a save: it waits for an admin (the fields show the proposal), or the last one was refused (the reason). *@
+    @if (Model.HasPendingChange)
+    {
+        <div class="notice notice--wait" role="status">
+            <icon name="clock" />
+            <div class="profile-review">
+                <b>@L["InstructorProfile_PendingTitle"]</b>
+                <span>@Sentence("InstructorProfile_PendingText", Model.PendingSubmittedAtUtc!.Value)</span>
+                @if (Model.LiveText is { } live)
+                {
+                    <span class="profile-review__live">@L["AdminProfileChanges_Live"]: <bdi>@BidiText.Isolate(CultureFormatter.Pick(live.FullNameEn, live.FullNameAr))</bdi> / <bdi>@BidiText.Isolate(CultureFormatter.Pick(live.TitleEn, live.TitleAr))</bdi></span>
+                }
+            </div>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.LastRejectionReason))
+    {
+        <div class="notice notice--bad" role="status">
+            <icon name="circle-x" />
+            <div class="profile-review">
+                <b>@L["InstructorProfile_RejectedTitle"]</b>
+                <span class="profile-review__live">@L["Dx_Reason"]</span>
+                <span bidi dir="auto">@Model.LastRejectionReason</span>
+                @if (Model.LastRejectedAtUtc is { } rejectedAt)
+                {
+                    <span class="profile-review__live">@Sentence("InstructorProfile_RejectedText", rejectedAt)</span>
+                }
+            </div>
+        </div>
+    }
+
+    <form asp-action="Index" method="post" class="panel">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="rowVersion" value="@(Model.RowVersion is { Length: > 0 } rv ? Convert.ToBase64String(rv) : "")" />
+        <input type="hidden" name="requestRowVersion" value="@(Model.RequestRowVersion is { Length: > 0 } rrv ? Convert.ToBase64String(rrv) : "")" />
+        <div class="panel__body stack">
+            <div class="form-grid">
+                @* Shared fields: each shows its own server error under it (a refused save used to reload with no message)
+                   and stops at the same length as the view model. *@
+                <form-field name="FullNameEn"
+                            label="@L["Dx_FullNameEn"]"
+                            value="@(Model.FullNameEn)"
+                            required
+                            maxlength="@(InstructorProfileLimits.FullNameMax)" />
+                <form-field name="FullNameAr"
+                            label="@L["Dx_FullNameAr"]"
+                            value="@(Model.FullNameAr)"
+                            required
+                            maxlength="@(InstructorProfileLimits.FullNameMax)" />
+                <form-field name="TitleEn"
+                            label="@L["Dx_TitleEnShort"]"
+                            value="@(Model.TitleEn)"
+                            required
+                            maxlength="@(InstructorProfileLimits.TitleMax)" />
+                <form-field name="TitleAr"
+                            label="@L["Dx_TitleArShort"]"
+                            value="@(Model.TitleAr)"
+                            required
+                            maxlength="@(InstructorProfileLimits.TitleMax)" />
+                <form-field type="textarea"
+                            name="BioSummaryEn"
+                            label="@L["Dx_ShortBioEn"]"
+                            value="@(Model.BioSummaryEn)"
+                            rows="3"
+                            required
+                            maxlength="@(InstructorProfileLimits.BioSummaryMax)" />
+                <form-field type="textarea"
+                            name="BioSummaryAr"
+                            label="@L["Dx_ShortBioAr"]"
+                            value="@(Model.BioSummaryAr)"
+                            rows="3"
+                            required
+                            maxlength="@(InstructorProfileLimits.BioSummaryMax)"
+                            dir="rtl" />
+                <form-field type="textarea"
+                            name="BioFullEn"
+                            label="@L["Dx_FullBioEn"]"
+                            value="@(Model.BioFullEn)"
+                            rows="8"
+                            required
+                            data-editor="markdown"
+                            maxlength="@(InstructorProfileLimits.BioFullMax)" />
+                <form-field type="textarea"
+                            name="BioFullAr"
+                            label="@L["Dx_FullBioAr"]"
+                            value="@(Model.BioFullAr)"
+                            rows="8"
+                            required
+                            data-editor="markdown"
+                            maxlength="@(InstructorProfileLimits.BioFullMax)"
+                            dir="rtl" />
+            </div>
+        </div>
+        <div class="panel__foot">
+            <button type="submit" class="btn btn--primary">@L["InstructorProfileIndex_SaveInstructorProfile"]</button>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,124 @@
+@* The official email composer, steps 1 and 2. Step 3, the preview, is the next page: the server renders the exact email.
+   Without JS both steps show on one page and the form posts to the preview; with JS (mailComposer) they show one at a time and the
+   toolbar types the markup marks for the admin. The To, subject and language of a reply are set by the server, so they only show. *@
+@model Madarik.WebUI.Areas.Admin.Models.MailDraftViewModel
+@using Madarik.Domain.Common
+@using Madarik.Domain.Entities
+@using Madarik.Domain.Enums
+@{
+    Layout = "~/Views/Shared/_DashboardLayout.cshtml";
+    var reply = Model.ReplyTo;
+    ViewData["Title"] = L[reply is null ? "AdminMail_Title" : "AdminMail_ReplyTitle"].Value;
+    bool Has(string field) => ViewData.ModelState[field]?.Errors.Count > 0;
+    var startStep = !Has("Body") && (Has("To") || Has("Subject") || Has("Language") || Has("Direction")) ? "settings" : "write";
+    var rowVersion = Model.RowVersion is { Length: > 0 } version ? Convert.ToBase64String(version) : string.Empty;
+}
+
+<div class="page page--narrow">
+    @if (reply is null)
+    {
+        <a asp-controller="Messages" asp-action="Index" class="back-link"><icon name="arrow-right" class="ic--sm ic--back" />@L["Dash_Messages"]</a>
+    }
+    else
+    {
+        <a asp-controller="Messages" asp-action="Details" asp-route-id="@reply.Id" class="back-link"><icon name="arrow-right" class="ic--sm ic--back" />@L["AdminMessageDetails_Title"]</a>
+    }
+
+    <header class="app-head">
+        <div><h1 bidi>@ViewData["Title"]</h1></div>
+    </header>
+
+    @if (reply is not null)
+    {
+        <section class="panel" aria-labelledby="reply-to-subject">
+            <div class="panel__body thread__sent">
+                <p class="meta-line">
+                    <span class="muted">@L["AdminMessageDetails_From"]: <bdi>@reply.FullName</bdi></span>
+                    <span class="muted"><bdi dir="ltr">@reply.Email</bdi></span>
+                </p>
+                <h2 id="reply-to-subject" dir="auto" bidi>@reply.Subject</h2>
+                <p class="thread__text composer-quote" dir="auto" bidi>@reply.Message</p>
+            </div>
+        </section>
+    }
+
+    <form asp-controller="Mail" asp-action="Preview" method="post" class="composer panel" x-data="mailComposer" data-step="@startStep">
+        @Html.AntiForgeryToken()
+        @if (Model.ContactMessageId is { } messageId)
+        {
+            <input type="hidden" name="ContactMessageId" value="@messageId" />
+            <input type="hidden" name="RowVersion" value="@rowVersion" />
+        }
+
+        <partial name="_ComposerSteps" model="startStep" />
+
+        <div class="panel__body stack">
+            <div asp-validation-summary="ModelOnly" class="alert"></div>
+
+            <section class="stack" data-step-write aria-labelledby="step-write-h">
+                <h2 id="step-write-h" class="sr-only">@L["AdminMail_StepWrite"]</h2>
+                <div class="composer-toolbar" role="toolbar" aria-label="@L["AdminMail_ToolbarLabel"]">
+                    <button type="button" class="icon-btn" data-tool="heading" title="@L["AdminMail_ToolHeading"]" aria-label="@L["AdminMail_ToolHeading"]"><icon name="heading" /></button>
+                    <button type="button" class="icon-btn" data-tool="bold" title="@L["AdminMail_ToolBold"]" aria-label="@L["AdminMail_ToolBold"]"><icon name="bold" /></button>
+                    <button type="button" class="icon-btn" data-tool="bullets" title="@L["AdminMail_ToolBullets"]" aria-label="@L["AdminMail_ToolBullets"]"><icon name="list" /></button>
+                    <button type="button" class="icon-btn" data-tool="numbers" title="@L["AdminMail_ToolNumbers"]" aria-label="@L["AdminMail_ToolNumbers"]"><icon name="list-ordered" /></button>
+                    <button type="button" class="icon-btn" data-tool="link" title="@L["AdminMail_ToolLink"]" aria-label="@L["AdminMail_ToolLink"]"><icon name="link" /></button>
+                </div>
+                <form-field type="textarea" name="Body" id="mail-body" label="@L["Field_Body"]" rows="12" required
+                            maxlength="@OfficialMailMarkup.MaxLength"
+                            value="@Model.Body"
+                            hint="@L["AdminMail_BodyHint", OfficialMailMarkup.MinLength, OfficialMailMarkup.MaxLength]" />
+                <p class="composer-count num" aria-live="polite"><bdi dir="ltr"><span data-count-body>@Model.Body.Length</span> / @OfficialMailMarkup.MaxLength</bdi></p>
+
+                <div class="composer-help">
+                    <p class="muted">@L["AdminMail_HelpIntro"]</p>
+                    <dl class="composer-help__list">
+                        <div><dt><code dir="ltr"># </code></dt><dd>@L["AdminMail_HelpHeading"]</dd></div>
+                        <div><dt><code dir="ltr">**bold**</code></dt><dd>@L["AdminMail_HelpBold"]</dd></div>
+                        <div><dt><code dir="ltr">- </code></dt><dd>@L["AdminMail_HelpBullet"]</dd></div>
+                        <div><dt><code dir="ltr">1. </code></dt><dd>@L["AdminMail_HelpNumber"]</dd></div>
+                        <div><dt><code dir="ltr">[text](https://…)</code></dt><dd>@L["AdminMail_HelpLink"]</dd></div>
+                    </dl>
+                    <p class="muted">@L["AdminMail_HelpHtml"]</p>
+                </div>
+            </section>
+
+            <section class="stack" data-step-settings aria-labelledby="step-settings-h">
+                <h2 id="step-settings-h" class="sr-only">@L["AdminMail_StepSettings"]</h2>
+                @if (reply is null)
+                {
+                    <form-field type="email" name="To" id="mail-to" label="@L["Field_To"]" required maxlength="@OfficialEmail.MaxToEmailLength"
+                                value="@Model.To" autocomplete="off" />
+                    <form-field name="Subject" id="mail-subject" label="@L["AdminMail_SubjectLabel"]" required
+                                maxlength="@OfficialEmail.MaxSubjectLength" minlength="@OfficialEmail.MinSubjectLength"
+                                value="@Model.Subject"
+                                hint="@L["AdminMail_SubjectHint", OfficialEmail.MinSubjectLength, OfficialEmail.MaxSubjectLength]" />
+                    <p class="composer-count num" aria-live="polite"><bdi dir="ltr"><span data-count-subject>@((Model.Subject ?? string.Empty).Length)</span> / @OfficialEmail.MaxSubjectLength</bdi></p>
+                    <form-field type="select" name="Language" id="mail-language" label="@L["AdminMail_LanguageLabel"]">
+                        <option value="@MailLanguage.Arabic" selected="@(Model.Language == MailLanguage.Arabic)">@L["AdminMail_LanguageArabic"]</option>
+                        <option value="@MailLanguage.English" selected="@(Model.Language == MailLanguage.English)">@L["AdminMail_LanguageEnglish"]</option>
+                    </form-field>
+                }
+                else
+                {
+                    <p class="composer-fixed">
+                        <span class="muted">@L["Field_To"]</span>
+                        <bdi dir="ltr" class="num">@reply.Email</bdi>
+                    </p>
+                    <p class="field__hint">@L["AdminMail_ToFixed"]</p>
+                }
+                <form-field type="select" name="Direction" id="mail-direction" label="@L["AdminMail_DirectionLabel"]">
+                    <option value="@MailDirection.RightToLeft" selected="@(Model.Direction == MailDirection.RightToLeft)">@L["AdminMail_DirectionRtl"]</option>
+                    <option value="@MailDirection.LeftToRight" selected="@(Model.Direction == MailDirection.LeftToRight)">@L["AdminMail_DirectionLtr"]</option>
+                </form-field>
+                <partial name="_MailNotes" />
+            </section>
+        </div>
+
+        <div class="panel__foot">
+            <button type="button" class="btn btn--ghost" data-act="back"><icon name="arrow-right" class="ic--sm ic--back" />@L["Dx_Back"]</button>
+            <button type="button" class="btn btn--primary" data-act="next">@L["AdminMail_Next"]<icon name="arrow-right" class="ic--sm ic--dir" /></button>
+            <button type="submit" class="btn btn--primary" data-act="preview"><icon name="eye" class="ic--sm" />@L["AdminMail_ToPreview"]</button>
+        </div>
+    </form>
+</div>

@@ -33,7 +33,7 @@ COPY --from=assets /web/wwwroot/ src/Madarik.WebUI/wwwroot/
 RUN dotnet publish src/Madarik.WebUI/Madarik.WebUI.csproj -c Release -o /app --no-restore -p:SkipAssets=true
 
 # --- 3) Runtime ---
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.16@sha256:e4f02c02f087efd118ac2d279306df7ef2c686945dd9e42e53a5666564830cd7 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1@sha256:ec42ae2b180bd5ac1bb71d9aa746edacde13428a75ebc4d859917742a63edc30 AS runtime
 # QuestPDF (certificate PDFs) needs fontconfig on Linux
 # Course share images: libSkiaSharp (NoDependencies build) and libHarfBuzzSharp need only glibc and libstdc++6, which this
 # image already has for .NET itself; their fonts are embedded in the Infrastructure assembly, so no font package is needed.

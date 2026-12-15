@@ -20,7 +20,7 @@
   "dependencies": {
     "@alpinejs/csp": "^3.14.8",
     "@fontsource-variable/readex-pro": "^5.1.0",
-    "@microsoft/signalr": "^8.0.7",
+    "@microsoft/signalr": "^11.0.0",
     "gsap": "^3.13.0",
     "lenis": "^1.1.20"
   },

@@ -35,12 +35,12 @@
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="Serilog.AspNetCore" Version="9.0.0" />
     <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
-    <PackageVersion Include="SkiaSharp" Version="4.158.0" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0" />
     <!-- Course share images: HarfBuzz shapes Arabic and mixed-direction titles; Svg.Skia draws the SVG covers.
          HarfBuzzSharp follows the SkiaSharp line (SkiaSharp.HarfBuzz 4.158.0 depends on HarfBuzzSharp 15.0.0). -->
-    <PackageVersion Include="SkiaSharp.HarfBuzz" Version="4.158.0" />
-    <PackageVersion Include="HarfBuzzSharp" Version="15.0.0" />
+    <PackageVersion Include="SkiaSharp.HarfBuzz" Version="4.159.0" />
+    <PackageVersion Include="HarfBuzzSharp" Version="15.0.0.100" />
     <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0" />
     <PackageVersion Include="Svg.Skia" Version="5.2.5" />
     <PackageVersion Include="xunit" Version="2.9.2" />

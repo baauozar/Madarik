@@ -19,7 +19,7 @@ COPY src/Madarik.WebUI/ ./
 RUN npm run build
 
 # --- 2) Publish ---
-FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d AS build
 WORKDIR /src
 # Every root file restore reads: SDK pin, shared props, Central Package Management versions, solution.
 COPY global.json Directory.Build.props Directory.Packages.props Madarik.slnx ./

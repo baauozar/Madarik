@@ -18,7 +18,7 @@
     "verify": "npm run build && npm run check:classes && npm run check:bundles && npm run test:js"
   },
   "dependencies": {
-    "@alpinejs/csp": "^3.14.8",
+    "@alpinejs/csp": "^3.17.6",
     "@fontsource-variable/readex-pro": "^5.1.0",
     "@microsoft/signalr": "^8.0.7",
     "gsap": "^3.13.0",
